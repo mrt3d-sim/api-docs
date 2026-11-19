@@ -29,7 +29,6 @@ bash ../platform/scripts/check-secrets.sh .   # available now; run before every 
 - Source of truth: `../platform/contracts` (single OpenAPI 3.1 + AsyncAPI documents, PLAT-04; ADR 0010).
   Never copy or edit contract files here; change them in `platform` first.
 - Mock / standalone mode: static build, no backend needed (ARCHITECTURE standalone table, `proposed`).
-  Committed copy of the rendered inputs must let the site build without the sibling present.
 - Docs: [PRD](../platform/docs/PRD.md), [ARCHITECTURE](../platform/docs/ARCHITECTURE.md),
   [DESIGN](../platform/docs/DESIGN.md) (api-docs banner, DOCS-06),
   [ADR 0003](../platform/docs/decisions/0003-repo-split-and-org.md),
