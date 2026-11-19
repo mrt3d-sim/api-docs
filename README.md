@@ -13,7 +13,7 @@ documentation cannot disagree with the code, and fails its build when a contract
 
 ## How it fits
 
-Part of the private `mrt3d-sim` org (eight sibling repos). Consumes `platform/contracts`; no backend needed.
+Part of the private `mrt3d-sim` org (eight sibling repos). Consumes `../platform/contracts` (sibling clone required); no backend needed.
 Runs alone as a static build (port 4322 in the local stack).
 
 ## Owned requirement IDs

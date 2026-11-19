@@ -8,3 +8,4 @@ dist/
 *.log
 .pnpm-store/
 coverage/
+.claude/settings.local.json
