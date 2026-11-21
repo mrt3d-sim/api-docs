@@ -1,10 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectDisclaimerAboveFold } from './helpers.ts';
-
-const viewports = [
-  { width: 1280, height: 800 },
-  { width: 1440, height: 900 },
-];
+import { expectDisclaimerAboveFold, viewports } from './helpers.ts';
 
 for (const viewport of viewports) {
   test.describe(`stream reference at ${viewport.width}x${viewport.height}`, () => {

@@ -1,15 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { loadContracts } from '../src/contracts/load.ts';
 import { listOperations } from '../src/contracts/model.ts';
-import { expectDisclaimerAboveFold } from './helpers.ts';
+import { expectDisclaimerAboveFold, viewports } from './helpers.ts';
 import { containsPath } from './paths.ts';
 
 const paths = [...new Set(listOperations(loadContracts().openapi).map((o) => o.path))];
-
-const viewports = [
-  { width: 1280, height: 800 },
-  { width: 1440, height: 900 },
-];
 
 for (const viewport of viewports) {
   test.describe(`REST reference at ${viewport.width}x${viewport.height}`, () => {

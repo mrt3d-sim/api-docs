@@ -4,6 +4,7 @@ import { loadContracts } from '../../contracts/load.ts';
 import { listChannels, listMessages, modelHref } from '../../contracts/model.ts';
 import ExampleBlock from '../../components/ExampleBlock.astro';
 import SchemaTable from '../../components/SchemaTable.astro';
+import { esc, exampleLabel } from '../../contracts/format.ts';
 
 const { asyncapi, openapi } = loadContracts();
 const messages = listMessages(asyncapi, openapi);
@@ -15,9 +16,7 @@ const headings = [
   ...messages.map((m) => ({ depth: 3, slug: `msg-${m.key}`, text: m.title })),
 ];
 const replyQueue = 'reply queue named by `reply_to`';
-const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const md = (t: unknown) => esc(String(t ?? '')).replace(/`([^`]+)`/g, '<code>$1</code>');
-const label = (e: { name: string; summary?: string }) => (e.summary ? `${e.name} — ${e.summary}` : e.name);
 ---
 
 <StarlightPage frontmatter={{ title: 'Stream, events and commands' }} headings={headings}>
@@ -75,7 +74,7 @@ const label = (e: { name: string; summary?: string }) => (e.summary ? `${e.name}
           {schemaDescription && <p set:html={md(schemaDescription)} />}
           <SchemaTable schema={m.schema} openapi={openapi} />
           {m.examples.map((e) => (
-            <ExampleBlock title={label(e)} value={e.value} />
+            <ExampleBlock title={exampleLabel(e)} value={e.value} />
           ))}
         </section>
       );
