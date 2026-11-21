@@ -68,6 +68,35 @@ for (const viewport of viewports) {
       await expectDisclaimerAboveFold(page);
     });
 
+    test('clicking a Scalar sidebar entry does not scroll the window', async ({ page }) => {
+      await page.goto('/reference/rest/');
+      await page.locator('#scalar-root .scalar-app').waitFor();
+      await page.locator('#scalar-root nav a[href="#tag/control/POST/api/v1/control/speed"], #scalar-root aside a[href="#tag/control/POST/api/v1/control/speed"]').first().click();
+      await expect(page).toHaveURL(/#tag\/control\/POST\/api\/v1\/control\/speed$/);
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await expectDisclaimerAboveFold(page);
+    });
+
+    test('a deep link does not scroll the window', async ({ page }) => {
+      await page.goto('/reference/rest/#tag/control/POST/api/v1/control/speed');
+      await page.locator('#scalar-root .scalar-app').waitFor();
+      await page.waitForTimeout(1000);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await expectDisclaimerAboveFold(page);
+    });
+
+    test('the page is one viewport tall with one h1', async ({ page }) => {
+      await page.goto('/reference/rest/');
+      await page.locator('#scalar-root .scalar-app').waitFor();
+      const { scroll, inner } = await page.evaluate(() => ({
+        scroll: document.documentElement.scrollHeight,
+        inner: window.innerHeight,
+      }));
+      expect(scroll).toBeLessThanOrEqual(inner);
+      await expect(page.locator('h1:visible')).toHaveCount(1);
+    });
+
     test('examples page keeps the disclaimer above the fold', async ({ page }) => {
       await page.goto('/reference/rest-examples/');
       await expectDisclaimerAboveFold(page);
