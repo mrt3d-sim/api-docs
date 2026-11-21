@@ -1,24 +1,22 @@
 ---
-import { modelHref, refName } from '../contracts/model.ts';
+import { esc } from '../contracts/format.ts';
+import { modelHref, obj, refName, type Obj } from '../contracts/model.ts';
 
 interface Props {
   schema: object;
   openapi: object;
 }
 
-type Obj = Record<string, unknown>;
 const { schema, openapi } = Astro.props;
-const s = schema as Obj;
-const schemas = ((openapi as Obj).components as Obj | undefined)?.schemas as Obj | undefined ?? {};
+const s = obj(schema);
+const schemas = obj(obj(obj(openapi).components).schemas);
 
 const refOf = (p: Obj): unknown =>
   p.$ref ?? (Array.isArray(p.allOf) && p.allOf.length === 1 ? (p.allOf[0] as Obj).$ref : undefined);
 
 const lookup = (ref: unknown): Obj =>
-  typeof ref === 'string' ? ((schemas[refName(ref)] as Obj | undefined) ?? {}) : {};
+  typeof ref === 'string' ? obj(schemas[refName(ref)]) : {};
 
-const esc = (t: string) =>
-  t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const modelLink = (name: string) => `<a data-schema-link href="${modelHref(esc(name))}">${esc(name)}</a>`;
 
 // HTML: escaped text, `$ref` names linked to their Scalar model.
@@ -29,7 +27,7 @@ const typeOf = (p: Obj): string => {
     const list = (p.oneOf ?? p.anyOf) as Obj[];
     return list.map(typeOf).join(' | ');
   }
-  if (p.type === 'array') return `array of ${typeOf((p.items as Obj | undefined) ?? {})}`;
+  if (p.type === 'array') return `array of ${typeOf(obj(p.items))}`;
   if (Array.isArray(p.enum)) return esc(`${String(p.type ?? 'string')}: ${p.enum.map(String).join(', ')}`);
   const base = String(p.type ?? 'any');
   return esc(typeof p.format === 'string' ? `${base} (${p.format})` : base);

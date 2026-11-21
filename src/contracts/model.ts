@@ -34,13 +34,12 @@ export type AsyncMessage = {
   examples: Example[];
 };
 
-type Obj = Record<string, unknown>;
+export type Obj = Record<string, unknown>;
 
-const obj = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {});
+export const obj = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {});
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 export const refName = (ref: string): string => ref.split('/').pop() ?? '';
 export const modelHref = (name: string): string => `/reference/rest/#models/${name}`;
-const lastSegment = refName;
 
 const resolveLocal = (doc: Obj, ref: string): Obj => {
   let cur: unknown = doc;
@@ -106,7 +105,7 @@ const channelProtocol = (asyncapi: Obj, channel: Obj): string => {
 
 const messageKey = (ref: unknown): string => {
   const r = str(obj(ref).$ref);
-  return r.startsWith('#/components/messages/') ? lastSegment(r) : '';
+  return r.startsWith('#/components/messages/') ? refName(r) : '';
 };
 
 const resolveMessageRef = (asyncapi: Obj, ref: unknown): string => {
@@ -126,7 +125,7 @@ export const listMessages = (asyncapi: AsyncApiDoc, openapi: OpenApiDoc): AsyncM
     const msg = obj(m);
     const schemaRef = str(obj(obj(msg.payload).schema).$ref);
     if (!schemaRef) throw new Error(`message ${key}: payload has no schema $ref`);
-    const schemaName = lastSegment(schemaRef);
+    const schemaName = refName(schemaRef);
 
     const usedOn = Object.entries(channels)
       .filter(([, ch]) => Object.keys(obj(obj(ch).messages)).some((k) => resolveMessageRef(asyncapi, obj(obj(ch).messages)[k]) === key))

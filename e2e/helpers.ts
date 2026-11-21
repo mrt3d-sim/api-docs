@@ -1,6 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 import { DISCLAIMER } from '../src/disclaimer';
 
+export const viewports = [
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+];
+
 export async function expectDisclaimerAboveFold(page: Page): Promise<void> {
   const el = page.locator('[data-testid=disclaimer]');
   await expect(el).toBeVisible();
@@ -15,7 +20,7 @@ export async function expectDisclaimerAboveFold(page: Page): Promise<void> {
   expect(box!.y).toBeGreaterThanOrEqual(0);
   expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height);
 
-  const occluded =await el.evaluate((node) => {
+  const occluded = await el.evaluate((node) => {
     const range = document.createRange();
     const textNode = Array.from(node.querySelectorAll('*'))
       .flatMap((n) => Array.from(n.childNodes))

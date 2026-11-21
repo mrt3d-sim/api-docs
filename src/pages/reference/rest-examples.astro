@@ -1,7 +1,8 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { loadContracts } from '../../contracts/load.ts';
-import { listOperations, type Example } from '../../contracts/model.ts';
+import { listOperations } from '../../contracts/model.ts';
+import { exampleLabel } from '../../contracts/format.ts';
 import ExampleBlock from '../../components/ExampleBlock.astro';
 
 const operations = listOperations(loadContracts().openapi);
@@ -13,7 +14,6 @@ const headings = tags.flatMap((tag) => [
     .filter((o) => o.tag === tag)
     .map((o) => ({ depth: 3, slug: `op-${o.operationId}`, text: `${o.method.toUpperCase()} ${o.path}` })),
 ]);
-const label = (e: Example) => (e.summary ? `${e.name} — ${e.summary}` : e.name);
 ---
 
 <StarlightPage frontmatter={{ title: 'REST examples' }} headings={headings}>
@@ -35,7 +35,7 @@ const label = (e: Example) => (e.summary ? `${e.name} — ${e.summary}` : e.name
               </p>
               {op.requestExamples.length > 0 && <h4>Request</h4>}
               {op.requestExamples.map((e) => (
-                <ExampleBlock title={`Request: ${label(e)}`} value={e.value} />
+                <ExampleBlock title={`Request: ${exampleLabel(e)}`} value={e.value} />
               ))}
               {op.responses.map((r) => (
                 <>
@@ -43,7 +43,7 @@ const label = (e: Example) => (e.summary ? `${e.name} — ${e.summary}` : e.name
                     {r.status} {r.description}
                   </h4>
                   {r.examples.map((e) => (
-                    <ExampleBlock title={`${r.status}: ${label(e)}`} value={e.value} />
+                    <ExampleBlock title={`${r.status}: ${exampleLabel(e)}`} value={e.value} />
                   ))}
                 </>
               ))}
