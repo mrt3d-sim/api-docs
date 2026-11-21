@@ -15,10 +15,36 @@ const spec = JSON.stringify(openapi).replace(/</g, '\\u003c');
 </StarlightPage>
 
 <style is:global>
+  /* One viewport tall: Scalar scrolls inside #scalar-root, never the window (keeps the disclaimer visible). */
+  html:has(#scalar-root),
+  html:has(#scalar-root) body {
+    height: 100%;
+    overflow: hidden;
+  }
+  main:has(#scalar-root) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--sl-nav-height, 3.5rem));
+  }
+  main:has(#scalar-root) > .content-panel:not(:has(#scalar-root)),
+  main:has(#scalar-root) footer {
+    display: none;
+  }
+  main:has(#scalar-root) > .content-panel:has(#scalar-root) {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+  main:has(#scalar-root) > .content-panel:has(#scalar-root) > .sl-container,
+  main:has(#scalar-root) .sl-markdown-content:has(#scalar-root) {
+    height: 100%;
+    max-width: none;
+    margin: 0;
+  }
   .scalar-host {
     position: relative;
-    height: calc(100dvh - var(--sl-nav-height, 3.5rem) - 32px);
-    min-height: 480px;
+    height: 100%;
     overflow: auto;
     contain: paint;
     --scalar-font: var(--sl-font);
