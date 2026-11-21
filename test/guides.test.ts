@@ -24,7 +24,52 @@ const shLines = (md: string): string[] => {
   return lines;
 };
 
-const makeTargets = (line: string): string[] => [...line.matchAll(/\bmake\s+([\w-]+)/g)].map((m) => m[1] as string);
+const ARG_FLAGS = new Set(['-C', '-f', '-j', '-I']);
+
+export const makeTargets = (line: string): string[] => {
+  const targets: string[] = [];
+  for (const seg of line.split(/\bmake\b/).slice(1)) {
+    const tokens = seg.trim().split(/\s+/);
+    for (let k = 0; k < tokens.length; k += 1) {
+      const t = tokens[k] ?? '';
+      if (ARG_FLAGS.has(t)) k += 1;
+      else if (!t.startsWith('-') && !t.includes('=') && /^[\w-]+$/.test(t)) {
+        targets.push(t);
+        break;
+      }
+    }
+  }
+  return targets;
+};
+
+export type DataBody = { kind: 'none' } | { kind: 'ok'; body: string } | { kind: 'bad'; reason: string };
+
+export const parseDataBody = (line: string): DataBody => {
+  const flag = line.match(/(?:^|\s)(?:-d|--data-raw|--data-binary|--data)(?=[\s='"@]|$)\s*=?\s*(\S[\s\S]*)?$/);
+  if (!flag) return { kind: 'none' };
+  const rest = (flag[1] ?? '').trim();
+  const quoted = rest.match(/^'([^']*)'/);
+  if (quoted) return { kind: 'ok', body: quoted[1] as string };
+  if (rest.startsWith('@')) return { kind: 'bad', reason: 'body from a file (@file) is not allowed' };
+  if (rest.startsWith('"')) return { kind: 'bad', reason: 'body must be single-quoted, not double-quoted' };
+  return { kind: 'bad', reason: 'body must be a single-quoted JSON string' };
+};
+
+export const fenceLanguages = (md: string): string[] => {
+  const langs: string[] = [];
+  let open: string | null = null;
+  for (const line of md.split('\n')) {
+    const m = line.match(/^ {0,3}(```+|~~~+)\s*(\S*)/);
+    if (!m) continue;
+    const marker = (m[1] as string).charAt(0);
+    if (open === null) {
+      open = marker;
+      langs.push(marker === '~' ? '~~~' : (m[2] as string));
+    } else if (open === marker && !m[2]) open = null;
+  }
+  if (open !== null) langs.push('unclosed');
+  return langs;
+};
 
 const allSh = (): string[] => GUIDES.flatMap((g) => shLines(source(g)));
 const platformIt = hasPlatform ? it : it.skip;
@@ -40,10 +85,7 @@ describe('guides', () => {
   it('uses only sh and text fenced blocks', () => {
     for (const g of GUIDES) {
       const md = source(g);
-      const langs = [...md.matchAll(/^```(\S*)/gm)].map((m) => m[1]);
-      expect(langs.length % 2, `${g}: unbalanced fences`).toBe(0);
-      const openers = langs.filter((_, i) => i % 2 === 0);
-      for (const l of openers) expect(['sh', 'text'], `${g}: fence "${l}"`).toContain(l);
+      for (const l of fenceLanguages(md)) expect(['sh', 'text'], `${g}: fence "${l}"`).toContain(l);
       const prose = md.replace(/^```[\s\S]*?^```$/gm, '');
       expect(prose, `${g}: indented code`).not.toMatch(/^( {4}|\t)\S/m);
     }
@@ -100,12 +142,10 @@ describe('guides', () => {
           o.path.split('/').every((p, i) => (p.startsWith('{') ? /^[\w$.-]+$/.test(segs[i] ?? '') : p === segs[i])),
       );
       expect(op, line).toBeDefined();
-      const hasData = /\s(-d|--data|--data-raw|--data-binary)(\s|=)/.test(line);
-      const body = line.match(/\s-d\s+'([^']*)'/)?.[1];
-      if (hasData) {
-        expect(body, `${line}: -d body must be single-quoted JSON`).toBeDefined();
-        expect(() => JSON.parse(body as string), line).not.toThrow();
-      }
+      const parsed = parseDataBody(line);
+      if (parsed.kind === 'bad') expect.fail(`${line}: ${parsed.reason}`);
+      const body = parsed.kind === 'ok' ? parsed.body : undefined;
+      if (body !== undefined) expect(() => JSON.parse(body), line).not.toThrow();
       const schema = reqSchema(op!.path, op!.method);
       if (schema) {
         expect(body, `${line} needs a body`).toBeDefined();
@@ -133,8 +173,34 @@ describe('guides', () => {
     const { openapi } = loadContracts();
     const examples = listOperations(openapi).flatMap((o) => o.requestExamples.map((e) => JSON.stringify(e.value)));
     for (const line of shLines(source('demo-controls'))) {
-      const body = line.match(/-d\s+'([^']*)'/)?.[1];
+      const parsed = parseDataBody(line);
+      if (parsed.kind === 'bad') expect.fail(`${line}: ${parsed.reason}`);
+      const body = parsed.kind === 'ok' ? parsed.body : undefined;
       if (body) expect(examples, line).toContain(JSON.stringify(JSON.parse(body)));
     }
+  });
+});
+
+describe('guide test helpers', () => {
+  it('parses curl bodies', () => {
+    for (const l of [`curl -d '{}'`, `curl -d'{}'`, `curl --data-raw '{}'`, `curl --data='{}'`, `curl --data '{}'`]) {
+      expect(parseDataBody(l), l).toEqual({ kind: 'ok', body: '{}' });
+    }
+    expect(parseDataBody('curl -sS http://localhost:8080/x')).toEqual({ kind: 'none' });
+    expect(parseDataBody(`curl -d "{}"`).kind).toBe('bad');
+    expect(parseDataBody('curl -d @x.json').kind).toBe('bad');
+    expect(parseDataBody('curl --data-binary @x.json').kind).toBe('bad');
+  });
+
+  it('extracts make targets past flags and variables', () => {
+    expect(makeTargets('make -C ../platform up')).toEqual(['up']);
+    expect(makeTargets('REPLAY_FIXTURE=/fixtures/x.ndjson make up')).toEqual(['up']);
+    expect(makeTargets('cd ../platform && make demo-reset')).toEqual(['demo-reset']);
+  });
+
+  it('finds indented and tilde fences', () => {
+    expect(fenceLanguages('```sh\nx\n```\n')).toEqual(['sh']);
+    expect(fenceLanguages('  ```bash\nx\n  ```\n')).toEqual(['bash']);
+    expect(fenceLanguages('~~~\nx\n~~~\n')).toEqual(['~~~']);
   });
 });
