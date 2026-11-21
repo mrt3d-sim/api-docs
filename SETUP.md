@@ -5,12 +5,13 @@ MacBook from zero, for this repo alone. Full machine bootstrap (Homebrew, Docker
 
 ## Needs
 
-- Node LTS and pnpm: `brew install node@24 pnpm` (node@24 is keg-only; add `/opt/homebrew/opt/node@24/bin` to PATH).
+- Node 26 and pnpm 11.9.0 (matches `packageManager`): `brew install node pnpm`. Corepack is not
+  bundled with Node 26 from Homebrew. Verify with `node -v` and `pnpm -v`.
 - GitHub CLI logged in: `brew install gh && gh auth login`.
 - REQUIRED: sibling `platform` clone (contracts are read from `../platform/contracts`):
   `gh repo clone mrt3d-sim/platform` next to this repo.
   Recommended root `~/code/mrt3d-sim/`; any sibling folder works, keep repos side by side.
-- No global npm installs; tools come from project devDependencies or `pnpm dlx` (planned, versions pinned in Phase 1).
+- No global npm installs; tools come from project devDependencies.
 
 ## Steps
 
@@ -19,11 +20,34 @@ mkdir -p ~/code/mrt3d-sim && cd ~/code/mrt3d-sim   # or any sibling folder
 gh repo clone mrt3d-sim/platform
 gh repo clone mrt3d-sim/api-docs && cd api-docs
 git config user.name didapatria && git config user.email didapatria3@gmail.com
-cp .env.example .env     # optional; no values required
-# planned — Phase 1:
+cp .env.example .env     # optional; CONTRACTS_DIR and PORT defaults are fine
 pnpm install
+pnpm exec playwright install chromium   # once, for pnpm e2e
 pnpm dev                 # http://localhost:4322
 ```
 
+## Checks
+
+```bash
+pnpm build        # lint contracts, then static build into dist/
+pnpm typecheck
+pnpm test         # unit
+pnpm test:dist    # build + checks on rendered pages
+pnpm e2e          # build + Playwright
+bash ../platform/scripts/check-secrets.sh .   # before each commit, with dist/ absent
+```
+
+## Docker (optional)
+
+Needs Docker running. From the sibling `platform` clone:
+
+```bash
+cd ../platform
+docker compose --profile api-docs up -d --build --wait api-docs
+curl -fsS http://127.0.0.1:4322/healthz
+docker compose --profile api-docs rm -sf api-docs
+```
+
+The image build runs `pnpm build`, so an invalid contract fails it.
+
 Standalone mode: static build, no backend required.
-Status: skeleton only; install and dev commands arrive in Phase 1.

@@ -14,15 +14,54 @@ documentation cannot disagree with the code, and fails its build when a contract
 ## How it fits
 
 Part of the private `mrt3d-sim` org (eight sibling repos). Consumes `../platform/contracts` (sibling clone required); no backend needed.
-Runs alone as a static build (port 4322 in the local stack).
+Static build, no backend needed; runs alone as a static build (port 4322 in the local stack).
 
 ## Owned requirement IDs
 
-DOCS-01 to DOCS-08 (DOCS-07 Phase 2, DOCS-08 Phase 3). Details in [CLAUDE.md](CLAUDE.md).
+| ID | Status |
+| --- | --- |
+| DOCS-01 OpenAPI 3.1 reference (Scalar) | Implemented (Phase 1) |
+| DOCS-02 AsyncAPI reference (messages, events, commands) | Implemented (Phase 1) |
+| DOCS-03 Guides | Implemented (Phase 1) |
+| DOCS-04 Build fails on invalid contract | Implemented (Phase 1) |
+| DOCS-05 Example payload for every event, command and REST response | Implemented (Phase 1) |
+| DOCS-06 Disclaimer on every page | Implemented (Phase 1) |
+| DOCS-07 Station-scoped API | Phase 2 |
+| DOCS-08 Line-level API | Phase 3 |
+
+Details in [CLAUDE.md](CLAUDE.md).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `pnpm install` | Install dependencies |
+| `pnpm dev` | Dev server on http://localhost:4322 |
+| `pnpm lint-contracts` | Validate `$CONTRACTS_DIR` (default `../platform/contracts`); non-zero if invalid |
+| `pnpm build` | Lint contracts, then static build into `dist/` |
+| `pnpm preview` | Serve `dist/` on :4322 |
+| `pnpm typecheck` | `astro check` |
+| `pnpm test` | Unit tests |
+| `pnpm test:dist` | Build, then check rendered pages (every path/message, examples, wording) |
+| `pnpm e2e` | Build, then Playwright tests |
+
+## Pages
+
+- `/` home
+- `/guides/getting-started/`, `/guides/architecture/`, `/guides/mock-modes/`, `/guides/demo-controls/`
+- `/reference/rest/` OpenAPI reference (Scalar)
+- `/reference/rest-examples/` REST example payloads
+- `/reference/stream/` AsyncAPI reference for WebSocket messages, events and commands
+
+## Docker
+
+From the sibling `platform` clone: `docker compose --profile api-docs up -d --build --wait api-docs`
+serves the site on http://127.0.0.1:4322 (health check `/healthz`). The image build runs
+`pnpm build`, so an invalid contract fails the build.
 
 ## Links
 
 - [PRD](../platform/docs/PRD.md) · [Architecture](../platform/docs/ARCHITECTURE.md) · [Design](../platform/docs/DESIGN.md)
 - [SETUP.md](SETUP.md)
 
-Status: skeleton only, no product code yet (Phase 1 builds it).
+Status: Phase 1 implemented.
