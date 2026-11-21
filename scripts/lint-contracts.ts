@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { contractsDir } from '../src/contracts/load.ts';
 import { checkAsyncapiExamples } from './check-asyncapi-examples.ts';
 
 const root = resolve(fileURLToPath(import.meta.url), '../..');
@@ -53,7 +54,7 @@ export const lintContracts = async (dir: string): Promise<string[]> => {
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const dir = resolve(process.env.CONTRACTS_DIR ?? join(root, '../platform/contracts'));
+  const dir = contractsDir(root);
   if (!existsSync(dir)) {
     console.error(`contracts directory not found: ${dir}`);
     process.exit(1);

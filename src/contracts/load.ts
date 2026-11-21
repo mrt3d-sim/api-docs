@@ -21,7 +21,8 @@ export class ContractsNotFoundError extends Error {
   }
 }
 
-export const contractsDir = (): string => resolve(process.env.CONTRACTS_DIR ?? '../platform/contracts');
+export const contractsDir = (base: string = process.cwd()): string =>
+  resolve(base, process.env.CONTRACTS_DIR ?? '../platform/contracts');
 
 const readYaml = (path: string): Record<string, unknown> => {
   if (!existsSync(path)) throw new ContractsNotFoundError(path);

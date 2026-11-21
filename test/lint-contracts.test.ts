@@ -1,5 +1,8 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import { lintContracts } from '../scripts/lint-contracts.ts';
 import { copyContracts, mutateYaml, realContracts } from './helpers.ts';
 
@@ -22,7 +25,8 @@ describe('lintContracts', () => {
     mutateYaml(dir, 'openapi.yaml', (d) => {
       d.components.schemas.Snapshot.properties.seq.type = 'integr';
     });
-    expect((await lintContracts(dir)).length).toBeGreaterThan(0);
+    const problems = await lintContracts(dir);
+    expect(problems.some((p) => /^redocly lint failed/.test(p))).toBe(true);
     const res = runCli(dir);
     expect(res.status).not.toBe(0);
     expect(res.stderr.length).toBeGreaterThan(0);
@@ -30,23 +34,17 @@ describe('lintContracts', () => {
 
   it('rejects an AsyncAPI delta example missing a required field', async () => {
     const dir = copyContracts();
+    const openapi = parse(readFileSync(join(dir, 'openapi.yaml'), 'utf8'));
     mutateYaml(dir, 'asyncapi.yaml', (d) => {
-      const msgs: Record<string, any> = { ...d.components?.messages };
-      for (const [ch, def] of Object.entries<any>(d.channels ?? {})) {
-        for (const [n, m] of Object.entries<any>(def.messages ?? {})) {
-          if (!m.$ref) msgs[`${ch}.${n}`] = m;
-        }
-      }
-      const delta = Object.entries(msgs).find(
-        ([n, m]) => /delta/i.test(n) && m.examples?.[0]?.payload && typeof m.examples[0].payload === 'object',
+      const required: string[] = openapi.components.schemas.Delta.required;
+      const example = d.components.messages.delta.examples.find(
+        (e: any) => e.payload && required.some((k) => k in e.payload),
       );
-      if (!delta) throw new Error('no delta message example found');
-      const payload = delta[1].examples[0].payload;
-      const first = Object.keys(payload)[0];
-      delete payload[first];
+      if (!example) throw new Error('no delta example carrying a required field');
+      delete example.payload[required.find((k) => k in example.payload)!];
     });
-    const res = await lintContracts(dir);
-    expect(res.length).toBeGreaterThan(0);
+    const problems = await lintContracts(dir);
+    expect(problems.some((p) => /^asyncapi examples:/.test(p))).toBe(true);
   }, SLOW);
 
   it('rejects a broken AsyncAPI structure (numeric channel address)', async () => {
@@ -55,7 +53,8 @@ describe('lintContracts', () => {
       const first = Object.keys(d.channels)[0];
       d.channels[first].address = 42;
     });
-    expect((await lintContracts(dir)).length).toBeGreaterThan(0);
+    const problems = await lintContracts(dir);
+    expect(problems.some((p) => /^asyncapi validate failed/.test(p))).toBe(true);
   }, SLOW);
 
   it('exits non-zero naming the path when the directory is missing', () => {
