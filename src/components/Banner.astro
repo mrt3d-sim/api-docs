@@ -1,0 +1,33 @@
+---
+import { DISCLAIMER } from '../disclaimer';
+---
+
+<div class="disclaimer" data-testid="disclaimer" role="note">
+  <svg class="disclaimer-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+    <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" />
+    <path d="M12 11v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    <circle cx="12" cy="7.5" r="1.25" fill="currentColor" />
+  </svg>
+  <span>{DISCLAIMER}</span>
+</div>
+
+<style>
+  .disclaimer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    min-height: 32px;
+    padding: 0 var(--sl-nav-pad-x, 1rem);
+    background-color: var(--color-sign);
+    color: var(--color-on-sign);
+    font-family: var(--sl-font);
+    font-size: var(--text-small);
+    line-height: 16px;
+    font-weight: 500;
+    text-align: left;
+  }
+  .disclaimer-icon {
+    flex: none;
+  }
+</style>
