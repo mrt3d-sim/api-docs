@@ -14,7 +14,7 @@ documentation cannot disagree with the code, and fails its build when a contract
 ## How it fits
 
 Part of the private `mrt3d-sim` org (eight sibling repos). Consumes `../platform/contracts` (sibling clone required); no backend needed.
-Static build, no backend needed; runs alone as a static build (port 4322 in the local stack).
+Static build, no backend needed; runs alone (port 4322 in the local stack, compose profile `api-docs`).
 
 ## Owned requirement IDs
 
