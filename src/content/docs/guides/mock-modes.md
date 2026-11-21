@@ -21,6 +21,7 @@ recorded from the simulator.
 Replay needs no simulator and no RabbitMQ. From the `api` repository:
 
 ```sh
+cd ../api
 go run ./cmd/api --replay ../platform/contracts/fixtures/bhi-weekday-am-peak.ndjson
 ```
 
@@ -47,6 +48,7 @@ REPLAY_FIXTURE=/fixtures/bhi-weekday-am-peak.ndjson make up
 From the `dashboard` repository:
 
 ```sh
+cd ../dashboard
 pnpm install
 pnpm dev:mock
 ```

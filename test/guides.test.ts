@@ -24,6 +24,8 @@ const shLines = (md: string): string[] => {
   return lines;
 };
 
+const makeTargets = (line: string): string[] => [...line.matchAll(/\bmake\s+([\w-]+)/g)].map((m) => m[1] as string);
+
 const allSh = (): string[] => GUIDES.flatMap((g) => shLines(source(g)));
 const platformIt = hasPlatform ? it : it.skip;
 
@@ -35,6 +37,18 @@ describe('guides', () => {
     }
   });
 
+  it('uses only sh and text fenced blocks', () => {
+    for (const g of GUIDES) {
+      const md = source(g);
+      const langs = [...md.matchAll(/^```(\S*)/gm)].map((m) => m[1]);
+      expect(langs.length % 2, `${g}: unbalanced fences`).toBe(0);
+      const openers = langs.filter((_, i) => i % 2 === 0);
+      for (const l of openers) expect(['sh', 'text'], `${g}: fence "${l}"`).toContain(l);
+      const prose = md.replace(/^```[\s\S]*?^```$/gm, '');
+      expect(prose, `${g}: indented code`).not.toMatch(/^( {4}|\t)\S/m);
+    }
+  });
+
   it('uses only simulated-data wording', () => {
     for (const g of GUIDES) {
       expect(source(g), g).not.toMatch(/official|real-time data|live data|operational|TODO|coming soon/i);
@@ -43,8 +57,10 @@ describe('guides', () => {
 
   platformIt('names only .PHONY make targets', () => {
     const phony = readFileSync(makefile, 'utf8').match(/^\.PHONY:\s*(.+)$/m)?.[1]?.split(/\s+/) ?? [];
-    const used = allSh().flatMap((l) => (l.match(/(?:^|&&\s*)make\s+([\w-]+)/g) ?? []).map((x) => x.replace(/.*make\s+/, '')));
+    const used = allSh().flatMap(makeTargets);
     expect(used.length).toBeGreaterThan(0);
+    expect(allSh().filter((l) => /^\w+=\S+\s+make\s+up$/.test(l))).not.toHaveLength(0);
+    expect(makeTargets('REPLAY_FIXTURE=/fixtures/x.ndjson make up')).toEqual(['up']);
     for (const t of used) expect(phony, t).toContain(t);
   });
 
@@ -68,9 +84,9 @@ describe('guides', () => {
     const curls = allSh().filter((l) => /(^|\s)curl\s/.test(l) && l.includes('/api/v1/'));
     expect(curls.length).toBeGreaterThan(0);
     const reqSchema = (path: string, method: string): object | undefined => {
-      const item = (openapi.paths as any)[path][method.toLowerCase()];
-      const s = item.requestBody?.content?.['application/json']?.schema;
-      return s;
+      type Item = { requestBody?: { content?: Record<string, { schema?: object }> } };
+      const paths = openapi.paths as Record<string, Record<string, Item>>;
+      return paths[path]?.[method.toLowerCase()]?.requestBody?.content?.['application/json']?.schema;
     };
     for (const line of curls) {
       const method = line.match(/-X\s+(\w+)/)?.[1] ?? 'GET';
@@ -84,7 +100,12 @@ describe('guides', () => {
           o.path.split('/').every((p, i) => (p.startsWith('{') ? /^[\w$.-]+$/.test(segs[i] ?? '') : p === segs[i])),
       );
       expect(op, line).toBeDefined();
-      const body = line.match(/-d\s+'([^']*)'/)?.[1];
+      const hasData = /\s(-d|--data|--data-raw|--data-binary)(\s|=)/.test(line);
+      const body = line.match(/\s-d\s+'([^']*)'/)?.[1];
+      if (hasData) {
+        expect(body, `${line}: -d body must be single-quoted JSON`).toBeDefined();
+        expect(() => JSON.parse(body as string), line).not.toThrow();
+      }
       const schema = reqSchema(op!.path, op!.method);
       if (schema) {
         expect(body, `${line} needs a body`).toBeDefined();
