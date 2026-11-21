@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContracts } from '../src/contracts/load.ts';
-import { listMessages, listOperations } from '../src/contracts/model.ts';
+import { listMessages, listOperations, refName } from '../src/contracts/model.ts';
 
 const { openapi, asyncapi } = loadContracts();
 const operations = listOperations(openapi);
@@ -53,5 +53,35 @@ describe('listMessages', () => {
 
   it('resolves delta to the Delta schema', () => {
     expect(messages.find((m) => m.key === 'delta')?.schemaName).toBe('Delta');
+  });
+
+  it('gives operations an effective direction and role', () => {
+    const find = (k: string) => messages.find((m) => m.key === k)?.operations;
+    expect(find('setSpeed')).toEqual([{ id: 'handleCommand', action: 'receive', role: 'message' }]);
+    expect(find('commandAck')).toEqual([{ id: 'handleCommand', action: 'send', role: 'reply' }]);
+    expect(find('snapshot')).toEqual(
+      expect.arrayContaining([
+        { id: 'sendStream', action: 'send', role: 'message' },
+        { id: 'publishEvents', action: 'send', role: 'message' },
+      ]),
+    );
+  });
+});
+
+describe('example values', () => {
+  it('are defined everywhere, with refs followed', () => {
+    for (const op of operations) {
+      for (const e of op.requestExamples) expect(e.value, op.operationId).not.toBeUndefined();
+      for (const r of op.responses) for (const e of r.examples) expect(e.value, `${op.operationId} ${r.status}`).not.toBeUndefined();
+    }
+    for (const m of messages) for (const e of m.examples) expect(e.value, m.key).not.toBeUndefined();
+    const ok = operations.find((o) => o.operationId === 'getState')?.responses.find((r) => r.status === '200');
+    expect(ok?.examples[0]?.value).toHaveProperty('seq');
+  });
+});
+
+describe('refName', () => {
+  it('returns the last segment', () => {
+    expect(refName('./openapi.yaml#/components/schemas/Delta')).toBe('Delta');
   });
 });
