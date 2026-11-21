@@ -1,0 +1,19 @@
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+
+export default defineConfig({
+  site: 'http://localhost:4322',
+  server: { port: 4322 },
+  integrations: [
+    starlight({
+      title: '3D Station Simulation — API docs',
+      customCss: [
+        '@fontsource/barlow/500.css',
+        '@fontsource/barlow/600.css',
+        '@fontsource-variable/public-sans/index.css',
+        './src/styles/tokens.css',
+      ],
+      components: { Banner: './src/components/Banner.astro' },
+    }),
+  ],
+});
