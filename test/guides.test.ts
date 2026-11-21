@@ -15,14 +15,36 @@ if (!hasPlatform) console.warn('guides.test: ../platform not found, skipping pla
 
 const source = (name: string): string => readFileSync(join(guidesDir, `${name}.md`), 'utf8');
 
-const shLines = (md: string): string[] => {
-  const lines: string[] = [];
-  for (const m of md.matchAll(/```sh\n([\s\S]*?)```/g)) {
-    const joined = (m[1] ?? '').replace(/\\\n\s*/g, ' ');
-    lines.push(...joined.split('\n').map((l) => l.trim()).filter(Boolean));
+export type Block = { lang: string; lines: string[] };
+
+const scanFences = (md: string): { blocks: Block[]; prose: string[] } => {
+  const blocks: Block[] = [];
+  const prose: string[] = [];
+  let open: { char: string; len: number; block: Block } | null = null;
+  for (const line of md.split('\n')) {
+    const m = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    if (open === null) {
+      if (m) {
+        const fence = m[1] ?? '';
+        open = { char: fence.charAt(0), len: fence.length, block: { lang: (m[2] ?? '').trim().split(/\s+/)[0] ?? '', lines: [] } };
+      } else prose.push(line);
+    } else if (m && (m[1] ?? '').startsWith(open.char) && (m[1] ?? '').length >= open.len && !(m[2] ?? '').trim()) {
+      blocks.push(open.block);
+      open = null;
+    } else open.block.lines.push(line);
   }
-  return lines;
+  if (open !== null) throw new Error('unclosed code fence');
+  return { blocks, prose };
 };
+
+export const fencedBlocks = (md: string): Block[] => scanFences(md).blocks;
+
+const shLines = (md: string): string[] =>
+  fencedBlocks(md)
+    .filter((b) => b.lang === 'sh')
+    .flatMap((b) => b.lines.join('\n').replace(/\\\n\s*/g, ' ').split('\n'))
+    .map((l) => l.trim())
+    .filter(Boolean);
 
 const ARG_FLAGS = new Set(['-C', '-f', '-j', '-I']);
 
@@ -49,26 +71,10 @@ export const parseDataBody = (line: string): DataBody => {
   if (!flag) return { kind: 'none' };
   const rest = (flag[1] ?? '').trim();
   const quoted = rest.match(/^'([^']*)'/);
-  if (quoted) return { kind: 'ok', body: quoted[1] as string };
+  if (quoted) return { kind: 'ok', body: quoted[1] ?? '' };
   if (rest.startsWith('@')) return { kind: 'bad', reason: 'body from a file (@file) is not allowed' };
   if (rest.startsWith('"')) return { kind: 'bad', reason: 'body must be single-quoted, not double-quoted' };
   return { kind: 'bad', reason: 'body must be a single-quoted JSON string' };
-};
-
-export const fenceLanguages = (md: string): string[] => {
-  const langs: string[] = [];
-  let open: string | null = null;
-  for (const line of md.split('\n')) {
-    const m = line.match(/^ {0,3}(```+|~~~+)\s*(\S*)/);
-    if (!m) continue;
-    const marker = (m[1] as string).charAt(0);
-    if (open === null) {
-      open = marker;
-      langs.push(marker === '~' ? '~~~' : (m[2] as string));
-    } else if (open === marker && !m[2]) open = null;
-  }
-  if (open !== null) langs.push('unclosed');
-  return langs;
 };
 
 const allSh = (): string[] => GUIDES.flatMap((g) => shLines(source(g)));
@@ -85,8 +91,8 @@ describe('guides', () => {
   it('uses only sh and text fenced blocks', () => {
     for (const g of GUIDES) {
       const md = source(g);
-      for (const l of fenceLanguages(md)) expect(['sh', 'text'], `${g}: fence "${l}"`).toContain(l);
-      const prose = md.replace(/^```[\s\S]*?^```$/gm, '');
+      for (const b of fencedBlocks(md)) expect(['sh', 'text'], `${g}: fence "${b.lang}"`).toContain(b.lang);
+      const prose = scanFences(md).prose.join('\n');
       expect(prose, `${g}: indented code`).not.toMatch(/^( {4}|\t)\S/m);
     }
   });
@@ -198,9 +204,15 @@ describe('guide test helpers', () => {
     expect(makeTargets('cd ../platform && make demo-reset')).toEqual(['demo-reset']);
   });
 
-  it('finds indented and tilde fences', () => {
-    expect(fenceLanguages('```sh\nx\n```\n')).toEqual(['sh']);
-    expect(fenceLanguages('  ```bash\nx\n  ```\n')).toEqual(['bash']);
-    expect(fenceLanguages('~~~\nx\n~~~\n')).toEqual(['~~~']);
+  it('parses fenced blocks', () => {
+    expect(fencedBlocks('  ```sh\n  make up\n  ```\n')).toEqual([{ lang: 'sh', lines: ['  make up'] }]);
+    expect(fencedBlocks('~~~sh\nx\n~~~\n')).toEqual([{ lang: 'sh', lines: ['x'] }]);
+    expect(fencedBlocks('````text\n```\nx\n```\n````\n')).toEqual([{ lang: 'text', lines: ['```', 'x', '```'] }]);
+    expect(() => fencedBlocks('```sh\nx\n')).toThrow('unclosed');
+    expect(fencedBlocks('```\nx\n```\n')[0]?.lang).toBe('');
+  });
+
+  it('checks commands in indented sh blocks', () => {
+    expect(shLines('  ```sh\n  make up\n  ```\n')).toEqual(['make up']);
   });
 });
