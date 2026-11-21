@@ -20,7 +20,7 @@ export type AsyncMessage = {
   schemaName: string;
   schema: object;
   channels: { id: string; address: string | null; protocol: string }[];
-  operations: { id: string; action: 'send' | 'receive' }[];
+  operations: { id: string; action: 'send' | 'receive'; role: 'message' | 'reply' }[];
   examples: Example[];
 };
 
@@ -28,7 +28,8 @@ type Obj = Record<string, unknown>;
 
 const obj = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {});
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
-const lastSegment = (ref: string): string => ref.split('/').pop() ?? '';
+export const refName = (ref: string): string => ref.split('/').pop() ?? '';
+const lastSegment = refName;
 
 const resolveLocal = (doc: Obj, ref: string): Obj => {
   let cur: unknown = doc;
@@ -41,17 +42,17 @@ const deref = (doc: Obj, node: unknown): Obj => {
   return typeof n.$ref === 'string' && n.$ref.startsWith('#/') ? resolveLocal(doc, n.$ref) : n;
 };
 
-const mediaExamples = (media: Obj): Example[] => {
+const mediaExamples = (doc: Obj, media: Obj): Example[] => {
   if ('example' in media) return [{ name: 'default', value: media.example }];
   return Object.entries(obj(media.examples)).map(([name, e]) => {
-    const ex = obj(e);
+    const ex = deref(doc, e);
     const summary = str(ex.summary);
     return { name, ...(summary ? { summary } : {}), value: ex.value };
   });
 };
 
 const jsonExamples = (doc: Obj, container: Obj): Example[] =>
-  mediaExamples(obj(obj(deref(doc, container).content)['application/json']));
+  mediaExamples(doc, obj(obj(deref(doc, container).content)['application/json']));
 
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
@@ -113,6 +114,7 @@ export const listMessages = (asyncapi: AsyncApiDoc, openapi: OpenApiDoc): AsyncM
   return Object.entries(components).map(([key, m]) => {
     const msg = obj(m);
     const schemaRef = str(obj(obj(msg.payload).schema).$ref);
+    if (!schemaRef) throw new Error(`message ${key}: payload has no schema $ref`);
     const schemaName = lastSegment(schemaRef);
 
     const usedOn = Object.entries(channels)
@@ -122,13 +124,17 @@ export const listMessages = (asyncapi: AsyncApiDoc, openapi: OpenApiDoc): AsyncM
         return { id, address: typeof address === 'string' ? address : null, protocol: channelProtocol(asyncapi, obj(ch)) };
       });
 
-    const ops = Object.entries(operations)
-      .filter(([, op]) => {
-        const o = obj(op);
-        const refs = [...(Array.isArray(o.messages) ? o.messages : []), ...(Array.isArray(obj(o.reply).messages) ? (obj(o.reply).messages as unknown[]) : [])];
-        return refs.some((r) => resolveMessageRef(asyncapi, r) === key);
-      })
-      .map(([id, op]) => ({ id, action: obj(op).action === 'receive' ? ('receive' as const) : ('send' as const) }));
+    const ops = Object.entries(operations).flatMap(([id, op]) => {
+      const o = obj(op);
+      const action = o.action === 'receive' ? ('receive' as const) : ('send' as const);
+      const flipped = action === 'receive' ? ('send' as const) : ('receive' as const);
+      const direct = Array.isArray(o.messages) ? o.messages : [];
+      const replies = Array.isArray(obj(o.reply).messages) ? (obj(o.reply).messages as unknown[]) : [];
+      const out: AsyncMessage['operations'] = [];
+      if (direct.some((r) => resolveMessageRef(asyncapi, r) === key)) out.push({ id, action, role: 'message' });
+      if (replies.some((r) => resolveMessageRef(asyncapi, r) === key)) out.push({ id, action: flipped, role: 'reply' });
+      return out;
+    });
 
     const examples = (Array.isArray(msg.examples) ? msg.examples : []).map((e, i): Example => {
       const ex = obj(e);
