@@ -18,6 +18,8 @@ const analyticsConfig = (): string => {
   return file;
 };
 
+export const redoclyEnv = { REDOCLY_TELEMETRY: 'off', REDOCLY_SUPPRESS_UPDATE_NOTICE: 'true' } as const;
+
 const run = (label: string, cmd: string, args: string[], env: NodeJS.ProcessEnv = {}): Promise<string[]> =>
   new Promise((done) => {
     execFile(
@@ -39,7 +41,7 @@ export const lintContracts = async (dir: string): Promise<string[]> => {
   const analytics = analyticsConfig();
 
   const problems = [
-    ...(await run('redocly lint', bin('redocly'), ['lint', openapi, '--config', join(root, 'redocly.yaml')])),
+    ...(await run('redocly lint', bin('redocly'), ['lint', openapi, '--config', join(root, 'redocly.yaml')], redoclyEnv)),
     ...(await run('asyncapi validate', bin('asyncapi'), ['validate', asyncapi, '--fail-severity', 'warn'], {
       CI: 'true',
       ASYNCAPI_METRICS_CONFIG_PATH: analytics,
