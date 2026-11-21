@@ -1,0 +1,48 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { loadContracts } from '../../contracts/load.ts';
+import { listOperations, type Example } from '../../contracts/model.ts';
+import ExampleBlock from '../../components/ExampleBlock.astro';
+
+const operations = listOperations(loadContracts().openapi);
+const tags = [...new Set(operations.map((o) => o.tag))];
+const label = (e: Example) => (e.summary ? `${e.name} — ${e.summary}` : e.name);
+---
+
+<StarlightPage frontmatter={{ title: 'REST examples' }}>
+  <p>Every request and response example from the OpenAPI contract; all values are simulated.</p>
+  {
+    tags.map((tag) => (
+      <>
+        <h2 id={`tag-${tag.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>{tag}</h2>
+        {operations
+          .filter((o) => o.tag === tag)
+          .map((op) => (
+            <section id={`op-${op.operationId}`}>
+              <h3>
+                <code>{op.method.toUpperCase()} {op.path}</code>
+              </h3>
+              <p>{op.summary}</p>
+              <p>
+                <a href={`/reference/rest/`}>Open in the REST API reference</a>
+              </p>
+              {op.requestExamples.length > 0 && <h4>Request</h4>}
+              {op.requestExamples.map((e) => (
+                <ExampleBlock title={`Request: ${label(e)}`} value={e.value} />
+              ))}
+              {op.responses.map((r) => (
+                <>
+                  <h4>
+                    {r.status} {r.description}
+                  </h4>
+                  {r.examples.map((e) => (
+                    <ExampleBlock title={`${r.status}: ${label(e)}`} value={e.value} />
+                  ))}
+                </>
+              ))}
+            </section>
+          ))}
+      </>
+    ))
+  }
+</StarlightPage>

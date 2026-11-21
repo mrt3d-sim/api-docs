@@ -13,6 +13,15 @@ export default defineConfig({
         '@fontsource-variable/public-sans/index.css',
         './src/styles/tokens.css',
       ],
+      sidebar: [
+        {
+          label: 'Reference',
+          items: [
+            { label: 'REST API reference', link: '/reference/rest/' },
+            { label: 'REST examples', link: '/reference/rest-examples/' },
+          ],
+        },
+      ],
       components: { Banner: './src/components/Banner.astro' },
     }),
   ],
