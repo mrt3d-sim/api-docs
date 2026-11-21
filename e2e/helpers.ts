@@ -4,7 +4,8 @@ import { DISCLAIMER } from '../src/disclaimer';
 export async function expectDisclaimerAboveFold(page: Page): Promise<void> {
   const el = page.locator('[data-testid=disclaimer]');
   await expect(el).toBeVisible();
-  expect(((await el.textContent()) ?? '').trim()).toContain(DISCLAIMER);
+  const text = ((await el.textContent()) ?? '').replace(/\s+/g, ' ').trim();
+  expect(text).toBe(DISCLAIMER);
   await expect(el).toHaveCSS('background-color', 'rgb(17, 23, 33)');
 
   const box = await el.boundingBox();
@@ -14,7 +15,7 @@ export async function expectDisclaimerAboveFold(page: Page): Promise<void> {
   expect(box!.y).toBeGreaterThanOrEqual(0);
   expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height);
 
-  const covered = await el.evaluate((node) => {
+  const occluded =await el.evaluate((node) => {
     const range = document.createRange();
     const textNode = Array.from(node.querySelectorAll('*'))
       .flatMap((n) => Array.from(n.childNodes))
@@ -26,5 +27,5 @@ export async function expectDisclaimerAboveFold(page: Page): Promise<void> {
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !(top && node.contains(top));
   });
-  expect(covered).toBe(false);
+  expect(occluded).toBe(false);
 }
