@@ -20,8 +20,8 @@ mrt3d-sim/
 
 - A running Docker daemon with the `docker compose` plugin (the Makefile falls back to `docker-compose`).
   OrbStack works.
-- Node 26 and pnpm, enabled with `corepack enable` (the versions are pinned in the `packageManager`
-  field of each repository).
+- Node 26 and pnpm 11.9.0 (the version pinned in the `packageManager` field of each repository):
+  `brew install node pnpm`. Homebrew Node 26 does not bundle corepack.
 - Go, only to run the api outside Docker (see [Mock modes](/guides/mock-modes/)).
 
 ## Start the stack
