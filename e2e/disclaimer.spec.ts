@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import { expectDisclaimerAboveFold } from './helpers';
 
@@ -6,8 +6,12 @@ const SITEMAP = 'dist/sitemap-0.xml';
 
 function routes(): string[] {
   const paths = new Set<string>(['/404']);
-  if (!existsSync(SITEMAP)) return ['/', ...paths];
-  const xml = readFileSync(SITEMAP, 'utf8');
+  let xml: string;
+  try {
+    xml = readFileSync(SITEMAP, 'utf8');
+  } catch {
+    throw new Error(`${SITEMAP} missing: run pnpm build first (pnpm e2e does this)`);
+  }
   for (const m of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) paths.add(new URL(m[1]!).pathname);
   return [...paths];
 }
