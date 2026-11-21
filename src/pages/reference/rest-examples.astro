@@ -24,7 +24,7 @@ const label = (e: Example) => (e.summary ? `${e.name} — ${e.summary}` : e.name
               </h3>
               <p>{op.summary}</p>
               <p>
-                <a href={`/reference/rest/`}>Open in the REST API reference</a>
+                <a href={`/reference/rest/#tag/${op.tag}/${op.method.toUpperCase()}${op.path}`}>Open in the REST API reference</a>
               </p>
               {op.requestExamples.length > 0 && <h4>Request</h4>}
               {op.requestExamples.map((e) => (
