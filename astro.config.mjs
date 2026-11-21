@@ -15,6 +15,15 @@ export default defineConfig({
       ],
       sidebar: [
         {
+          label: 'Guides',
+          items: [
+            { label: 'Getting started', link: '/guides/getting-started/' },
+            { label: 'Architecture', link: '/guides/architecture/' },
+            { label: 'Mock modes', link: '/guides/mock-modes/' },
+            { label: 'Demo controls', link: '/guides/demo-controls/' },
+          ],
+        },
+        {
           label: 'Reference',
           items: [
             { label: 'REST API reference', link: '/reference/rest/' },

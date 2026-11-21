@@ -1,0 +1,60 @@
+---
+title: Mock modes
+description: Run each part of the simulation on its own, using one recorded fixture.
+---
+
+Each repository can run alone. The parts that consume the stream share one recorded fixture,
+`platform/contracts/fixtures/bhi-weekday-am-peak.ndjson` (seed 42, weekday, 06:55:00 to 07:50:00),
+recorded from the simulator.
+
+| Part | Standalone mode |
+|---|---|
+| simulator | `--stdout`: no RabbitMQ, NDJSON events to stdout; record mode writes the fixture |
+| api | Replay mode: streams the fixture, controls return 409 |
+| dashboard | Mock mode: plays the fixture, controls disabled with a notice |
+| viewer | Mock mode: plays the fixture |
+| web | Static build, no backend needed |
+| api-docs | Static build, no backend needed |
+
+## api replay mode
+
+Replay needs no simulator and no RabbitMQ. From the `api` repository:
+
+```sh
+go run ./cmd/api --replay ../platform/contracts/fixtures/bhi-weekday-am-peak.ndjson
+```
+
+The fixture is paced by the gaps between its `emitted_at` times, divided by `--replay-speed`
+(default 1; 0 means no pacing). Replay stops cleanly at the end of the file: the last state stays
+served and WebSocket clients stay connected.
+
+Control endpoints answer 409 with reason `replay_mode`:
+
+```sh
+curl -sS -X POST http://localhost:8080/api/v1/control/pause
+```
+
+In the compose stack the api container reads the fixture path from `REPLAY_FIXTURE`; the platform
+compose file mounts `contracts/fixtures` at `/fixtures` in that container.
+
+```sh
+cd ../platform
+REPLAY_FIXTURE=/fixtures/bhi-weekday-am-peak.ndjson make up
+```
+
+## dashboard mock mode
+
+From the `dashboard` repository:
+
+```sh
+pnpm install
+pnpm dev:mock
+```
+
+Open http://localhost:5173. The fixture plays at 1x (55 minutes, first alert after about 10
+minutes). For a faster demo, open http://localhost:5173/?mockRate=10: 10x playback, first alert
+after about 1 minute, full loop about 5.5 minutes.
+
+## viewer mock mode
+
+The viewer plays the same fixture in its mock mode; see the viewer README for its command.
