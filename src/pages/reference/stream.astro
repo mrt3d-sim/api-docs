@@ -1,7 +1,7 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { loadContracts } from '../../contracts/load.ts';
-import { listChannels, listMessages } from '../../contracts/model.ts';
+import { listChannels, listMessages, modelHref } from '../../contracts/model.ts';
 import ExampleBlock from '../../components/ExampleBlock.astro';
 import SchemaTable from '../../components/SchemaTable.astro';
 
@@ -69,7 +69,7 @@ const label = (e: { name: string; summary?: string }) => (e.summary ? `${e.name}
               </li>
             ))}
             <li>
-              Payload schema: <a href="/reference/rest/"><code>{m.schemaName}</code></a>
+              Payload schema: <a data-schema-link href={modelHref(m.schemaName)}><code>{m.schemaName}</code></a>
             </li>
           </ul>
           {schemaDescription && <p set:html={md(schemaDescription)} />}
