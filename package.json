@@ -9,10 +9,10 @@
     "build": "pnpm lint-contracts && astro build",
     "preview": "astro preview --port 4322",
     "typecheck": "astro check",
-    "test": "vitest run --passWithNoTests --exclude \"test/dist/**\" --exclude \"e2e/**\" --exclude \"node_modules/**\" --exclude \"dist/**\"",
+    "test": "vitest run --passWithNoTests",
     "e2e": "pnpm build && playwright test",
     "lint-contracts": "node scripts/lint-contracts.ts",
-    "test:dist": "pnpm build && vitest run test/dist"
+    "test:dist": "pnpm build && vitest run --config vitest.dist.config.ts"
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.1",

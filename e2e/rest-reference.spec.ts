@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { loadContracts } from '../src/contracts/load.ts';
 import { listOperations } from '../src/contracts/model.ts';
 import { expectDisclaimerAboveFold } from './helpers.ts';
+import { containsPath } from './paths.ts';
 
 const paths = [...new Set(listOperations(loadContracts().openapi).map((o) => o.path))];
 
@@ -34,7 +35,6 @@ for (const viewport of viewports) {
       // while collecting rendered text, then require every contract path to have been seen.
       const seen = new Set<string>();
       const root = page.locator('#scalar-root');
-      await expect(page.getByText('Ask AI')).toHaveCount(0);
       const scrollers = await root.evaluateHandle((el) =>
         [el, ...el.querySelectorAll('*')].filter(
           (n) => n instanceof HTMLElement && n.scrollHeight > n.clientHeight + 50,
@@ -43,7 +43,7 @@ for (const viewport of viewports) {
       const count = await scrollers.evaluate((a) => a.length);
       for (let step = 0; step < 200 && seen.size < paths.length; step++) {
         const text = await root.innerText();
-        for (const p of paths) if (text.includes(p)) seen.add(p);
+        for (const p of paths) if (containsPath(text, p)) seen.add(p);
         const moved = await scrollers.evaluate(
           (a, n) => {
             let m = false;
@@ -60,6 +60,7 @@ for (const viewport of viewports) {
         await page.waitForTimeout(50);
       }
       expect(paths.filter((p) => !seen.has(p))).toEqual([]);
+      await expect(page.getByText('Ask AI')).toHaveCount(0);
 
       await page.waitForLoadState('networkidle');
       expect(errors).toEqual([]);
@@ -73,3 +74,24 @@ for (const viewport of viewports) {
     });
   });
 }
+
+test.describe('REST reference dark mode', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' });
+
+  test('scalar follows the site theme', async ({ page }) => {
+    await page.goto('/reference/rest/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('body')).toHaveClass(/dark-mode/);
+    const bg = await page
+      .locator('#scalar-root .scalar-app')
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    const [r, g, b] = bg.match(/\d+/g)!.map(Number);
+    expect(Math.max(r!, g!, b!)).toBeLessThan(80);
+    await expectDisclaimerAboveFold(page);
+
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = 'light';
+    });
+    await expect(page.locator('body')).toHaveClass(/light-mode/);
+  });
+});

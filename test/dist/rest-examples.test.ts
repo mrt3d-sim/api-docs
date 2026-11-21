@@ -1,0 +1,31 @@
+import { readFileSync } from 'node:fs';
+import { parse } from 'node-html-parser';
+import { describe, expect, it } from 'vitest';
+import { loadContracts } from '../../src/contracts/load.ts';
+import { listOperations } from '../../src/contracts/model.ts';
+
+const html = parse(readFileSync('dist/reference/rest-examples/index.html', 'utf8'));
+const operations = listOperations(loadContracts().openapi);
+
+describe('dist/reference/rest-examples', () => {
+  it('has operations', () => {
+    expect(operations.length).toBeGreaterThan(0);
+  });
+
+  for (const op of operations) {
+    describe(`${op.method} ${op.path}`, () => {
+      const section = html.querySelector(`#op-${op.operationId}`);
+
+      it('has an anchored section with the method and path', () => {
+        expect(section).not.toBeNull();
+        expect(section!.text).toContain(`${op.method.toUpperCase()} ${op.path}`);
+      });
+
+      it('has one example block per request and response example', () => {
+        const expected =
+          op.requestExamples.length + op.responses.reduce((n, r) => n + r.examples.length, 0);
+        expect(section!.querySelectorAll('[data-example]').length).toBe(expected);
+      });
+    });
+  }
+});
