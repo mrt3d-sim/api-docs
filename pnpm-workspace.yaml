@@ -1,0 +1,10 @@
+allowBuilds:
+  '@asyncapi/cli': false
+  '@hyperjump/json-pointer': false
+  '@hyperjump/json-schema': false
+  '@hyperjump/json-schema-core': false
+  '@hyperjump/pact': false
+  '@scarf/scarf': false
+  yarn: false
+minimumReleaseAgeExclude:
+  - '@redocly/cli@2.81.0'

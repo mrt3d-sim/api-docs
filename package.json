@@ -6,22 +6,28 @@
   "packageManager": "pnpm@11.9.0",
   "scripts": {
     "dev": "astro dev --port 4322",
-    "build": "astro build",
+    "build": "pnpm lint-contracts && astro build",
     "preview": "astro preview --port 4322",
     "typecheck": "astro check",
     "test": "vitest run --passWithNoTests",
-    "e2e": "pnpm build && playwright test"
+    "e2e": "pnpm build && playwright test",
+    "lint-contracts": "node scripts/lint-contracts.ts"
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.1",
     "@fontsource-variable/public-sans": "5.3.0",
     "@fontsource/barlow": "5.3.0",
-    "astro": "7.4.13"
+    "astro": "7.4.13",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@asyncapi/cli": "6.3.1",
     "@playwright/test": "1.65.1",
+    "@redocly/cli": "2.81.0",
     "@types/node": "26.6.6",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "typescript": "5.9.3",
     "vitest": "5.1.1"
   }
