@@ -12,6 +12,8 @@ MacBook from zero, for this repo alone. Full machine bootstrap (Homebrew, Docker
   `gh repo clone mrt3d-sim/platform` next to this repo.
   Recommended root `~/code/mrt3d-sim/`; any sibling folder works, keep repos side by side.
 - No global npm installs; tools come from project devDependencies.
+- Optional: contracts elsewhere than `../platform/contracts` → `export CONTRACTS_DIR=<path>` in the
+  shell (see `.env.example`; no `.env` file is loaded). Port 4322 is fixed in `package.json`.
 
 ## Steps
 
@@ -20,7 +22,6 @@ mkdir -p ~/code/mrt3d-sim && cd ~/code/mrt3d-sim   # or any sibling folder
 gh repo clone mrt3d-sim/platform
 gh repo clone mrt3d-sim/api-docs && cd api-docs
 git config user.name didapatria && git config user.email didapatria3@gmail.com
-cp .env.example .env     # optional; CONTRACTS_DIR and PORT defaults are fine
 pnpm install
 pnpm exec playwright install chromium   # once, for pnpm e2e
 pnpm dev                 # http://localhost:4322
