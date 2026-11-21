@@ -1,0 +1,38 @@
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ContractsNotFoundError, contractsDir, loadContracts } from '../src/contracts/load.ts';
+
+describe('contracts loader', () => {
+  it('defaults to ../platform/contracts as an absolute path', () => {
+    const saved = process.env.CONTRACTS_DIR;
+    delete process.env.CONTRACTS_DIR;
+    try {
+      expect(contractsDir()).toBe(resolve(process.cwd(), '../platform/contracts'));
+    } finally {
+      if (saved !== undefined) process.env.CONTRACTS_DIR = saved;
+    }
+  });
+
+  it('honours CONTRACTS_DIR', () => {
+    const saved = process.env.CONTRACTS_DIR;
+    process.env.CONTRACTS_DIR = 'some/rel';
+    try {
+      expect(contractsDir()).toBe(resolve('some/rel'));
+    } finally {
+      if (saved === undefined) delete process.env.CONTRACTS_DIR;
+      else process.env.CONTRACTS_DIR = saved;
+    }
+  });
+
+  it('parses both documents', () => {
+    const { openapi, asyncapi, dir } = loadContracts();
+    expect(String(openapi.openapi)).toMatch(/^3\.1/);
+    expect(String(asyncapi.asyncapi)).toMatch(/^3\./);
+    expect(dir).toBe(contractsDir());
+  });
+
+  it('throws ContractsNotFoundError naming the path', () => {
+    expect(() => loadContracts('/nonexistent/contracts')).toThrow(ContractsNotFoundError);
+    expect(() => loadContracts('/nonexistent/contracts')).toThrow('/nonexistent/contracts');
+  });
+});
