@@ -16,6 +16,14 @@ mrt3d-sim/
   api-docs/   dashboard/   viewer/   assets/
 ```
 
+## Prerequisites
+
+- A running Docker daemon with the `docker compose` plugin (the Makefile falls back to `docker-compose`).
+  OrbStack works.
+- Node 26 and pnpm, enabled with `corepack enable` (the versions are pinned in the `packageManager`
+  field of each repository).
+- Go, only to run the api outside Docker (see [Mock modes](/guides/mock-modes/)).
+
 ## Start the stack
 
 Run these in `platform`. `make up` builds and starts every service plus RabbitMQ and PostgreSQL, and
@@ -30,6 +38,7 @@ make ps
 Stop everything with:
 
 ```sh
+cd ../platform
 make down
 ```
 
@@ -57,6 +66,7 @@ All ports are published on `127.0.0.1` only.
 Return the simulator to the demo start state: seed 42, weekday, 06:55:00, 1x, no incidents.
 
 ```sh
+cd ../platform
 make demo-reset
 ```
 
@@ -67,6 +77,7 @@ See [Demo controls](/guides/demo-controls/) for the individual control calls.
 The site is a static build and needs no backend. From the `api-docs` repository:
 
 ```sh
+cd ../api-docs
 pnpm install
 pnpm dev
 ```
@@ -74,6 +85,7 @@ pnpm dev
 The dev server listens on http://localhost:4322. To produce the static site:
 
 ```sh
+cd ../api-docs
 pnpm build
 ```
 
@@ -81,6 +93,7 @@ pnpm build
 invalid. You can also validate on their own in `platform`:
 
 ```sh
+cd ../platform
 make lint-contracts
 ```
 
