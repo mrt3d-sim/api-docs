@@ -5,6 +5,7 @@ allowBuilds:
   '@hyperjump/json-schema-core': false
   '@hyperjump/pact': false
   '@scarf/scarf': false
+  vue-demi: false
   yarn: false
 minimumReleaseAgeExclude:
   - '@redocly/cli@2.81.0'
