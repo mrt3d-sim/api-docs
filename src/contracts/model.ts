@@ -12,11 +12,21 @@ export type RestOperation = {
   responses: { status: string; description: string; examples: Example[] }[];
 };
 
+export type AsyncChannel = {
+  id: string;
+  title: string;
+  address: string | null;
+  protocol: string;
+  description: string;
+  messages: string[];
+};
+
 export type AsyncMessage = {
   key: string;
   name: string;
   title: string;
   summary: string;
+  description?: string;
   schemaName: string;
   schema: object;
   channels: { id: string; address: string | null; protocol: string }[];
@@ -147,6 +157,7 @@ export const listMessages = (asyncapi: AsyncApiDoc, openapi: OpenApiDoc): AsyncM
       name: str(msg.name) || key,
       title: str(msg.title),
       summary: str(msg.summary),
+      ...(str(msg.description) ? { description: str(msg.description) } : {}),
       schemaName,
       schema: obj(schemas[schemaName]),
       channels: usedOn,
@@ -155,3 +166,16 @@ export const listMessages = (asyncapi: AsyncApiDoc, openapi: OpenApiDoc): AsyncM
     };
   });
 };
+
+export const listChannels = (asyncapi: AsyncApiDoc): AsyncChannel[] =>
+  Object.entries(obj(asyncapi.channels)).map(([id, c]) => {
+    const ch = obj(c);
+    return {
+      id,
+      title: str(ch.title) || id,
+      address: typeof ch.address === 'string' ? ch.address : null,
+      protocol: channelProtocol(asyncapi, ch),
+      description: str(ch.description),
+      messages: Object.keys(obj(ch.messages)),
+    };
+  });

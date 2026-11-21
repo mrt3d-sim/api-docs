@@ -11,11 +11,15 @@ const { schema, openapi } = Astro.props;
 const s = schema as Obj;
 const schemas = ((openapi as Obj).components as Obj | undefined)?.schemas as Obj | undefined ?? {};
 
+const refOf = (p: Obj): unknown =>
+  p.$ref ?? (Array.isArray(p.allOf) && p.allOf.length === 1 ? (p.allOf[0] as Obj).$ref : undefined);
+
 const lookup = (ref: unknown): Obj =>
   typeof ref === 'string' ? ((schemas[refName(ref)] as Obj | undefined) ?? {}) : {};
 
 const typeOf = (p: Obj): string => {
-  if (typeof p.$ref === 'string') return refName(p.$ref);
+  const r = refOf(p);
+  if (typeof r === 'string') return refName(r);
   if (Array.isArray(p.oneOf) || Array.isArray(p.anyOf)) {
     const list = (p.oneOf ?? p.anyOf) as Obj[];
     return list.map(typeOf).join(' | ');
@@ -30,10 +34,10 @@ const variants = ((s.oneOf ?? s.allOf ?? s.anyOf) as Obj[] | undefined) ?? [];
 const required = new Set(Array.isArray(s.required) ? (s.required as string[]) : []);
 const rows = Object.entries((s.properties as Obj | undefined) ?? {}).map(([name, raw]) => {
   const p = raw as Obj;
-  const ref = lookup(p.$ref);
+  const ref = lookup(refOf(p));
   const description = String(p.description ?? ref.description ?? '');
   const type = typeOf(p);
-  const resolved = typeof p.$ref === 'string' && Array.isArray(ref.enum) ? `${type} (${ref.enum.map(String).join(', ')})` : type;
+  const resolved = typeof refOf(p) === 'string' && Array.isArray(ref.enum) ? `${type} (${ref.enum.map(String).join(', ')})` : type;
   return { name, type: resolved, required: required.has(name), description };
 });
 ---
