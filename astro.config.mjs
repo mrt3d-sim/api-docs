@@ -19,6 +19,7 @@ export default defineConfig({
           items: [
             { label: 'REST API reference', link: '/reference/rest/' },
             { label: 'REST examples', link: '/reference/rest-examples/' },
+            { label: 'Stream, events and commands', link: '/reference/stream/' },
           ],
         },
       ],
