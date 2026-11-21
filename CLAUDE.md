@@ -13,15 +13,16 @@ AsyncAPI contracts from `../platform/contracts`, plus guides and example payload
 
 ## Commands
 
-All planned — Phase 1 (no product code exists yet):
-
 ```bash
-pnpm install        # planned — Phase 1
-pnpm dev            # planned — Phase 1: dev server on :4322
-pnpm lint-contracts # planned — Phase 1: validate ../platform/contracts, non-zero on invalid (DOCS-04)
-pnpm build          # planned — Phase 1: runs lint-contracts first, then static build
-pnpm test           # planned — Phase 1: checks every path/message and example is rendered
-bash ../platform/scripts/check-secrets.sh .   # available now; run before every commit
+pnpm install        # install dependencies
+pnpm dev            # dev server on :4322
+pnpm lint-contracts # validate $CONTRACTS_DIR (default ../platform/contracts), non-zero on invalid (DOCS-04)
+pnpm build          # runs lint-contracts first, then static build
+pnpm typecheck      # astro check
+pnpm test           # unit tests
+pnpm test:dist      # build, then check dist (every path/message and example rendered, NFR-23 wording)
+pnpm e2e            # build, then Playwright
+bash ../platform/scripts/check-secrets.sh .   # run before every commit, with dist/ absent
 ```
 
 ## Contracts
