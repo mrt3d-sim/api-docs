@@ -39,6 +39,7 @@ type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {});
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 export const refName = (ref: string): string => ref.split('/').pop() ?? '';
+export const modelHref = (name: string): string => `/reference/rest/#models/${name}`;
 const lastSegment = refName;
 
 const resolveLocal = (doc: Obj, ref: string): Obj => {

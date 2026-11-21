@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { loadContracts } from '../src/contracts/load.ts';
-import { listChannels, listMessages, listOperations, refName } from '../src/contracts/model.ts';
+import { listChannels, listMessages, listOperations, modelHref, refName } from '../src/contracts/model.ts';
 
 const { openapi, asyncapi } = loadContracts();
 const operations = listOperations(openapi);
 const messages = listMessages(asyncapi, openapi);
+
+describe('modelHref', () => {
+  it('points at the Scalar model anchor', () => {
+    expect(modelHref('Snapshot')).toBe('/reference/rest/#models/Snapshot');
+  });
+});
 
 describe('listOperations', () => {
   it('lists 15 operations in contract order', () => {

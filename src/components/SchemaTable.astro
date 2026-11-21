@@ -1,5 +1,5 @@
 ---
-import { refName } from '../contracts/model.ts';
+import { modelHref, refName } from '../contracts/model.ts';
 
 interface Props {
   schema: object;
@@ -17,17 +17,22 @@ const refOf = (p: Obj): unknown =>
 const lookup = (ref: unknown): Obj =>
   typeof ref === 'string' ? ((schemas[refName(ref)] as Obj | undefined) ?? {}) : {};
 
+const esc = (t: string) =>
+  t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const modelLink = (name: string) => `<a data-schema-link href="${modelHref(esc(name))}">${esc(name)}</a>`;
+
+// HTML: escaped text, `$ref` names linked to their Scalar model.
 const typeOf = (p: Obj): string => {
   const r = refOf(p);
-  if (typeof r === 'string') return refName(r);
+  if (typeof r === 'string') return modelLink(refName(r));
   if (Array.isArray(p.oneOf) || Array.isArray(p.anyOf)) {
     const list = (p.oneOf ?? p.anyOf) as Obj[];
     return list.map(typeOf).join(' | ');
   }
   if (p.type === 'array') return `array of ${typeOf((p.items as Obj | undefined) ?? {})}`;
-  if (Array.isArray(p.enum)) return `${String(p.type ?? 'string')}: ${p.enum.map(String).join(', ')}`;
+  if (Array.isArray(p.enum)) return esc(`${String(p.type ?? 'string')}: ${p.enum.map(String).join(', ')}`);
   const base = String(p.type ?? 'any');
-  return typeof p.format === 'string' ? `${base} (${p.format})` : base;
+  return esc(typeof p.format === 'string' ? `${base} (${p.format})` : base);
 };
 
 const variants = ((s.oneOf ?? s.allOf ?? s.anyOf) as Obj[] | undefined) ?? [];
@@ -37,7 +42,8 @@ const rows = Object.entries((s.properties as Obj | undefined) ?? {}).map(([name,
   const ref = lookup(refOf(p));
   const description = String(p.description ?? ref.description ?? '');
   const type = typeOf(p);
-  const resolved = typeof refOf(p) === 'string' && Array.isArray(ref.enum) ? `${type} (${ref.enum.map(String).join(', ')})` : type;
+  const resolved =
+    typeof refOf(p) === 'string' && Array.isArray(ref.enum) ? `${type} ${esc(`(${ref.enum.map(String).join(', ')})`)}` : type;
   return { name, type: resolved, required: required.has(name), description };
 });
 ---
@@ -45,7 +51,7 @@ const rows = Object.entries((s.properties as Obj | undefined) ?? {}).map(([name,
 {
   variants.length > 0 && rows.length === 0 ? (
     <p>
-      One of: {variants.map((v, i) => (<><code>{typeOf(v as Obj)}</code>{i < variants.length - 1 ? ', ' : ''}</>))}
+      One of: {variants.map((v, i) => (<><code set:html={typeOf(v as Obj)} />{i < variants.length - 1 ? ', ' : ''}</>))}
     </p>
   ) : (
     <table data-schema-table>
@@ -56,7 +62,7 @@ const rows = Object.entries((s.properties as Obj | undefined) ?? {}).map(([name,
         {rows.map((r) => (
           <tr>
             <td><code>{r.name}</code></td>
-            <td>{r.type}</td>
+            <td set:html={r.type} />
             <td>{r.required ? 'yes' : 'no'}</td>
             <td>{r.description}</td>
           </tr>
