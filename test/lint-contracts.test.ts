@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { lintContracts } from '../scripts/lint-contracts.ts';
+import { lintContracts, redoclyEnv } from '../scripts/lint-contracts.ts';
 import { copyContracts, mutateYaml, realContracts } from './helpers.ts';
 
 const SLOW = 60_000;
@@ -16,6 +16,10 @@ const runCli = (dir: string) =>
   });
 
 describe('lintContracts', () => {
+  it('turns off redocly telemetry and the update check', () => {
+    expect(redoclyEnv).toEqual({ REDOCLY_TELEMETRY: 'off', REDOCLY_SUPPRESS_UPDATE_NOTICE: 'true' });
+  });
+
   it('accepts the real contracts', async () => {
     expect(await lintContracts(realContracts())).toEqual([]);
   }, SLOW);
