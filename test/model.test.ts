@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContracts } from '../src/contracts/load.ts';
-import { listMessages, listOperations, refName } from '../src/contracts/model.ts';
+import { listChannels, listMessages, listOperations, refName } from '../src/contracts/model.ts';
 
 const { openapi, asyncapi } = loadContracts();
 const operations = listOperations(openapi);
@@ -83,5 +83,20 @@ describe('example values', () => {
 describe('refName', () => {
   it('returns the last segment', () => {
     expect(refName('./openapi.yaml#/components/schemas/Delta')).toBe('Delta');
+  });
+});
+
+describe('message description and channels', () => {
+  it('exposes the message description', () => {
+    expect(messages.find((m) => m.key === 'snapshot')?.description).toContain('first stream message');
+  });
+
+  it('lists channels in contract order with protocol and description', () => {
+    const chans = listChannels(asyncapi);
+    expect(chans.map((c) => c.id)).toEqual(['stream', 'events', 'commands', 'commandReplies']);
+    expect(chans[0]).toMatchObject({ address: '/api/v1/stream', protocol: 'ws' });
+    expect(chans[3]?.address).toBeNull();
+    expect(chans[1]?.description).toContain('Topic exchange');
+    expect(chans[0]?.messages).toEqual(['snapshot', 'delta']);
   });
 });

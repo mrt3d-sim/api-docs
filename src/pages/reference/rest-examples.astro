@@ -6,15 +6,22 @@ import ExampleBlock from '../../components/ExampleBlock.astro';
 
 const operations = listOperations(loadContracts().openapi);
 const tags = [...new Set(operations.map((o) => o.tag))];
+const tagSlug = (tag: string) => `tag-${tag.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const headings = tags.flatMap((tag) => [
+  { depth: 2, slug: tagSlug(tag), text: tag },
+  ...operations
+    .filter((o) => o.tag === tag)
+    .map((o) => ({ depth: 3, slug: `op-${o.operationId}`, text: `${o.method.toUpperCase()} ${o.path}` })),
+]);
 const label = (e: Example) => (e.summary ? `${e.name} — ${e.summary}` : e.name);
 ---
 
-<StarlightPage frontmatter={{ title: 'REST examples' }}>
+<StarlightPage frontmatter={{ title: 'REST examples' }} headings={headings}>
   <p>Every request and response example from the OpenAPI contract; all values are simulated.</p>
   {
     tags.map((tag) => (
       <>
-        <h2 id={`tag-${tag.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>{tag}</h2>
+        <h2 id={tagSlug(tag)}>{tag}</h2>
         {operations
           .filter((o) => o.tag === tag)
           .map((op) => (

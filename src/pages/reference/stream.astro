@@ -1,42 +1,46 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { loadContracts } from '../../contracts/load.ts';
-import { listMessages } from '../../contracts/model.ts';
+import { listChannels, listMessages } from '../../contracts/model.ts';
 import ExampleBlock from '../../components/ExampleBlock.astro';
 import SchemaTable from '../../components/SchemaTable.astro';
 
-type Obj = Record<string, any>;
 const { asyncapi, openapi } = loadContracts();
 const messages = listMessages(asyncapi, openapi);
-const components = (asyncapi.components as Obj).messages as Obj;
-const channels = Object.entries(asyncapi.channels as Obj);
-
+const channels = listChannels(asyncapi);
+const titles = new Map(messages.map((m) => [m.key, m.title]));
+const headings = [
+  ...channels.map((c) => ({ depth: 2, slug: `channel-${c.id}`, text: c.title })),
+  { depth: 2, slug: 'messages', text: 'Messages' },
+  ...messages.map((m) => ({ depth: 3, slug: `msg-${m.key}`, text: m.title })),
+];
+const replyQueue = 'reply queue named by `reply_to`';
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const md = (t: unknown) => esc(String(t ?? '')).replace(/`([^`]+)`/g, '<code>$1</code>');
 const label = (e: { name: string; summary?: string }) => (e.summary ? `${e.name} — ${e.summary}` : e.name);
 ---
 
-<StarlightPage frontmatter={{ title: 'Stream, events and commands' }}>
+<StarlightPage frontmatter={{ title: 'Stream, events and commands' }} headings={headings}>
   <p>
     The WebSocket stream and the RabbitMQ events and commands of the simulation; all values are simulated.
   </p>
 
   {
-    channels.map(([id, ch]) => (
-      <section id={`channel-${id}`}>
-        <h2>{ch.title ?? id}</h2>
+    channels.map((ch) => (
+      <section id={`channel-${ch.id}`}>
+        <h2>{ch.title}</h2>
         <ul>
-          <li>Channel: <code>{id}</code></li>
+          <li>Channel: <code>{ch.id}</code></li>
           <li>
             Address:{' '}
-            {ch.address ? <code>{ch.address}</code> : <Fragment set:html={md('reply queue named by `reply_to`')} />}
+            {ch.address ? <code>{ch.address}</code> : <Fragment set:html={md(replyQueue)} />}
           </li>
-          <li>Protocol: {messages.find((m) => m.channels.some((c) => c.id === id))?.channels.find((c) => c.id === id)?.protocol}</li>
+          <li>Protocol: {ch.protocol}</li>
         </ul>
         <p set:html={md(ch.description)} />
         <ul>
-          {Object.keys(ch.messages ?? {}).map((k) => (
-            <li><a href={`#msg-${k}`}>{components[k]?.title ?? k}</a></li>
+          {ch.messages.map((k) => (
+            <li><a href={`#msg-${k}`}>{titles.get(k) ?? k}</a></li>
           ))}
         </ul>
       </section>
@@ -46,17 +50,16 @@ const label = (e: { name: string; summary?: string }) => (e.summary ? `${e.name}
   <h2 id="messages">Messages</h2>
   {
     messages.map((m) => {
-      const description = components[m.key]?.description;
-      const schemaDescription = (m.schema as Obj).description;
+      const schemaDescription = (m.schema as { description?: string }).description;
       return (
         <section id={`msg-${m.key}`}>
           <h3>{m.title}</h3>
           <p>{m.summary}</p>
-          {description && <p set:html={md(description)} />}
+          {m.description && <p set:html={md(m.description)} />}
           <ul>
             {m.channels.map((c) => (
               <li>
-                Channel <code>{c.id}</code>: {c.address ? <code>{c.address}</code> : <Fragment set:html={md('reply queue named by `reply_to`')} />}
+                Channel <code>{c.id}</code>: {c.address ? <code>{c.address}</code> : <Fragment set:html={md(replyQueue)} />}
               </li>
             ))}
             {m.operations.map((o) => (

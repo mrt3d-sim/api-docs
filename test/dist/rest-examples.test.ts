@@ -8,6 +8,11 @@ const html = parse(readFileSync('dist/reference/rest-examples/index.html', 'utf8
 const operations = listOperations(loadContracts().openapi);
 
 describe('dist/reference/rest-examples', () => {
+  it('lists every operation in the on-this-page nav', () => {
+    const hrefs = html.querySelectorAll('starlight-toc a').map((a) => a.getAttribute('href'));
+    for (const op of operations) expect(hrefs).toContain(`#op-${op.operationId}`);
+  });
+
   it('has operations', () => {
     expect(operations.length).toBeGreaterThan(0);
   });
