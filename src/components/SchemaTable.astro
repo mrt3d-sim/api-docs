@@ -1,0 +1,63 @@
+---
+import { refName } from '../contracts/model.ts';
+
+interface Props {
+  schema: object;
+  openapi: object;
+}
+
+type Obj = Record<string, unknown>;
+const { schema, openapi } = Astro.props;
+const s = schema as Obj;
+const schemas = ((openapi as Obj).components as Obj | undefined)?.schemas as Obj | undefined ?? {};
+
+const lookup = (ref: unknown): Obj =>
+  typeof ref === 'string' ? ((schemas[refName(ref)] as Obj | undefined) ?? {}) : {};
+
+const typeOf = (p: Obj): string => {
+  if (typeof p.$ref === 'string') return refName(p.$ref);
+  if (Array.isArray(p.oneOf) || Array.isArray(p.anyOf)) {
+    const list = (p.oneOf ?? p.anyOf) as Obj[];
+    return list.map(typeOf).join(' | ');
+  }
+  if (p.type === 'array') return `array of ${typeOf((p.items as Obj | undefined) ?? {})}`;
+  if (Array.isArray(p.enum)) return `${String(p.type ?? 'string')}: ${p.enum.map(String).join(', ')}`;
+  const base = String(p.type ?? 'any');
+  return typeof p.format === 'string' ? `${base} (${p.format})` : base;
+};
+
+const variants = ((s.oneOf ?? s.allOf ?? s.anyOf) as Obj[] | undefined) ?? [];
+const required = new Set(Array.isArray(s.required) ? (s.required as string[]) : []);
+const rows = Object.entries((s.properties as Obj | undefined) ?? {}).map(([name, raw]) => {
+  const p = raw as Obj;
+  const ref = lookup(p.$ref);
+  const description = String(p.description ?? ref.description ?? '');
+  const type = typeOf(p);
+  const resolved = typeof p.$ref === 'string' && Array.isArray(ref.enum) ? `${type} (${ref.enum.map(String).join(', ')})` : type;
+  return { name, type: resolved, required: required.has(name), description };
+});
+---
+
+{
+  variants.length > 0 && rows.length === 0 ? (
+    <p>
+      One of: {variants.map((v, i) => (<><code>{typeOf(v as Obj)}</code>{i < variants.length - 1 ? ', ' : ''}</>))}
+    </p>
+  ) : (
+    <table data-schema-table>
+      <thead>
+        <tr><th>Property</th><th>Type</th><th>Required</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <td><code>{r.name}</code></td>
+            <td>{r.type}</td>
+            <td>{r.required ? 'yes' : 'no'}</td>
+            <td>{r.description}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
