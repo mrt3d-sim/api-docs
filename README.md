@@ -8,12 +8,15 @@ messages, events and commands, plus guides and example payloads.
 
 ## Why
 
-Contracts live in one place (`../platform/contracts`, ADR 0010). This repo renders them so the
+Contracts live in one place (`../platform/contracts` in the private companion repo `platform`,
+members only; ADR 0010). This repo renders them so the
 documentation cannot disagree with the code, and fails its build when a contract is invalid.
 
 ## How it fits
 
-Part of the private `mrt3d-sim` org (eight sibling repos). Consumes `../platform/contracts` (sibling clone required); no backend needed.
+Part of the `mrt3d-sim` org (eight sibling repos). Public repo; no deploy, no hosting. Consumes
+`../platform/contracts` from the private companion repo `platform` (members only; sibling clone
+required).
 Static build, no backend needed; runs alone (port 4322 in the local stack, compose profile `api-docs`).
 
 ## Owned requirement IDs
@@ -55,11 +58,14 @@ Details in [CLAUDE.md](CLAUDE.md).
 
 ## Docker
 
-From the sibling `platform` clone: `docker compose --profile api-docs up -d --build --wait api-docs`
-serves the site on http://127.0.0.1:4322 (health check `/healthz`). The image build runs
-`pnpm build`, so an invalid contract fails the build.
+From the sibling clone of the private companion repo `platform` (members only):
+`docker compose --profile api-docs up -d --build --wait api-docs` serves the site on
+http://127.0.0.1:4322 (health check `/healthz`). The image build runs `pnpm build`, so an invalid
+contract fails the build.
 
 ## Links
+
+Links below point into the private companion repo `platform` (members only).
 
 - [PRD](../platform/docs/PRD.md) · [Architecture](../platform/docs/ARCHITECTURE.md) · [Design](../platform/docs/DESIGN.md)
 - [SETUP.md](SETUP.md)

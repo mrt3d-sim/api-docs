@@ -8,7 +8,8 @@ MacBook from zero, for this repo alone. Full machine bootstrap (Homebrew, Docker
 - Node 26 and pnpm 11.9.0 (matches `packageManager`): `brew install node pnpm`. Corepack is not
   bundled with Node 26 from Homebrew. Verify with `node -v` and `pnpm -v`.
 - GitHub CLI logged in: `brew install gh && gh auth login`.
-- REQUIRED: sibling `platform` clone (contracts are read from `../platform/contracts`):
+- REQUIRED: sibling clone of the private companion repo `platform` (members only; contracts are
+  read from `../platform/contracts`):
   `gh repo clone mrt3d-sim/platform` next to this repo.
   Recommended root `~/code/mrt3d-sim/`; any sibling folder works, keep repos side by side.
 - No global npm installs; tools come from project devDependencies.
@@ -40,7 +41,7 @@ bash ../platform/scripts/check-secrets.sh .   # before each commit, with dist/ a
 
 ## Docker (optional)
 
-Needs Docker running. From the sibling `platform` clone:
+Needs Docker running. From the sibling clone of the private companion repo `platform`:
 
 ```bash
 cd ../platform
@@ -52,3 +53,5 @@ docker compose --profile api-docs rm -sf api-docs
 The image build runs `pnpm build`, so an invalid contract fails it.
 
 Standalone mode: static build, no backend required.
+
+Public repo; no deploy, no hosting.
