@@ -15,6 +15,14 @@ const runCli = (dir: string) =>
     timeout: SLOW,
   });
 
+const firstOpenapiPayload = (doc: any): any => {
+  const msg = Object.values<any>(doc.components.messages).find((m) =>
+    String(m.payload?.schemaFormat ?? '').startsWith('application/vnd.oai.openapi'),
+  );
+  if (!msg) throw new Error('no message with an OpenAPI-format payload');
+  return msg.payload;
+};
+
 describe('lintContracts', () => {
   it('turns off redocly telemetry and the update check', () => {
     expect(redoclyEnv).toEqual({ REDOCLY_TELEMETRY: 'off', REDOCLY_SUPPRESS_UPDATE_NOTICE: 'true' });
@@ -56,6 +64,24 @@ describe('lintContracts', () => {
     mutateYaml(dir, 'asyncapi.yaml', (d) => {
       const first = Object.keys(d.channels)[0];
       d.channels[first].address = 42;
+    });
+    const problems = await lintContracts(dir);
+    expect(problems.some((p) => /^asyncapi validate failed/.test(p))).toBe(true);
+  }, SLOW);
+
+  it('rejects an unresolvable AsyncAPI payload $ref', async () => {
+    const dir = copyContracts();
+    mutateYaml(dir, 'asyncapi.yaml', (d) => {
+      firstOpenapiPayload(d).schema.$ref = './openapi.yaml#/components/schemas/DoesNotExist';
+    });
+    const problems = await lintContracts(dir);
+    expect(problems.some((p) => /^asyncapi validate failed/.test(p))).toBe(true);
+  }, SLOW);
+
+  it('rejects an invalid OpenAPI-format payload schema', async () => {
+    const dir = copyContracts();
+    mutateYaml(dir, 'asyncapi.yaml', (d) => {
+      firstOpenapiPayload(d).schema = { type: 'strnig' };
     });
     const problems = await lintContracts(dir);
     expect(problems.some((p) => /^asyncapi validate failed/.test(p))).toBe(true);

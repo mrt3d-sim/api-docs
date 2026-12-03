@@ -9,7 +9,7 @@ export const AJV_OPTIONS = { strict: false, allErrors: true };
 type Json = any; // parsed YAML is untyped; narrowing every access would obscure the ported algorithm
 type Located = [pointer: string, message: Json];
 
-// asyncapi validate does not check AsyncAPI 3 message examples; this closes that gap.
+// The AsyncAPI parser does not check AsyncAPI 3 message examples; this closes that gap.
 export const checkAsyncapiExamples = (asyncapiPath: string): string[] => {
   const load = (path: string): Json => parse(readFileSync(path, 'utf8'));
   const doc = load(asyncapiPath);
