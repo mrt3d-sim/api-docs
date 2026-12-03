@@ -64,4 +64,10 @@ serves the site on http://127.0.0.1:4322 (health check `/healthz`). The image bu
 - [PRD](../platform/docs/PRD.md) · [Architecture](../platform/docs/ARCHITECTURE.md) · [Design](../platform/docs/DESIGN.md)
 - [SETUP.md](SETUP.md)
 
+## Licence
+
+Code: MIT (`LICENSE`). Docs, Markdown and generated assets: CC BY 4.0 (`LICENSE-docs`).
+Third-party sources keep their own licence. Concept/demo — not an official MRT Jakarta product;
+data simulated.
+
 Status: Phase 1 implemented.
