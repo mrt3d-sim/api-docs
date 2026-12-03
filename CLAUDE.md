@@ -15,7 +15,7 @@ AsyncAPI contracts from `../platform/contracts`, plus guides and example payload
 
 ```bash
 pnpm install        # install dependencies
-pnpm dev            # dev server on :4322
+pnpm dev            # development server on :4322
 pnpm lint-contracts # validate $CONTRACTS_DIR (default ../platform/contracts), non-zero on invalid (DOCS-04)
 pnpm build          # runs lint-contracts first, then static build
 pnpm typecheck      # astro check
@@ -38,7 +38,7 @@ bash ../platform/scripts/check-secrets.sh .   # run before every commit, with di
 
 ## Rules
 
-- No credentials in any file, prompt, commit or log; no internal MRT hosts, dev server or internal DB.
+- No credentials in any file, prompt, commit or log; no internal systems, internal hosts or internal DB.
 - Data only from public https://www.jakartamrt.co.id or cited public sources.
 - Disclaimer "Concept/demo — not an official MRT Jakarta product; data simulated." on every page via a Starlight site-wide banner (DOCS-06, NFR-10), visible without scrolling at 1280x800 and 1440x900.
 - No official-product impression (NFR-23): nothing implies operational use or real data.
