@@ -59,4 +59,21 @@ after about 1 minute, full loop about 5.5 minutes.
 
 ## viewer mock mode
 
-The viewer plays the same fixture in its mock mode; see the viewer README for its command.
+Mock mode needs no api. From the `viewer` repository:
+
+```sh
+cd ../viewer
+pnpm install
+pnpm dev:mock
+```
+
+Open http://localhost:5174 in desktop Chrome, at 1280×800 or larger, or about 720 px wide beside
+the dashboard. The fixture plays at 1x; http://localhost:5174/?mockRate=10 plays it at 10x, and the
+banner shows the rate when it is not 1.
+
+The viewer plays its own copy of the fixture, `public/mock/bhi-weekday-am-peak.ndjson`. Run
+`pnpm sync:upstream` in the viewer to copy it again from `platform/contracts/fixtures` after the
+fixture changes.
+
+Without the `assets` repository next to the viewer (or with Git LFS pointers instead of the model
+files), the viewer shows a placeholder scene with the same IDs, and everything else still works.

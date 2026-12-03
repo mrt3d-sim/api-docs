@@ -165,6 +165,25 @@ describe('guides', () => {
     }
   });
 
+  it('gives the viewer mock-mode command, URL and fixture', () => {
+    const md = source('mock-modes');
+    const start = md.indexOf('## viewer mock mode');
+    expect(start).toBeGreaterThan(-1);
+    const next = md.indexOf('\n## ', start + 1);
+    const section = md.slice(start, next === -1 ? undefined : next);
+    const lines = shLines(section);
+    for (const cmd of ['cd ../viewer', 'pnpm install', 'pnpm dev:mock']) expect(lines, cmd).toContain(cmd);
+    for (const text of [
+      'http://localhost:5174',
+      'http://localhost:5174/?mockRate=10',
+      'public/mock/bhi-weekday-am-peak.ndjson',
+      'pnpm sync:upstream',
+    ]) {
+      expect(section, text).toContain(text);
+    }
+    expect(section).not.toMatch(/see the viewer README/i);
+  });
+
   platformIt('covers every control endpoint in demo-controls', () => {
     const { openapi } = loadContracts();
     const controls = listOperations(openapi).filter((o) => o.path.startsWith('/api/v1/control/'));
