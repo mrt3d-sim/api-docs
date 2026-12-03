@@ -27,7 +27,8 @@ bash ../platform/scripts/check-secrets.sh .   # run before every commit, with di
 
 ## Contracts
 
-- Source of truth: `../platform/contracts` (single OpenAPI 3.1 + AsyncAPI documents, PLAT-04; ADR 0010).
+- Source of truth: `../platform/contracts` in the private companion repo `platform` (members only;
+  single OpenAPI 3.1 + AsyncAPI documents, PLAT-04; ADR 0010).
   Never copy or edit contract files here; change them in `platform` first.
 - Mock / standalone mode: static build, no backend needed (ARCHITECTURE standalone table, `proposed`).
 - Docs: [PRD](../platform/docs/PRD.md), [ARCHITECTURE](../platform/docs/ARCHITECTURE.md),
@@ -45,7 +46,7 @@ bash ../platform/scripts/check-secrets.sh .   # run before every commit, with di
 - One framework only (Astro Starlight); Go never in frontend. Docs in English.
 - Conventional Commits, one logical change per commit, no `Co-Authored-By`.
 - Run `bash ../platform/scripts/check-secrets.sh .` before every commit; push to `main` after each.
-- All repos stay private; no deploy or hosting.
+- Public repo; no deploy, no hosting. `platform` is the private companion repo (members only).
 
 ## Requirements
 
@@ -61,5 +62,5 @@ Owned (PRD "API docs"):
 - DOCS-08 Line-level API (API-15) documented (Phase 3).
 
 Applicable NFRs: NFR-10 (disclaimer), NFR-12 (data provenance), NFR-13 (no credentials),
-NFR-14 (private only), NFR-15 (contract-first, CI drift check), NFR-16 (one framework),
+NFR-14 (public, no hosting), NFR-15 (contract-first, CI drift check), NFR-16 (one framework),
 NFR-17 (README + SETUP, runs alone), NFR-18 (CI lint, tests, check-secrets), NFR-23 (no official impression).
