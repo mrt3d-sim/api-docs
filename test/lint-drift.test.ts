@@ -9,16 +9,7 @@ const present = existsSync(platform);
 if (!present) console.warn(`lint-drift: ${platform} not found, drift checks skipped`);
 
 const read = (...p: string[]): string => readFileSync(resolve(...p), 'utf8');
-const pkg = (root: string): { devDependencies: Record<string, string> } => JSON.parse(read(root, 'package.json'));
-
-const lockVersions = (root: string, name: string): string[] => {
-  const lock = parse(read(root, 'pnpm-lock.yaml')) as { snapshots: Record<string, { dependencies?: Record<string, string> }> };
-  const cli = Object.entries(lock.snapshots).find(([k]) => k.startsWith('@asyncapi/cli@'));
-  if (!cli) throw new Error(`no @asyncapi/cli snapshot in ${root}`);
-  const resolved = cli[1].dependencies?.[name];
-  if (!resolved) throw new Error(`@asyncapi/cli does not depend on ${name} in ${root}`);
-  return [resolved.replace(/\(.*$/, '')];
-};
+const pkg = (root: string): { devDependencies: Record<string, string | undefined> } => JSON.parse(read(root, 'package.json'));
 
 const platformAjvOptions = (): unknown => {
   const src = read(platform, 'tools/check-asyncapi-examples.ts');
@@ -28,15 +19,14 @@ const platformAjvOptions = (): unknown => {
 };
 
 describe.skipIf(!present)('lint toolchain drift vs ../platform', () => {
-  for (const dep of ['@redocly/cli', '@asyncapi/cli', 'ajv', 'ajv-formats']) {
+  it('neither repo lints AsyncAPI with @asyncapi/cli (decision 48)', () => {
+    expect(pkg('.').devDependencies['@asyncapi/cli']).toBeUndefined();
+    expect(pkg(platform).devDependencies['@asyncapi/cli']).toBeUndefined();
+  });
+
+  for (const dep of ['@redocly/cli', '@asyncapi/parser', '@asyncapi/openapi-schema-parser', 'ajv', 'ajv-formats']) {
     it(`${dep} version matches`, () => {
       expect(pkg('.').devDependencies[dep]).toBe(pkg(platform).devDependencies[dep]);
-    });
-  }
-
-  for (const dep of ['@asyncapi/parser', '@asyncapi/openapi-schema-parser']) {
-    it(`${dep} resolved version (as used by @asyncapi/cli) matches`, () => {
-      expect(lockVersions('.', dep)).toEqual(lockVersions(platform, dep));
     });
   }
 
