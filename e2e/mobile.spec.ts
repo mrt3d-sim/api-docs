@@ -64,6 +64,14 @@ for (const path of ['/reference/rest-examples/', '/reference/stream/']) {
   });
 }
 
+test('the architecture diagram fits at 1280 px and is focusable where it scrolls', async ({ page }) => {
+  await page.goto('/guides/architecture/');
+  const diagram = page.locator('.expressive-code pre').first();
+  await expect(diagram).toHaveAttribute('tabindex', '0');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect(await diagram.evaluate((p) => p.scrollWidth - p.clientWidth)).toBeLessThanOrEqual(0);
+});
+
 test('schema descriptions keep a readable width', async ({ page }) => {
   await page.goto('/reference/stream/');
   const widths = await page.locator('table[data-schema-table] th:last-child').evaluateAll((cells) => cells.map((c) => c.clientWidth));

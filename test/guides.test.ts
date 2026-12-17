@@ -1,5 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
 import { Ajv } from 'ajv';
 import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
@@ -110,6 +111,25 @@ describe('guides', () => {
     expect(allSh().filter((l) => /^\w+=\S+\s+make\s+up$/.test(l))).not.toHaveLength(0);
     expect(makeTargets('REPLAY_FIXTURE=/fixtures/x.ndjson make up')).toEqual(['up']);
     for (const t of used) expect(phony, t).toContain(t);
+  });
+
+  it('clones all repositories, then changes only into folders that exist', () => {
+    let cwd = mkdtempSync(join(tmpdir(), 'api-docs-guide-'));
+    const start = cwd;
+    const cloned: string[] = [];
+    for (const line of shLines(source('getting-started'))) {
+      const [cmd, arg = '', target = ''] = line.split(/\s+/);
+      if (cmd === 'mkdir') mkdirSync(resolve(cwd, arg));
+      if (cmd === 'git' && arg === 'clone') {
+        expect(target).toMatch(/^https:\/\/github\.com\/mrt3d-sim\/[a-z-]+\.git$/);
+        cloned.push(basename(target, '.git'));
+        mkdirSync(resolve(cwd, basename(target, '.git')));
+      }
+      if (cmd === 'cd') cwd = resolve(cwd, arg);
+      expect(cwd.startsWith(start) && existsSync(cwd), line).toBe(true);
+      if (cmd === 'make') expect(basename(cwd), line).toBe('platform');
+    }
+    expect(cloned.sort()).toEqual(['api', 'api-docs', 'assets', 'dashboard', 'platform', 'simulator', 'viewer', 'web']);
   });
 
   it('uses only port-map ports for localhost URLs', () => {

@@ -22,6 +22,12 @@ describe.each(files)('%s', (file) => {
     expect(html).not.toContain('starlight-theme');
   });
 
+  it('has a title without repeats and a description', () => {
+    const parts = page.querySelector('title')!.text.split(' | ');
+    expect(new Set(parts).size).toBe(parts.length);
+    expect(page.querySelector('meta[name=description]')?.getAttribute('content')).toBeTruthy();
+  });
+
   it('links only to stylesheets and scripts that were built', () => {
     const refs = [...page.querySelectorAll('link[rel=stylesheet]').map((l) => l.getAttribute('href')!), ...page.querySelectorAll('script[src]').map((s) => s.getAttribute('src')!)];
     expect(refs.length).toBeGreaterThan(0);

@@ -5,35 +5,66 @@ description: Start the simulated station stack with make up, open each service, 
 
 This guide starts the whole simulation on one machine. Everything it shows is simulated data.
 
+## Before you clone
+
+The whole stack needs the `platform` repository, which is private: only members of the `mrt3d-sim`
+organization can clone it. The other seven are public. Without access to `platform` you can still run:
+
+- the [dashboard](https://github.com/mrt3d-sim/dashboard) and the
+  [viewer](https://github.com/mrt3d-sim/viewer) in [mock mode](/guides/mock-modes/); both carry a copy
+  of the recorded fixture
+- the [simulator](https://github.com/mrt3d-sim/simulator) with `go run ./cmd/simulator --stdout`
+- the [web](https://github.com/mrt3d-sim/web) landing page
+
+This docs site and the api replay mode read the contracts or the fixture from `platform`, so they
+need access too.
+
 ## Clone the repositories side by side
 
-The `platform` repository builds every service from `../<repo>`, so all repositories must sit next
-to each other in one folder (any folder name works):
+`platform` builds every service from `../<repo>`, so all repositories must sit next to each other in
+one folder (any folder name works). The model files in `assets` use Git LFS.
 
-```text
-mrt3d-sim/
-  platform/   simulator/   api/   web/
-  api-docs/   dashboard/   viewer/   assets/
+```sh
+mkdir mrt3d-sim
+cd mrt3d-sim
+git lfs install
+git clone https://github.com/mrt3d-sim/platform.git
+git clone https://github.com/mrt3d-sim/simulator.git
+git clone https://github.com/mrt3d-sim/api.git
+git clone https://github.com/mrt3d-sim/web.git
+git clone https://github.com/mrt3d-sim/api-docs.git
+git clone https://github.com/mrt3d-sim/dashboard.git
+git clone https://github.com/mrt3d-sim/viewer.git
+git clone https://github.com/mrt3d-sim/assets.git
 ```
 
 ## Prerequisites
 
 - A running Docker daemon with the `docker compose` plugin (the Makefile falls back to `docker-compose`).
   OrbStack works.
+- Git with Git LFS: `brew install git git-lfs`.
 - Node 26 and pnpm at the version in each repository's `packageManager` field (api-docs
   pins 11.9.0): `brew install node pnpm`. Homebrew Node 26 does not bundle corepack.
 - Go, only to run the api outside Docker (see [Mock modes](/guides/mock-modes/)).
 
 ## Start the stack
 
-Run these in `platform`. `make up` builds and starts every service plus RabbitMQ and PostgreSQL, and
+Continue in the `mrt3d-sim` folder from the previous step. `make up` builds and starts every service plus RabbitMQ and PostgreSQL, and
 exits only when all health checks pass (it waits up to 180 seconds).
 
 ```sh
-cd ../platform
+cd platform
 make up
 make ps
 ```
+
+`make ps` shows the status of the stack. Read the simulated station once to see that it runs:
+
+```sh
+curl -sS http://localhost:8080/api/v1/state
+```
+
+The commands below start with `cd ../<repo>`, which works from any of the cloned repositories.
 
 Stop everything with:
 
@@ -41,8 +72,6 @@ Stop everything with:
 cd ../platform
 make down
 ```
-
-`make ps` shows the status of the stack.
 
 ## What starts
 
@@ -78,7 +107,7 @@ See [Demo controls](/guides/demo-controls/) for the individual control calls.
 
 ## Run this docs site alone
 
-The site is a static build and needs no backend. From the `api-docs` repository:
+The site is a static build and needs no backend, only `platform` next to it for the contracts:
 
 ```sh
 cd ../api-docs

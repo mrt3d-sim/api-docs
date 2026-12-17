@@ -84,14 +84,15 @@ Every error body has a stable `reason` key.
 
 <div class="table-scroll" role="region" aria-label="Status codes" tabindex="0">
 
-| Status | Meaning |
-|---|---|
-| 400 | Invalid input |
-| 404 | Unknown id |
-| 409 | `replay_mode`: the api is replaying a fixture, controls are disabled |
-| 422 | The simulator rejected the command; `reason` is its reject reason |
-| 503 | `broker_unavailable` or `state_unavailable` |
-| 504 | `simulator_timeout`: no simulator reply within 2 seconds |
+| Status | Meaning | What to do |
+|---|---|---|
+| 400 | Invalid input | Correct the fields listed in `details`, then send it again |
+| 404 | Unknown id | Use a station id or an active `incident_id`; a cleared incident also answers 404 |
+| 409 | `replay_mode`: the api is replaying a fixture, controls are disabled | In `platform`, run `make up` without `REPLAY_FIXTURE` |
+| 422 | The simulator rejected the command; `reason` is its reject reason | Change the request to suit the `reason`; `unknown_facility`, for example, needs another `facility_id` |
+| 503 | `broker_unavailable`: no connection to RabbitMQ | In `platform`, run `make ps` and wait until RabbitMQ is healthy |
+| 503 | `state_unavailable`: no snapshot from the simulator yet | Try again after 5 seconds; if it stays, run `make ps` in `platform` and check the simulator |
+| 504 | `simulator_timeout`: no simulator reply within 2 seconds | Read `/api/v1/state` first: the command may have run |
 
 </div>
 

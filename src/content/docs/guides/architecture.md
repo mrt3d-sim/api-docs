@@ -9,13 +9,16 @@ simulator as request-reply commands. The dashboard and the viewer read the same 
 the same simulated state.
 
 ```text
-simulator --events--> RabbitMQ --events--> api --WebSocket--> dashboard
-    ^                                       |  \-WebSocket--> viewer
-    |                                       |
-    +------commands (request-reply)---------+  <--REST-- dashboard (controls, reference data)
-                                            |
-                                        PostgreSQL (reference data, alert and incident history)
+simulator -events-> RabbitMQ -events-> api -WebSocket-> dashboard, viewer
+    ^                                   | ^                  |
+    +-------- commands, replies --------+ +------ REST ------+
+                                        |
+                                   PostgreSQL
 ```
+
+Over REST the dashboard reads reference data and sends the demo controls. The viewer reads reference
+data and sends one control, return to real time. PostgreSQL holds the reference data and the alert and
+incident history.
 
 ## Events
 
