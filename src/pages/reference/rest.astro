@@ -111,7 +111,7 @@ const sidebar = [
   :is(main, .scalar-frame):has(#scalar-root) {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - var(--sl-nav-height));
+    height: calc(100dvh - var(--sl-nav-height) - var(--docs-disclaimer));
     padding: 0;
   }
   :is(main, .scalar-frame):has(#scalar-root) > .content-panel:not(:has(#scalar-root)),

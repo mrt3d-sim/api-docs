@@ -41,7 +41,8 @@ export async function expectDisclaimerAboveFold(page: Page): Promise<void> {
   expect(box).not.toBeNull();
   expect(viewport).not.toBeNull();
   expect(box!.y).toBeGreaterThanOrEqual(0);
-  expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height);
+  // Decision 131: the bar ends at the bottom edge of the viewport.
+  expect(Math.abs(box!.y + box!.height - viewport!.height)).toBeLessThanOrEqual(1);
 
   const occluded = await el.evaluate((node) => {
     const range = document.createRange();

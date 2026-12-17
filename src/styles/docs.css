@@ -71,10 +71,10 @@
   --sl-line-height: var(--leading-prose);
   --sl-line-height-headings: var(--leading-tight);
 
-  /* The nav block = 52 px header row + disclaimer bar; Starlight offsets everything fixed by its height. */
+  /* 52 px header row; the disclaimer bar sits at the bottom of the viewport (decision 131). */
   --docs-header: 3.25rem;
   --docs-disclaimer: 2rem;
-  --sl-nav-height: calc(var(--docs-header) + var(--docs-disclaimer));
+  --sl-nav-height: var(--docs-header);
   --sl-nav-pad-y: 0rem;
   --sl-menu-button-size: var(--target-min);
   --sl-sidebar-width: 17rem;
@@ -99,15 +99,16 @@
   outline-offset: 2px;
 }
 
-/* ---------- header ---------- */
-/* Starlight's contents list measures this element to find the current heading, so it keeps the height of the
-   whole nav block. The clip leaves the lower part to the disclaimer bar. */
-header.header {
-  height: var(--sl-nav-height);
+/* ---------- disclaimer room ---------- */
+/* Nothing scrolls or opens under the bottom disclaimer bar. */
+.main-frame {
   padding-bottom: var(--docs-disclaimer);
-  clip-path: inset(0 0 var(--docs-disclaimer));
+}
+.sidebar-pane {
+  inset-block-end: var(--docs-disclaimer);
 }
 
+/* ---------- header ---------- */
 .right-group .social-icons {
   display: none;
 }
@@ -142,14 +143,15 @@ button[data-open-modal] {
   }
 }
 
-/* The search dialog opens below the nav block, so the disclaimer stays readable. */
+/* The search dialog opens between the header and the disclaimer bar, so both stay readable. */
 site-search dialog {
   margin-top: var(--sl-nav-height);
-  height: calc(100% - var(--sl-nav-height));
+  height: calc(100% - var(--sl-nav-height) - var(--docs-disclaimer));
   border-radius: var(--radius-info);
 }
 site-search dialog::backdrop {
   top: var(--sl-nav-height);
+  bottom: var(--docs-disclaimer);
   backdrop-filter: none;
 }
 @media (min-width: 50rem) {
@@ -208,7 +210,7 @@ site-search dialog::backdrop {
 @media (min-width: 72rem) {
   .right-sidebar {
     top: var(--sl-nav-height);
-    height: calc(100vh - var(--sl-nav-height));
+    height: calc(100vh - var(--sl-nav-height) - var(--docs-disclaimer));
     padding-top: 0;
   }
 }

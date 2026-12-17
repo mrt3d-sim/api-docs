@@ -81,9 +81,9 @@ test('schema descriptions keep a readable width', async ({ page }) => {
 test('the open search leaves the disclaimer undimmed', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Search' }).click();
-  const top = await page.locator('site-search dialog').evaluate((d) => parseFloat(getComputedStyle(d, '::backdrop').top));
+  const bottom = await page.locator('site-search dialog').evaluate((d) => parseFloat(getComputedStyle(d, '::backdrop').bottom));
   const bar = (await page.getByTestId('disclaimer').boundingBox())!;
-  expect(top).toBeGreaterThanOrEqual(bar.y + bar.height);
+  expect(bottom).toBeGreaterThanOrEqual(bar.height);
 });
 
 test('a wide table scrolls with the keyboard inside its wrapper', async ({ page }) => {
