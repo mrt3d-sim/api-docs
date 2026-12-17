@@ -19,9 +19,7 @@ describe('stripCodes', () => {
   });
 
   it.each(changed)('keeps every other word of: %s', (from, to) => {
-    const withoutCodes = from
-      .replace(/ per PRD Conventions/g, '')
-      .replace(/\b(?:[A-Z]{3,}-\d{2}|ADR \d{4}|decision \d+)\b/g, '');
+    const withoutCodes = from.replace(/\b(?:[A-Z]{3,}-\d{2}|ADR \d{4}|decision \d+)\b/g, '');
     expect(words(to)).toEqual(words(withoutCodes));
     expect(to).not.toMatch(/\(\s*[,)]|,\s*[).;]|\s[,.;)]|\S {2,}\S/);
   });

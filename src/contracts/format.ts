@@ -7,7 +7,7 @@ export const capitalize = (t: string): string => t.charAt(0).toUpperCase() + t.s
 
 const CODE = '(?:(?:API|ASSET|DASH|DOCS|NFR|PLAT|SIM|VIEW|WEB)-\\d+|ADR \\d+|decision \\d+)';
 export const INTERNAL_CODE = new RegExp(`\\b(?:${CODE}|PRD)\\b`);
-const CITATION = new RegExp(`\\s*\\(${CODE}(?:,\\s+${CODE})*\\)|,\\s+${CODE}| per PRD Conventions`, 'g');
+const CITATION = new RegExp(`\\s*\\(${CODE}(?:,\\s+${CODE})*\\)|,\\s+${CODE}`, 'g');
 
 /** Copy of a contract without its requirement and decision codes, which mean nothing to a reader of the docs. */
 export const stripCodes = <T>(doc: T): T =>
