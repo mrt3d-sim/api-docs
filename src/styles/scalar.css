@@ -83,7 +83,7 @@
 .scalar-app .operation.operation {
   margin-top: var(--space-7);
 }
-.scalar-app h1.section-header {
+.scalar-app .section-header.section-header {
   line-height: var(--leading-tight);
 }
 

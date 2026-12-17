@@ -61,7 +61,7 @@ test('the choice persists as light | dark | system across pages', async ({ page 
 
 test('Scalar follows the control and the system theme without remounting', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  await open(page, '/reference/rest/');
+  await open(page, '/reference/rest/#tag/control/POST/api/v1/control/speed');
   await expectScalarTheme(page, 'dark');
   await page.locator('#scalar-root .scalar-app').evaluate((el) => el.setAttribute('data-kept', ''));
 
