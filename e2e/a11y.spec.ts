@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { open } from './helpers.ts';
 
-const pages = ['/', '/guides/getting-started/', '/guides/demo-controls/', '/reference/rest/', '/reference/rest-examples/', '/reference/stream/'];
+const pages = ['/', '/guides/getting-started/', '/guides/architecture/', '/guides/demo-controls/', '/reference/rest/', '/reference/rest-examples/', '/reference/stream/'];
 
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const path of pages) {
@@ -24,4 +24,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test('the REST page has one main landmark', async ({ page }) => {
   await open(page, '/reference/rest/#tag/control/POST/api/v1/control/speed');
   await expect(page.getByRole('main')).toHaveCount(1);
+});
+
+test('the empty Scalar checkboxes have a 3:1 edge token', async ({ page }) => {
+  await open(page, '/reference/rest/#tag/control/POST/api/v1/control/speed');
+  const box = page.locator('.scalar-card-checkbox-checkmark').first();
+  const [shadow, token] = await box.evaluate((el) => {
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--border-control)';
+    el.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return [getComputedStyle(el).boxShadow, color];
+  });
+  expect(shadow).toContain(token);
+
+  await page.getByRole('button', { name: /^Test Request/ }).first().click();
+  const edge = page.locator('input[type="checkbox"].peer:visible + div > div:first-child').first();
+  await expect(edge).toHaveCSS('opacity', '1');
+  await expect(edge).toHaveCSS('border-top-color', token!);
 });

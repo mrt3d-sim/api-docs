@@ -93,6 +93,15 @@
 .scalar-app .scalar-card {
   --scalar-card-surface: var(--surface);
 }
+/* Without an edge the empty checkbox is about 1.2:1 on the card. */
+.scalar-app .scalar-card-checkbox-checkmark {
+  box-shadow: inset 0 0 0 1px var(--border-control);
+}
+/* The request client draws the edge of its checkboxes only on hover. */
+.scalar-app input[type='checkbox'].peer:not(:focus-visible) + div > div:first-child {
+  opacity: 1;
+  border-color: var(--border-control);
+}
 .scalar-app :is(.scalar-card, .scalar-card-content) {
   border-radius: var(--radius-info);
 }
