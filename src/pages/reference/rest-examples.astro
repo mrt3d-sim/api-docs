@@ -1,11 +1,12 @@
 ---
+import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { loadContracts } from '../../contracts/load.ts';
-import { listOperations } from '../../contracts/model.ts';
-import { capitalize, esc, exampleLabel } from '../../contracts/format.ts';
+import { listOperations, operationAnchor } from '../../contracts/model.ts';
+import { capitalize, esc, exampleLabel, md, stripCodes } from '../../contracts/format.ts';
 import ExampleBlock from '../../components/ExampleBlock.astro';
 
-const operations = listOperations(loadContracts().openapi);
+const operations = listOperations(stripCodes(loadContracts()).openapi);
 const tags = [...new Set(operations.map((o) => o.tag))];
 const tagSlug = (tag: string) => `tag-${tag.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 const headings = tags.flatMap((tag) => [
@@ -21,17 +22,17 @@ const headings = tags.flatMap((tag) => [
   {
     tags.map((tag) => (
       <>
-        <h2 id={tagSlug(tag)}>{capitalize(tag)}</h2>
+        <AnchorHeading level="2" id={tagSlug(tag)}>{capitalize(tag)}</AnchorHeading>
         {operations
           .filter((o) => o.tag === tag)
           .map((op) => (
-            <section id={`op-${op.operationId}`}>
-              <h3>{op.summary}</h3>
+            <section>
+              <AnchorHeading level="3" id={`op-${op.operationId}`}>{op.summary}</AnchorHeading>
               <p>
-                <code set:html={`${op.method.toUpperCase()} ${esc(op.path).replaceAll('/', '/<wbr>')}`} />
+                <code set:html={`${op.method} ${esc(op.path).replaceAll('/', '/<wbr>')}`} />
               </p>
               <p>
-                <a href={`/reference/rest/#tag/${op.tag}/${op.method.toUpperCase()}${op.path}`}>Open in the REST API reference</a>
+                <a href={`/reference/rest/#${operationAnchor(op)}`}>Open in the REST API reference</a>
               </p>
               {op.requestExamples.length > 0 && <h4>Request</h4>}
               {op.requestExamples.map((e) => (
@@ -39,9 +40,7 @@ const headings = tags.flatMap((tag) => [
               ))}
               {op.responses.map((r) => (
                 <>
-                  <h4>
-                    {r.status} {r.description}
-                  </h4>
+                  <h4 set:html={`${r.status} ${md(r.description)}`} />
                   {r.examples.map((e) => (
                     <ExampleBlock title={`${r.status}: ${exampleLabel(e)}`} value={e.value} />
                   ))}

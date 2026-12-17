@@ -9,7 +9,7 @@ const sidebar = document.getElementById('starlight__sidebar');
 const currentMode = (): 'dark' | 'light' =>
   document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 
-// The operations live in the site sidebar; Scalar rewrites location.hash while it scrolls.
+// The operations live in the site sidebar; Scalar rewrites the hash on scroll and when its request client opens or closes.
 const markCurrent = (): void => {
   const hash = decodeURIComponent(location.hash);
   for (const link of sidebar?.querySelectorAll('a[href*="#"]') ?? []) {
@@ -23,6 +23,16 @@ const markCurrent = (): void => {
 };
 
 if (root && spec?.textContent) {
+  // Scalar hydrates a container that has children; these are only the search entries.
+  root.replaceChildren();
+
+  // Scalar renders its own labelled <main> and a page may have one, so Starlight's becomes a plain box.
+  const outerMain = root.closest('main');
+  const frame = document.createElement('div');
+  frame.className = 'scalar-frame';
+  frame.append(...(outerMain?.childNodes ?? []));
+  outerMain?.replaceWith(frame);
+
   createApiReference(root, {
     content: JSON.parse(spec.textContent) as Record<string, unknown>,
     customCss,
@@ -33,6 +43,7 @@ if (root && spec?.textContent) {
     showDeveloperTools: 'never',
     showSidebar: false,
     hideSearch: true,
+    documentDownloadType: 'none',
     hideDarkModeToggle: true,
     forceDarkModeState: currentMode(),
     mcp: { disabled: true },
@@ -51,7 +62,14 @@ if (root && spec?.textContent) {
 
   markCurrent();
   window.addEventListener('popstate', markCurrent);
-  root.addEventListener('scroll', () => requestAnimationFrame(markCurrent), { capture: true, passive: true });
+  // replaceState and pushState fire no event.
+  for (const method of ['replaceState', 'pushState'] as const) {
+    const original = history[method].bind(history);
+    history[method] = (...args) => {
+      original(...args);
+      markCurrent();
+    };
+  }
   sidebar?.addEventListener('click', (e) => {
     const onThisPage = (e.target as Element).closest('a[href*="#"]');
     if (onThisPage && sidebar.matches(':popover-open')) sidebar.hidePopover();

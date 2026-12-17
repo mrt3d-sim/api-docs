@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+import { loadContracts } from '../src/contracts/load.ts';
+import { listMessages, listOperations, operationAnchor } from '../src/contracts/model.ts';
+
+const { openapi, asyncapi } = loadContracts();
+const operations = listOperations(openapi);
+const messages = listMessages(asyncapi, openapi);
+
+test('every message and operation has a search result at its own anchor', async ({ page }) => {
+  await page.goto('/');
+  const wanted = [
+    ...messages.map((m) => ({ query: m.title, url: `/reference/stream/#msg-${m.key}` })),
+    ...operations.flatMap((o) => [
+      { query: o.summary, url: `/reference/rest/#${operationAnchor(o)}` },
+      { query: `${o.method} ${o.path}`, url: `/reference/rest/#${operationAnchor(o)}` },
+      { query: o.summary, url: `/reference/rest-examples/#op-${o.operationId}` },
+    ]),
+  ];
+  const missing = await page.evaluate(async (list) => {
+    const path = '/pagefind/pagefind.js';
+    const pagefind = await import(path);
+    const out: string[] = [];
+    for (const { query, url } of list) {
+      const { results } = await pagefind.search(query);
+      const pages = await Promise.all(results.map((r: { data: () => Promise<{ sub_results: { url: string }[] }> }) => r.data()));
+      if (!pages.some((p) => p.sub_results.some((s: { url: string }) => s.url === url))) out.push(`${query} -> ${url}`);
+    }
+    return out;
+  }, wanted);
+  expect(missing).toEqual([]);
+});
+
+for (const { query, href, target } of [
+  { query: 'delta', href: '/reference/stream/#msg-delta', target: '#msg-delta' },
+  {
+    query: 'set simulation speed',
+    href: '/reference/rest/#tag/control/POST/api/v1/control/speed',
+    target: '#scalar-root [id$="tag/control/POST/api/v1/control/speed"]',
+  },
+]) {
+  test(`searching "${query}" opens it at its heading`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await page.locator('#starlight__search input').fill(query);
+    await page.locator(`#starlight__search a[href="${href}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+    await expect(page.locator(target)).toHaveCount(1);
+    await expect(page.locator(target)).toBeInViewport();
+  });
+}

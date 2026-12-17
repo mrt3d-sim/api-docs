@@ -1,17 +1,24 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { loadContracts } from '../../contracts/load.ts';
-import { capitalize } from '../../contracts/format.ts';
-import { listOperations } from '../../contracts/model.ts';
+import { capitalize, stripCodes } from '../../contracts/format.ts';
+import { listOperations, operationAnchor } from '../../contracts/model.ts';
 import { DISCLAIMER } from '../../disclaimer.ts';
 import { SIDEBAR } from '../../sidebar.ts';
 
-const { openapi } = loadContracts();
+const { openapi } = stripCodes(loadContracts());
 const operations = listOperations(openapi);
 
 // The site banner already shows the disclaimer (DESIGN: once per page), so the rendered copy drops it.
-const { info } = openapi as { info: { description?: string } };
-const content = { ...openapi, info: { ...info, description: info.description?.replace(DISCLAIMER, '').trim() } };
+const { info, tags } = openapi as { info: { description: string }; tags: { name: string }[] };
+const content = {
+  ...openapi,
+  info: {
+    ...info,
+    description: `Download the OpenAPI document: [YAML](/openapi.yaml) or [JSON](/openapi.json)\n\n${info.description.replace(DISCLAIMER, '').trim()}`,
+  },
+  tags: tags.map((t) => ({ ...t, 'x-displayName': capitalize(t.name) })),
+};
 const spec = JSON.stringify(content).replace(/</g, '\\u003c');
 
 const BADGE: Record<string, 'note' | 'success' | 'danger'> = { GET: 'note', POST: 'success', DELETE: 'danger' };
@@ -19,14 +26,11 @@ const operationGroups = [...new Set(operations.map((o) => o.tag))].map((tag) => 
   label: capitalize(tag),
   items: operations
     .filter((o) => o.tag === tag)
-    .map((o) => {
-      const method = o.method.toUpperCase();
-      return {
-        label: o.summary,
-        link: `/reference/rest/#tag/${tag}/${method}${o.path}`,
-        badge: { text: method, variant: BADGE[method] ?? 'note' },
-      };
-    }),
+    .map((o) => ({
+      label: o.summary,
+      link: `/reference/rest/#${operationAnchor(o)}`,
+      badge: { text: o.method, variant: BADGE[o.method] ?? 'note' },
+    })),
 }));
 const sidebar = [
   ...SIDEBAR,
@@ -35,7 +39,17 @@ const sidebar = [
 ---
 
 <StarlightPage frontmatter={{ title: 'REST API reference', tableOfContents: false }} sidebar={sidebar}>
-  <div id="scalar-root" class="scalar-host"></div>
+  <div id="scalar-root" class="scalar-host">
+    {/* For the site search only: scalar.ts removes it and Scalar renders the operations under the same anchors. */}
+    <div hidden>
+      {operations.map((o) => (
+        <>
+          <h2 id={operationAnchor(o)}>{o.summary}</h2>
+          <p>{o.method} {o.path}</p>
+        </>
+      ))}
+    </div>
+  </div>
   <script type="application/json" id="openapi-spec" set:html={spec} />
   <script>
     import '../../scripts/scalar.ts';
@@ -49,24 +63,24 @@ const sidebar = [
     height: 100%;
     overflow: hidden;
   }
-  main:has(#scalar-root) {
+  :is(main, .scalar-frame):has(#scalar-root) {
     display: flex;
     flex-direction: column;
     height: calc(100dvh - var(--sl-nav-height));
     padding: 0;
   }
-  main:has(#scalar-root) > .content-panel:not(:has(#scalar-root)),
-  main:has(#scalar-root) footer {
+  :is(main, .scalar-frame):has(#scalar-root) > .content-panel:not(:has(#scalar-root)),
+  :is(main, .scalar-frame):has(#scalar-root) footer {
     display: none;
   }
-  main:has(#scalar-root) > .content-panel:has(#scalar-root) {
+  :is(main, .scalar-frame):has(#scalar-root) > .content-panel:has(#scalar-root) {
     flex: 1;
     min-height: 0;
     padding: 0;
     border: 0;
   }
-  main:has(#scalar-root) > .content-panel:has(#scalar-root) > .sl-container,
-  main:has(#scalar-root) .sl-markdown-content:has(#scalar-root) {
+  :is(main, .scalar-frame):has(#scalar-root) > .content-panel:has(#scalar-root) > .sl-container,
+  :is(main, .scalar-frame):has(#scalar-root) .sl-markdown-content:has(#scalar-root) {
     height: 100%;
     max-width: none;
     margin: 0;

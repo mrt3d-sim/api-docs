@@ -7,10 +7,11 @@ import { listChannels, listMessages } from '../../src/contracts/model.ts';
 const html = parse(readFileSync('dist/reference/stream/index.html', 'utf8'));
 const { asyncapi, openapi } = loadContracts();
 const messages = listMessages(asyncapi, openapi);
+const sectionOf = (id: string) => html.querySelector(`#${id}`)?.closest('section') ?? null;
 
 describe('dist/reference/stream', () => {
   it('has one msg section per message', () => {
-    const ids = html.querySelectorAll('section[id^=msg-]').map((s) => s.id);
+    const ids = html.querySelectorAll('h4[id^=msg-]').map((h) => h.id);
     expect(messages.length).toBeGreaterThan(0);
     expect(ids.sort()).toEqual(messages.map((m) => `msg-${m.key}`).sort());
   });
@@ -24,19 +25,19 @@ describe('dist/reference/stream', () => {
 
   it('renders channel descriptions, the reply queue text and code spans', () => {
     for (const c of listChannels(asyncapi)) {
-      const section = html.querySelector(`section#channel-${c.id}`)!;
+      const section = sectionOf(`channel-${c.id}`)!;
       expect(section.text).toContain(c.description.replace(/`/g, '').slice(0, 40));
     }
-    expect(html.querySelector('section#channel-commandReplies')!.text).toContain('reply queue named by reply_to');
-    expect(html.querySelectorAll('section#channel-stream p code').map((c) => c.text)).toContain('snapshot');
-    expect(html.querySelector('section#channel-stream')!.text).not.toContain('`');
+    expect(sectionOf('channel-commandReplies')!.text).toContain('reply queue named by reply_to');
+    expect(sectionOf('channel-stream')!.querySelectorAll('p code').map((c) => c.text)).toContain('snapshot');
+    expect(sectionOf('channel-stream')!.text).not.toContain('`');
   });
 
   it('links payload schema and $ref type names to the Scalar model anchor', () => {
     const schemas = Object.keys((openapi.components as { schemas: object }).schemas);
     const links = html.querySelectorAll('a[data-schema-link]');
     for (const m of messages) {
-      const payload = html.querySelector(`section#msg-${m.key} a[data-schema-link]`);
+      const payload = sectionOf(`msg-${m.key}`)!.querySelector('a[data-schema-link]');
       expect(payload?.getAttribute('href')).toBe(`/reference/rest/#models/${m.schemaName}`);
     }
     expect(html.querySelectorAll('table[data-schema-table] a[data-schema-link]').length).toBeGreaterThan(0);
@@ -47,19 +48,29 @@ describe('dist/reference/stream', () => {
     }
   });
 
+  it('groups the messages by the channels that carry them', () => {
+    const groups = html.querySelectorAll('h3[id^=messages-]');
+    expect(groups.map((g) => g.text)).toEqual(['Station state stream and Simulation events', 'Simulator commands', 'Command replies']);
+    for (const g of groups) {
+      const channels = g.id.replace('messages-', '').split('-');
+      const keys = g.closest('section')!.querySelectorAll('h4[id^=msg-]').map((h) => h.id.replace('msg-', ''));
+      expect(keys).toEqual(messages.filter((m) => m.channels.map((c) => c.id).join() === channels.join()).map((m) => m.key));
+    }
+  });
+
   it('mentions seq', () => {
     expect(html.text).toContain('seq');
   });
 
   for (const id of Object.keys(asyncapi.channels as object)) {
     it(`has channel section ${id}`, () => {
-      expect(html.querySelector(`section#channel-${id}`)).not.toBeNull();
+      expect(sectionOf(`channel-${id}`)).not.toBeNull();
     });
   }
 
   for (const m of messages) {
     describe(m.key, () => {
-      const section = html.querySelector(`section#msg-${m.key}`);
+      const section = sectionOf(`msg-${m.key}`);
       it('has title, addresses and examples', () => {
         expect(section).not.toBeNull();
         expect(section!.text).toContain(m.title);

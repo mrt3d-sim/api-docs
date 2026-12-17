@@ -19,10 +19,11 @@ describe('dist/reference/rest-examples', () => {
 
   for (const op of operations) {
     describe(`${op.method} ${op.path}`, () => {
-      const section = html.querySelector(`#op-${op.operationId}`);
+      const heading = html.querySelector(`h3#op-${op.operationId}`);
+      const section = heading?.closest('section');
 
       it('has an anchored section with the method and path', () => {
-        expect(section).not.toBeNull();
+        expect(heading?.text).toBe(op.summary);
         expect(section!.text).toContain(`${op.method.toUpperCase()} ${op.path}`);
       });
 

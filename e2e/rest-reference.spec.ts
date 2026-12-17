@@ -78,6 +78,18 @@ for (const viewport of viewports) {
       await expectDisclaimerAboveFold(page);
     });
 
+    test('the sidebar marker survives the request client', async ({ page }) => {
+      await page.goto(`/reference/rest/${SPEED}`);
+      const link = page.locator(`#starlight__sidebar a[href$="${SPEED}"]`);
+      await expect(link).toHaveAttribute('aria-current', 'location');
+      await page.getByRole('button', { name: /Test Request/ }).first().click();
+      const client = page.getByRole('button', { name: /^Send Request/ });
+      await expect(client).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(client).toBeHidden();
+      await expect(link).toHaveAttribute('aria-current', 'location');
+    });
+
     test('a deep link does not scroll the window', async ({ page }) => {
       await page.goto(`/reference/rest/${SPEED}`);
       await page.locator('#scalar-root .scalar-app').waitFor();
