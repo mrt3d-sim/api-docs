@@ -63,7 +63,7 @@ All ports are published on `127.0.0.1` only.
 
 ## Reset the demo
 
-Return the simulator to the demo start state: seed 42, weekday, 06:55:00, 1x, no incidents.
+Return the simulator to the demo start state: seed 42, weekday, 07:35:00, 1x, no incidents.
 
 ```sh
 cd ../platform

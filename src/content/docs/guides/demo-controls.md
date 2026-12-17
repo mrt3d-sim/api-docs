@@ -66,7 +66,7 @@ curl -sS -X DELETE http://localhost:8080/api/v1/control/incidents/$INCIDENT_ID
 Return to the demo start state. This is what `make demo-reset` sends.
 
 ```sh
-curl -sS -X POST http://localhost:8080/api/v1/control/reset -H 'Content-Type: application/json' -d '{"seed":42,"day_type":"weekday","time":"06:55:00","multiplier":1}'
+curl -sS -X POST http://localhost:8080/api/v1/control/reset -H 'Content-Type: application/json' -d '{"seed":42,"day_type":"weekday","time":"07:35:00","multiplier":1}'
 ```
 
 ## Status codes
