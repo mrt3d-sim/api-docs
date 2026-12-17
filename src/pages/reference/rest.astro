@@ -24,7 +24,10 @@ const content = {
   },
   tags: tags.map((t) => ({ ...t, 'x-displayName': capitalize(t.name) })),
 };
-const spec = JSON.stringify(content).replace(/</g, '\\u003c');
+// The page never shows operation ids, so text that names one gets its method and path.
+const spec = operations
+  .reduce((json, o) => json.replaceAll(`\`${o.operationId}\``, `\`${o.method} ${o.path}\``), JSON.stringify(content))
+  .replace(/</g, '\\u003c');
 
 const BADGE: Record<string, 'note' | 'success' | 'danger'> = { GET: 'note', POST: 'success', DELETE: 'danger' };
 const operationGroups = [...new Set(operations.map((o) => o.tag))].map((tag) => ({
