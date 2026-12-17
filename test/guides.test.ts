@@ -214,6 +214,20 @@ describe('guides', () => {
     }
   });
 
+  platformIt('lists the facility ids, types and levels of the platform registry and the fixture', () => {
+    const rows = (md: string): string[][] =>
+      [...md.matchAll(/^\| (`[A-Z]+-.+) \|$/gm)].map((m) => {
+        const [ids = '', type = '', level = ''] = m[1]!.replaceAll('`', '').split(' | ');
+        return [ids, type, level];
+      });
+    const guide = rows(source('demo-controls'));
+    expect(guide).toEqual(rows(readFileSync(join(contractsDir(), 'README.md'), 'utf8')));
+
+    const [first = ''] = readFileSync(join(contractsDir(), 'fixtures/bhi-weekday-am-peak.ndjson'), 'utf8').split('\n', 1);
+    const { facilities } = JSON.parse(first) as { facilities: { id: string }[] };
+    expect(guide.flatMap(([ids = '']) => ids.split(', ')).sort()).toEqual(facilities.map((f) => f.id).sort());
+  });
+
   platformIt('uses request bodies that equal a contract example', () => {
     const { openapi } = loadContracts();
     const examples = listOperations(openapi).flatMap((o) => o.requestExamples.map((e) => JSON.stringify(e.value)));

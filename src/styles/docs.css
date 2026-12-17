@@ -275,3 +275,7 @@ table[data-schema-table] th:last-child {
 .table-scroll code:not(:where(.not-content *)) {
   overflow-wrap: normal;
 }
+/* An id such as ESC-C1 would break at its hyphen. */
+.table-scroll td:first-child code:not(:where(.not-content *)) {
+  white-space: nowrap;
+}

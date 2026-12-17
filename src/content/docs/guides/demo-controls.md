@@ -60,6 +60,32 @@ curl -sS -X POST http://localhost:8080/api/v1/control/incidents -H 'Content-Type
 
 A successful inject answers 201 with the new `incident_id` in the body.
 
+### Facility ids
+
+The ids that exist come from the api:
+
+```sh
+curl -sS http://localhost:8080/api/v1/stations/BHI/facilities
+```
+
+The `facility_id` pattern in the contract is wider than this list: an id can match the pattern and
+still be refused with `unknown_facility`. The numbering is an assumption.
+
+<div class="table-scroll" role="region" aria-label="Facility ids" tabindex="0">
+
+| Ids | Type | Level | Where |
+|---|---|---|---|
+| `ESC-C1`, `ESC-C2`, `ESC-C3`, `ESC-C4` | `escalator` | `concourse` | Street to concourse, Entrances A, B, D, E |
+| `STR-C1`, `STR-C2`, `STR-C3`, `STR-C4` | `stair` | `concourse` | Street to concourse, Entrances A, B, E, F |
+| `LFT-2`, `LFT-3` | `lift` | `concourse` | Street to concourse, Entrances D/E, B |
+| `ESC-P1`, `ESC-P2` | `escalator` | `platform` | Concourse to platform |
+| `STR-P1`, `STR-P2`, `STR-P3` | `stair` | `platform` | Concourse to platform |
+| `LFT-1` | `lift` | `platform` | Concourse to platform |
+| `GATE-1`, `GATE-2` | `gate_array` | `concourse` | South and north end of the paid area |
+| `PSD-1`, `PSD-2` | `platform_screen_doors` | `platform` | One set per track |
+
+</div>
+
 ## Clear an incident
 
 Set `INCIDENT_ID` to the `incident_id` from the inject response (the value below is the contract
@@ -89,7 +115,7 @@ Every error body has a stable `reason` key.
 | 400 | Invalid input | Correct the fields listed in `details`, then send it again |
 | 404 | Unknown id | Use a station id or an active `incident_id`; a cleared incident also answers 404 |
 | 409 | `replay_mode`: the api is replaying a fixture, controls are disabled | In `platform`, run `make up` without `REPLAY_FIXTURE` |
-| 422 | The simulator rejected the command; `reason` is its reject reason | Change the request to suit the `reason`; `unknown_facility`, for example, needs another `facility_id` |
+| 422 | The simulator rejected the command; `reason` is its reject reason | Change the request to suit the `reason`; `unknown_facility`, for example, needs another [`facility_id`](#facility-ids) |
 | 503 | `broker_unavailable`: no connection to RabbitMQ | In `platform`, run `make ps` and wait until RabbitMQ is healthy |
 | 503 | `state_unavailable`: no snapshot from the simulator yet | Try again after 5 seconds; if it stays, run `make ps` in `platform` and check the simulator |
 | 504 | `simulator_timeout`: no simulator reply within 2 seconds | Read `/api/v1/state` first: the command may have run |
