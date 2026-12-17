@@ -100,8 +100,12 @@
 }
 
 /* ---------- header ---------- */
+/* Starlight's contents list measures this element to find the current heading, so it keeps the height of the
+   whole nav block. The clip leaves the lower part to the disclaimer bar. */
 header.header {
-  height: var(--docs-header);
+  height: var(--sl-nav-height);
+  padding-bottom: var(--docs-disclaimer);
+  clip-path: inset(0 0 var(--docs-disclaimer));
 }
 
 .right-group .social-icons {
