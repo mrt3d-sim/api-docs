@@ -93,3 +93,19 @@ test('a wide table scrolls with the keyboard inside its wrapper', async ({ page 
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => table.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
 });
+
+test.describe('on touch', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test('the REST code copy button shows and has a 44 px hit area', async ({ page }) => {
+    await page.goto('/reference/rest/#tag/control/POST/api/v1/control/speed');
+    const copy = page.getByRole('button', { name: 'Copy cURL code' }).first();
+    await copy.waitFor({ state: 'attached' });
+    await expect(copy).toHaveCSS('opacity', '1');
+    const hit = await copy.evaluate((b) => {
+      const s = getComputedStyle(b, '::after');
+      return b.getBoundingClientRect().width - parseFloat(s.left) - parseFloat(s.right);
+    });
+    expect(hit).toBeGreaterThanOrEqual(44);
+  });
+});

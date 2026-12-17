@@ -105,3 +105,14 @@
 .scalar-app :is(.scalar-card, .scalar-card-content) {
   border-radius: var(--radius-info);
 }
+/* Touch has no hover: show the code copy button and give it a 44 px hit area. */
+@media (hover: none), (pointer: coarse) {
+  .scalar-app .scalar-code-copy.scalar-code-copy {
+    opacity: 1;
+  }
+  .scalar-app .scalar-code-copy::after {
+    content: '';
+    position: absolute;
+    inset: calc((24px - var(--target-min)) / 2);
+  }
+}
