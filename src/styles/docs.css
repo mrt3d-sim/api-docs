@@ -109,6 +109,13 @@
 }
 
 /* ---------- header ---------- */
+.mobile-preferences {
+  align-items: center;
+}
+.mobile-preferences .social-icons {
+  padding-block: 0;
+}
+
 
 button[data-open-modal] {
   min-width: var(--target-min);
