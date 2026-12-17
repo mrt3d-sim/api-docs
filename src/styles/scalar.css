@@ -53,6 +53,8 @@
   --scalar-code-deletion: var(--crit-text);
 
   --scalar-radius: var(--radius-info);
+  --scalar-radius-lg: var(--radius-info);
+  --scalar-radius-xl: var(--radius-info);
   --scalar-heading-1: var(--text-stat);
   --scalar-heading-2: var(--text-lg);
 }
@@ -90,4 +92,7 @@
 /* Scalar lightens the card with a relative oklch() colour, which turns red on our near-neutral dark surface. */
 .scalar-app .scalar-card {
   --scalar-card-surface: var(--surface);
+}
+.scalar-app :is(.scalar-card, .scalar-card-content) {
+  border-radius: var(--radius-info);
 }

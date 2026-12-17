@@ -55,6 +55,29 @@ for (const path of routes()) {
   });
 }
 
+for (const path of ['/reference/rest-examples/', '/reference/stream/']) {
+  test(`example payloads wrap, so none needs scrolling on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const blocks = await page.locator('.example-block pre').evaluateAll((pres) => pres.map((p) => p.scrollWidth - p.clientWidth));
+    expect(blocks.length).toBeGreaterThan(0);
+    expect(blocks.filter((over) => over > 0)).toEqual([]);
+  });
+}
+
+test('schema descriptions keep a readable width', async ({ page }) => {
+  await page.goto('/reference/stream/');
+  const widths = await page.locator('table[data-schema-table] th:last-child').evaluateAll((cells) => cells.map((c) => c.clientWidth));
+  expect(Math.min(...widths)).toBeGreaterThanOrEqual(255);
+});
+
+test('the open search leaves the disclaimer undimmed', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Search' }).click();
+  const top = await page.locator('site-search dialog').evaluate((d) => parseFloat(getComputedStyle(d, '::backdrop').top));
+  const bar = (await page.getByTestId('disclaimer').boundingBox())!;
+  expect(top).toBeGreaterThanOrEqual(bar.y + bar.height);
+});
+
 test('a wide table scrolls with the keyboard inside its wrapper', async ({ page }) => {
   await page.goto('/reference/stream/');
   const table = page.getByRole('region', { name: /payload properties/ }).first();

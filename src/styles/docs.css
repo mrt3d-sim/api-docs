@@ -65,8 +65,8 @@
   --sl-text-code-sm: var(--text-sm);
   --sl-text-h1: var(--text-stat);
   --sl-text-h2: var(--text-lg);
-  --sl-text-h3: var(--text-md);
-  --sl-text-h4: var(--text-ui);
+  --sl-text-h3: 1.125rem; /* between --text-md and --text-lg */
+  --sl-text-h4: var(--text-md);
   --sl-text-h5: var(--text-ui);
   --sl-line-height: var(--leading-prose);
   --sl-line-height-headings: var(--leading-tight);
@@ -83,7 +83,8 @@
 /* Below this width the disclaimer needs two lines. */
 @media (max-width: 30rem) {
   :root,
-  :root[data-theme='light'] {
+  :root[data-theme='light'],
+  ::backdrop {
     --docs-disclaimer: 2.75rem;
   }
 }
@@ -152,6 +153,11 @@ site-search dialog::backdrop {
     margin-top: calc(var(--sl-nav-height) + var(--space-4));
     height: max-content;
   }
+}
+
+/* Each nested result has its own excerpt. */
+#starlight__search .pagefind-ui__result-excerpt:has(~ .pagefind-ui__result-nested) {
+  display: none;
 }
 
 /* ---------- sidebar and table of contents ---------- */
@@ -258,6 +264,9 @@ site-search dialog::backdrop {
 .table-scroll th:not(:where(.not-content *)) {
   background: var(--surface-2);
   white-space: nowrap;
+}
+table[data-schema-table] th:last-child {
+  min-width: 16rem;
 }
 .table-scroll code:not(:where(.not-content *)) {
   overflow-wrap: normal;
