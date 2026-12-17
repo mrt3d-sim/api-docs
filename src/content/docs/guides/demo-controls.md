@@ -35,6 +35,15 @@ curl -sS -X POST http://localhost:8080/api/v1/control/jump -H 'Content-Type: app
 curl -sS -X POST http://localhost:8080/api/v1/control/day-type -H 'Content-Type: application/json' -d '{"day_type":"weekend_holiday"}'
 ```
 
+## Return to real time
+
+Leave every demo mode: the simulated clock follows the current WIB time again at 1x, unpaused, with
+the day type of the current date. Incidents and alerts are cleared.
+
+```sh
+curl -sS -X POST http://localhost:8080/api/v1/control/realtime
+```
+
 ## Inject an incident
 
 A facility outage:

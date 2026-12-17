@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContracts } from '../src/contracts/load.ts';
-import { listChannels, listMessages, listOperations, modelHref, refName } from '../src/contracts/model.ts';
+import { listChannels, listMessages, listOperations, modelHref, obj, refName } from '../src/contracts/model.ts';
 
 const { openapi, asyncapi } = loadContracts();
 const operations = listOperations(openapi);
@@ -13,9 +13,17 @@ describe('modelHref', () => {
 });
 
 describe('listOperations', () => {
-  it('lists 15 operations in contract order', () => {
-    expect(operations).toHaveLength(15);
-    expect(operations[0]?.operationId).toBe('getHealth');
+  it('lists every contract operation in contract order', () => {
+    const ids = Object.values(obj(openapi.paths)).flatMap((item) =>
+      Object.values(obj(item)).map((op) => obj(op).operationId).filter(Boolean),
+    );
+    expect(operations.map((o) => o.operationId)).toEqual(ids);
+    expect(ids[0]).toBe('getHealth');
+    expect(operations.find((o) => o.operationId === 'returnToRealtime')).toMatchObject({
+      method: 'POST',
+      path: '/api/v1/control/realtime',
+      requestExamples: [],
+    });
   });
 
   it('gives injectIncident at least two request examples', () => {
@@ -34,11 +42,13 @@ describe('listOperations', () => {
 });
 
 describe('listMessages', () => {
-  it('lists the 12 messages', () => {
-    expect(messages.map((m) => m.key)).toEqual([
-      'snapshot', 'delta', 'setSpeed', 'pause', 'resume', 'jump',
-      'setDayType', 'injectIncident', 'clearIncident', 'reset', 'commandAck', 'commandReject',
-    ]);
+  it('lists every contract message in contract order', () => {
+    const keys = Object.keys(obj(obj(asyncapi.components).messages));
+    expect(messages.map((m) => m.key)).toEqual(keys);
+    expect(keys[0]).toBe('snapshot');
+    expect(messages.find((m) => m.key === 'returnToRealtime')?.examples[0]?.value).toMatchObject({
+      command: 'return_to_realtime',
+    });
   });
 
   it('lists every channel a message is used on, with protocol', () => {

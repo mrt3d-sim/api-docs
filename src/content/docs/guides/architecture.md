@@ -39,11 +39,11 @@ The simulator is the single writer of live state. Clients never compute state.
 
 ## Controls
 
-Demo controls (speed, pause and resume, jump to a time, day type, inject and clear incident) go from
-the client to the api over REST, and from the api to the simulator as RabbitMQ request-reply
-commands. The api answers HTTP only after the simulator replies. If there is no reply within 2
-seconds, the api answers 504. See [Demo controls](/guides/demo-controls/) for the calls and the
-status mapping.
+Demo controls (speed, pause and resume, jump to a time, day type, return to real time, inject and
+clear incident) go from the client to the api over REST, and from the api to the simulator as
+RabbitMQ request-reply commands. The api answers HTTP only after the simulator replies. If there is
+no reply within 2 seconds, the api answers 504. See [Demo controls](/guides/demo-controls/) for the
+calls and the status mapping.
 
 ## Reference
 

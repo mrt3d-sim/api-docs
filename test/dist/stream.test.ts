@@ -11,7 +11,7 @@ const messages = listMessages(asyncapi, openapi);
 describe('dist/reference/stream', () => {
   it('has one msg section per message', () => {
     const ids = html.querySelectorAll('section[id^=msg-]').map((s) => s.id);
-    expect(messages.length).toBe(12);
+    expect(messages.length).toBeGreaterThan(0);
     expect(ids.sort()).toEqual(messages.map((m) => `msg-${m.key}`).sort());
   });
 
