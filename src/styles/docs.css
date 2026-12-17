@@ -109,9 +109,6 @@
 }
 
 /* ---------- header ---------- */
-.right-group .social-icons {
-  display: none;
-}
 
 button[data-open-modal] {
   min-width: var(--target-min);
