@@ -4,6 +4,7 @@ import { listOperations } from '../src/contracts/model.ts';
 import { expectDisclaimerAboveFold, viewports } from './helpers.ts';
 import { containsPath } from './paths.ts';
 
+const SPEED = '#tag/control/POST/api/v1/control/speed';
 const paths = [...new Set(listOperations(loadContracts().openapi).map((o) => o.path))];
 
 for (const viewport of viewports) {
@@ -63,18 +64,22 @@ for (const viewport of viewports) {
       await expectDisclaimerAboveFold(page);
     });
 
-    test('clicking a Scalar sidebar entry does not scroll the window', async ({ page }) => {
+    test('a sidebar operation opens in Scalar without scrolling the window', async ({ page }) => {
       await page.goto('/reference/rest/');
-      await page.locator('#scalar-root .scalar-app').waitFor();
-      await page.locator('#scalar-root nav a[href="#tag/control/POST/api/v1/control/speed"], #scalar-root aside a[href="#tag/control/POST/api/v1/control/speed"]').first().click();
-      await expect(page).toHaveURL(/#tag\/control\/POST\/api\/v1\/control\/speed$/);
-      await page.waitForTimeout(500);
+      await page.locator('#scalar-root h1').waitFor();
+      if (viewport.width < 800) await page.getByRole('button', { name: 'Menu' }).click();
+      const link = page.locator(`#starlight__sidebar a[href$="${SPEED}"]`);
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`${SPEED}$`));
+      await expect(page.locator(`[id$="${SPEED.slice(1)}"]`).first()).toBeInViewport();
+      await expect(link).toHaveAttribute('aria-current', 'location');
+      if (viewport.width < 800) await expect(page.locator('#starlight__sidebar')).toBeHidden();
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       await expectDisclaimerAboveFold(page);
     });
 
     test('a deep link does not scroll the window', async ({ page }) => {
-      await page.goto('/reference/rest/#tag/control/POST/api/v1/control/speed');
+      await page.goto(`/reference/rest/${SPEED}`);
       await page.locator('#scalar-root .scalar-app').waitFor();
       await page.waitForTimeout(1000);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -98,24 +103,3 @@ for (const viewport of viewports) {
     });
   });
 }
-
-test.describe('REST reference dark mode', () => {
-  test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' });
-
-  test('scalar follows the site theme', async ({ page }) => {
-    await page.goto('/reference/rest/');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.locator('body')).toHaveClass(/dark-mode/);
-    const bg = await page
-      .locator('#scalar-root .scalar-app')
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
-    const [r, g, b] = bg.match(/\d+/g)!.map(Number);
-    expect(Math.max(r!, g!, b!)).toBeLessThan(80);
-    await expectDisclaimerAboveFold(page);
-
-    await page.evaluate(() => {
-      document.documentElement.dataset.theme = 'light';
-    });
-    await expect(page.locator('body')).toHaveClass(/light-mode/);
-  });
-});

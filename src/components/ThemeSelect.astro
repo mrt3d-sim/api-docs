@@ -1,0 +1,43 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+import Select from '@astrojs/starlight/components/Select.astro';
+---
+
+<div data-theme-select>
+  <Select
+    label="Theme"
+    options={[
+      { label: 'Light', value: 'light', selected: false },
+      { label: 'Dark', value: 'dark', selected: false },
+      { label: 'Match system', value: 'system', selected: true },
+    ]}
+    width="10em"
+  >
+    <Fragment slot="icon">
+      <Icon name="sun" class="theme-icon-light" />
+      <Icon name="moon" class="theme-icon-dark" />
+      <Icon name="laptop" class="theme-icon-system" />
+    </Fragment>
+  </Select>
+</div>
+
+{/* Inline so the stored choice shows on first paint, without a jump from "Match system". */}
+<script is:inline>
+  (() => {
+    try {
+      const theme = localStorage.getItem('theme');
+      const select = document.currentScript.previousElementSibling.querySelector('select');
+      if (theme === 'light' || theme === 'dark') select.value = theme;
+    } catch {
+      // Storage blocked: keep "Match system".
+    }
+  })();
+</script>
+
+<style>
+  [data-theme-select]:has([value='light']:not(:checked)) :global(.theme-icon-light),
+  [data-theme-select]:has([value='dark']:not(:checked)) :global(.theme-icon-dark),
+  [data-theme-select]:has([value='system']:not(:checked)) :global(.theme-icon-system) {
+    display: none;
+  }
+</style>

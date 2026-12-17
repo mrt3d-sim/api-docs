@@ -13,19 +13,19 @@ import { DISCLAIMER } from '../disclaimer';
 
 <style>
   .disclaimer {
+    position: fixed;
+    inset: var(--docs-header) 0 auto;
+    z-index: var(--z-disclaimer);
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    gap: 0.5rem;
-    min-height: 32px;
-    padding: 0 var(--sl-nav-pad-x, 1rem);
-    background-color: var(--color-sign);
-    color: var(--color-on-sign);
-    font-family: var(--sl-font);
-    font-size: var(--text-small);
-    line-height: 16px;
+    gap: var(--space-2);
+    min-height: var(--docs-disclaimer);
+    padding-inline: var(--sl-nav-pad-x);
+    background-color: var(--disclaimer-bg);
+    color: var(--disclaimer-text);
+    font-size: var(--text-xs);
+    line-height: 1rem;
     font-weight: 500;
-    text-align: left;
   }
   .disclaimer-icon {
     flex: none;

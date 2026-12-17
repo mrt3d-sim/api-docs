@@ -1,12 +1,40 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { loadContracts } from '../../contracts/load.ts';
+import { capitalize } from '../../contracts/format.ts';
+import { listOperations } from '../../contracts/model.ts';
+import { DISCLAIMER } from '../../disclaimer.ts';
+import { SIDEBAR } from '../../sidebar.ts';
 
 const { openapi } = loadContracts();
-const spec = JSON.stringify(openapi).replace(/</g, '\\u003c');
+const operations = listOperations(openapi);
+
+// The site banner already shows the disclaimer (DESIGN: once per page), so the rendered copy drops it.
+const { info } = openapi as { info: { description?: string } };
+const content = { ...openapi, info: { ...info, description: info.description?.replace(DISCLAIMER, '').trim() } };
+const spec = JSON.stringify(content).replace(/</g, '\\u003c');
+
+const BADGE: Record<string, 'note' | 'success' | 'danger'> = { GET: 'note', POST: 'success', DELETE: 'danger' };
+const operationGroups = [...new Set(operations.map((o) => o.tag))].map((tag) => ({
+  label: capitalize(tag),
+  items: operations
+    .filter((o) => o.tag === tag)
+    .map((o) => {
+      const method = o.method.toUpperCase();
+      return {
+        label: o.summary,
+        link: `/reference/rest/#tag/${tag}/${method}${o.path}`,
+        badge: { text: method, variant: BADGE[method] ?? 'note' },
+      };
+    }),
+}));
+const sidebar = [
+  ...SIDEBAR,
+  { label: 'Operations', items: [...operationGroups, { label: 'Models', link: '/reference/rest/#models' }] },
+];
 ---
 
-<StarlightPage frontmatter={{ title: 'REST API reference', template: 'splash' }}>
+<StarlightPage frontmatter={{ title: 'REST API reference', tableOfContents: false }} sidebar={sidebar}>
   <div id="scalar-root" class="scalar-host"></div>
   <script type="application/json" id="openapi-spec" set:html={spec} />
   <script>
@@ -15,7 +43,7 @@ const spec = JSON.stringify(openapi).replace(/</g, '\\u003c');
 </StarlightPage>
 
 <style is:global>
-  /* One viewport tall: Scalar scrolls inside #scalar-root, never the window (keeps the disclaimer visible). */
+  /* One viewport tall: Scalar scrolls inside #scalar-root, never the window. */
   html:has(#scalar-root),
   html:has(#scalar-root) body {
     height: 100%;
@@ -24,7 +52,8 @@ const spec = JSON.stringify(openapi).replace(/</g, '\\u003c');
   main:has(#scalar-root) {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - var(--sl-nav-height, 3.5rem));
+    height: calc(100dvh - var(--sl-nav-height));
+    padding: 0;
   }
   main:has(#scalar-root) > .content-panel:not(:has(#scalar-root)),
   main:has(#scalar-root) footer {
@@ -47,16 +76,6 @@ const spec = JSON.stringify(openapi).replace(/</g, '\\u003c');
     height: 100%;
     overflow: auto;
     contain: paint;
-    --scalar-font: var(--sl-font);
-    --scalar-font-code: var(--sl-font-mono);
-    --scalar-background-1: var(--color-surface);
-    --scalar-background-2: var(--color-bg);
-    --scalar-background-3: var(--color-bg);
-    --scalar-color-1: var(--color-text);
-    --scalar-color-2: var(--color-text-muted);
-    --scalar-color-3: var(--color-text-muted);
-    --scalar-color-accent: var(--color-primary);
-    --scalar-border-color: var(--color-divider);
     --scalar-header-height: 0px;
     --scalar-custom-header-height: 0px;
   }

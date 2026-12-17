@@ -1,0 +1,264 @@
+/* Starlight on the shared tokens (DESIGN, Docs theming). tokens.css switches values with data-theme, so one
+   mapping serves both themes. Starlight's "white" is its strongest text colour and "black" its ground. */
+:root,
+:root[data-theme='light'],
+::backdrop {
+  --sl-font: var(--font-ui);
+  --sl-font-mono: var(--font-code);
+  --sl-font-system-mono: var(--font-code);
+
+  --sl-color-white: var(--text);
+  --sl-color-gray-1: var(--text);
+  --sl-color-gray-2: var(--text);
+  --sl-color-gray-3: var(--text-muted);
+  --sl-color-gray-4: var(--border-control);
+  --sl-color-gray-5: var(--grid);
+  --sl-color-gray-6: var(--surface-2);
+  --sl-color-gray-7: var(--surface-2);
+  --sl-color-black: var(--surface);
+
+  --sl-color-accent-low: var(--accent-soft);
+  --sl-color-accent: var(--accent);
+  --sl-color-accent-high: var(--accent);
+  --sl-color-text: var(--text);
+  --sl-color-text-accent: var(--accent);
+  --sl-color-text-invert: var(--on-accent);
+  --sl-color-bg: var(--bg);
+  --sl-color-bg-nav: var(--surface);
+  --sl-color-bg-sidebar: var(--surface-2);
+  --sl-color-bg-inline-code: var(--surface-2);
+  --sl-color-bg-accent: var(--accent);
+  --sl-color-hairline-light: var(--grid);
+  --sl-color-hairline: var(--grid);
+  --sl-color-hairline-shade: var(--grid);
+  --sl-color-backdrop-overlay: var(--scrim);
+
+  /* asides and badges: note = info, tip = accent, caution = warn, danger = crit */
+  --sl-color-blue-low: var(--info-tint);
+  --sl-color-blue: var(--info-signal);
+  --sl-color-blue-high: var(--info-text);
+  --sl-color-purple-low: var(--accent-soft);
+  --sl-color-purple: var(--accent);
+  --sl-color-purple-high: var(--accent);
+  --sl-color-orange-low: var(--warn-tint);
+  --sl-color-orange: var(--warn-signal);
+  --sl-color-orange-high: var(--warn-text);
+  --sl-color-red-low: var(--crit-tint);
+  --sl-color-red: var(--crit-signal);
+  --sl-color-red-high: var(--crit-text);
+  --sl-color-green-low: var(--ok-tint);
+  --sl-color-green: var(--ok-signal);
+  --sl-color-green-high: var(--ok-text);
+  --sl-badge-note-bg: var(--info-tint);
+  --sl-badge-note-text: var(--info-text);
+  --sl-badge-success-bg: var(--ok-tint);
+  --sl-badge-success-text: var(--ok-text);
+  --sl-badge-danger-bg: var(--crit-tint);
+  --sl-badge-danger-text: var(--crit-text);
+
+  --sl-shadow-sm: none;
+  --sl-shadow-md: none;
+  --sl-shadow-lg: var(--shadow-pop);
+
+  --sl-text-body: var(--text-md);
+  --sl-text-code: var(--text-sm);
+  --sl-text-code-sm: var(--text-sm);
+  --sl-text-h1: var(--text-stat);
+  --sl-text-h2: var(--text-lg);
+  --sl-text-h3: var(--text-md);
+  --sl-text-h4: var(--text-ui);
+  --sl-text-h5: var(--text-ui);
+  --sl-line-height: var(--leading-prose);
+  --sl-line-height-headings: var(--leading-tight);
+
+  /* The nav block = 52 px header row + disclaimer bar; Starlight offsets everything fixed by its height. */
+  --docs-header: 3.25rem;
+  --docs-disclaimer: 2rem;
+  --sl-nav-height: calc(var(--docs-header) + var(--docs-disclaimer));
+  --sl-nav-pad-y: 0rem;
+  --sl-menu-button-size: var(--target-min);
+  --sl-sidebar-width: 17rem;
+}
+
+/* Below this width the disclaimer needs two lines. */
+@media (max-width: 30rem) {
+  :root,
+  :root[data-theme='light'] {
+    --docs-disclaimer: 2.75rem;
+  }
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- header ---------- */
+header.header {
+  height: var(--docs-header);
+}
+
+.right-group .social-icons {
+  display: none;
+}
+
+button[data-open-modal] {
+  min-width: var(--target-min);
+  justify-content: center;
+}
+
+.sl-menu-button.sl-menu-button.sl-menu-button {
+  top: calc((var(--docs-header) - var(--sl-menu-button-size)) / 2);
+  border: var(--hairline) solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 50rem) {
+  /* Search stays in one place on pages with and without a contents list. */
+  header .header {
+    grid-template-columns: auto 1fr auto;
+  }
+  header button[data-open-modal] {
+    justify-content: flex-start;
+    height: 2.25rem;
+    border-color: var(--border-control);
+    border-radius: var(--radius-control);
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+}
+
+/* The search dialog opens below the nav block, so the disclaimer stays readable. */
+site-search dialog {
+  margin-top: var(--sl-nav-height);
+  height: calc(100% - var(--sl-nav-height));
+  border-radius: var(--radius-info);
+}
+site-search dialog::backdrop {
+  top: var(--sl-nav-height);
+  backdrop-filter: none;
+}
+@media (min-width: 50rem) {
+  site-search dialog {
+    margin-top: calc(var(--sl-nav-height) + var(--space-4));
+    height: max-content;
+  }
+}
+
+/* ---------- sidebar and table of contents ---------- */
+.sidebar-content a {
+  border-radius: var(--radius-info);
+}
+.sidebar-content .large {
+  font-size: var(--text-ui);
+}
+.sidebar-content a:hover {
+  background: var(--accent-soft);
+}
+.sidebar-content a[aria-current],
+.sidebar-content a[aria-current]:hover,
+.sidebar-content a[aria-current]:focus {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+@media (max-width: 49.99rem), (pointer: coarse) {
+  .sidebar-content :is(a, summary),
+  mobile-starlight-toc li a {
+    min-height: var(--target-min);
+    align-items: center;
+    padding-block: 0.6rem;
+  }
+}
+
+/* A method badge sits at the end of its row. */
+.sidebar-content a:has(.sl-badge) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.sidebar-content .sl-badge {
+  flex: none;
+  border-radius: var(--radius-info);
+  font-size: var(--text-xs);
+}
+
+@media (min-width: 72rem) {
+  .right-sidebar {
+    top: var(--sl-nav-height);
+    height: calc(100vh - var(--sl-nav-height));
+    padding-top: 0;
+  }
+}
+
+/* ---------- content ---------- */
+.sl-markdown-content section + section {
+  margin-top: var(--space-6);
+}
+.content-panel + .content-panel {
+  border-top: 0;
+  padding-top: 0;
+}
+.sl-markdown-content :is(p, li, blockquote) {
+  max-width: 66ch;
+}
+.sl-markdown-content :is(h2, h3) {
+  text-wrap: balance;
+}
+.sl-markdown-content a:not(:where(.not-content *)) {
+  text-underline-offset: 0.2em;
+}
+.sl-markdown-content code:not(:where(.not-content *)) {
+  border-radius: var(--radius-info);
+}
+.pagination-links a {
+  border-color: var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.pagination-links .link-title {
+  font-size: var(--text-md);
+}
+
+/* Wide tables scroll inside this wrapper; words never break. */
+.table-scroll {
+  overflow-x: auto;
+  border: var(--hairline) solid var(--grid);
+  border-radius: var(--radius-info);
+  background: var(--surface);
+}
+.table-scroll table:not(:where(.not-content *)) {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.table-scroll :is(th, td):not(:where(.not-content *)) {
+  padding: var(--space-2) var(--space-3);
+  border-color: var(--grid);
+}
+.table-scroll tr:last-child td:not(:where(.not-content *)) {
+  border-bottom: 0;
+}
+.table-scroll th:not(:where(.not-content *)) {
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+.table-scroll code:not(:where(.not-content *)) {
+  overflow-wrap: normal;
+}

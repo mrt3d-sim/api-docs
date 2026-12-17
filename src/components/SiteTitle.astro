@@ -1,0 +1,38 @@
+---
+import dark from '../assets/brand/logo-dark.svg?url';
+import light from '../assets/brand/logo-light.svg?url';
+
+const { siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a href={siteTitleHref} class="site-title">
+  <img class="dark:sl-hidden" src={light} alt="MRT3D Sim" width="112" height="20" />
+  <img class="light:sl-hidden" src={dark} alt="MRT3D Sim" width="112" height="20" />
+  <span class="product">3D Station Simulation</span>
+  <span class="docs">API docs</span>
+</a>
+
+<style>
+  .site-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--target-min);
+    color: var(--text);
+    font-size: var(--text-ui);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .docs {
+    padding-inline-start: var(--space-3);
+    border-inline-start: var(--hairline) solid var(--border-control);
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  @media (max-width: 64rem) {
+    .product {
+      display: none;
+    }
+  }
+</style>

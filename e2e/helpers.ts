@@ -1,17 +1,40 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { DISCLAIMER } from '../src/disclaimer';
 
 export const viewports = [
   { width: 1280, height: 800 },
   { width: 1440, height: 900 },
+  { width: 390, height: 844 },
 ];
+
+const SITEMAP = 'dist/sitemap-0.xml';
+
+export function routes(): string[] {
+  const paths = new Set<string>(['/404']);
+  let xml: string;
+  try {
+    xml = readFileSync(SITEMAP, 'utf8');
+  } catch {
+    throw new Error(`${SITEMAP} missing: run pnpm build first (pnpm e2e does this)`);
+  }
+  for (const m of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) paths.add(new URL(m[1]!).pathname);
+  return [...paths];
+}
+
+/** Opens a page and waits for Scalar where the page hosts it. */
+export async function open(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  if (path.startsWith('/reference/rest/')) await page.locator('#scalar-root h1').first().waitFor();
+}
 
 export async function expectDisclaimerAboveFold(page: Page): Promise<void> {
   const el = page.locator('[data-testid=disclaimer]');
   await expect(el).toBeVisible();
   const text = ((await el.textContent()) ?? '').replace(/\s+/g, ' ').trim();
   expect(text).toBe(DISCLAIMER);
-  await expect(el).toHaveCSS('background-color', 'rgb(17, 23, 33)');
+  const visibleText = await page.locator('body').innerText();
+  expect(visibleText.replace(/\s+/g, ' ').split(DISCLAIMER).length - 1).toBe(1);
 
   const box = await el.boundingBox();
   const viewport = page.viewportSize();

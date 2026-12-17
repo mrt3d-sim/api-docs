@@ -1,0 +1,93 @@
+/* Scalar `customCss`. Both modes read the same tokens; tokens.css switches the values with data-theme. */
+.light-mode,
+.dark-mode {
+  --scalar-font: var(--font-ui);
+  --scalar-font-code: var(--font-code);
+  --scalar-background-1: var(--bg);
+  --scalar-background-2: var(--surface);
+  --scalar-background-3: var(--surface-2);
+  --scalar-background-accent: var(--accent-soft);
+  --scalar-color-1: var(--text);
+  --scalar-color-2: var(--text-muted);
+  --scalar-color-3: var(--text-muted);
+  --scalar-color-accent: var(--accent);
+  --scalar-border-color: var(--grid);
+  --scalar-focus-color: var(--focus);
+
+  --scalar-color-green: var(--ok-text);
+  --scalar-color-red: var(--crit-text);
+  --scalar-color-yellow: var(--warn-text);
+  --scalar-color-orange: var(--warn-text);
+  --scalar-color-blue: var(--info-text);
+  --scalar-color-purple: var(--accent);
+  --scalar-color-query: var(--accent);
+  --scalar-color-alert: var(--warn-text);
+  --scalar-color-danger: var(--crit-text);
+  --scalar-background-alert: var(--warn-tint);
+  --scalar-background-danger: var(--crit-tint);
+
+  --scalar-link-color: var(--accent);
+  --scalar-link-color-hover: var(--text);
+  --scalar-link-color-visited: var(--accent);
+  --scalar-button-1: var(--accent);
+  --scalar-button-1-hover: var(--accent);
+  --scalar-button-1-color: var(--on-accent);
+  --scalar-tooltip-background: var(--text);
+  --scalar-tooltip-color: var(--bg);
+  --scalar-shadow-1: none;
+  --scalar-shadow-2: var(--shadow-pop);
+  --scalar-scrollbar-color: var(--border-control);
+  --scalar-scrollbar-color-active: var(--text-muted);
+
+  --scalar-code-property: var(--accent);
+  --scalar-code-keyword: var(--accent);
+  --scalar-code-function: var(--accent);
+  --scalar-code-builtin: var(--accent);
+  --scalar-code-string: var(--info-text);
+  --scalar-code-number: var(--warn-text);
+  --scalar-code-parameter: var(--warn-text);
+  --scalar-code-type: var(--text);
+  --scalar-code-comment: var(--text-muted);
+  --scalar-code-punctuation: var(--text-muted);
+  --scalar-code-addition: var(--ok-text);
+  --scalar-code-deletion: var(--crit-text);
+
+  --scalar-radius: var(--radius-info);
+  --scalar-heading-1: var(--text-stat);
+  --scalar-heading-2: var(--text-lg);
+}
+
+/* Table words stay whole; a table wider than the column scrolls on its own. */
+.scalar-app .markdown :is(td, th) {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.scalar-app .markdown table {
+  table-layout: auto;
+}
+
+/* Same rhythm as the docs pages: no page-high gaps above the title and between operations. */
+.scalar-app.references-layout {
+  margin-top: 0;
+}
+.scalar-app .section.section,
+.scalar-app .operation.operation {
+  padding-top: var(--space-7);
+}
+.scalar-app .section.section {
+  padding-bottom: var(--space-7);
+}
+.scalar-app .section.introduction-section {
+  padding-top: var(--space-6);
+}
+.scalar-app .operation.operation {
+  margin-top: var(--space-7);
+}
+.scalar-app h1.section-header {
+  line-height: var(--leading-tight);
+}
+
+/* Scalar lightens the card with a relative oklch() colour, which turns red on our near-neutral dark surface. */
+.scalar-app .scalar-card {
+  --scalar-card-surface: var(--surface);
+}

@@ -1,5 +1,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { SIDEBAR } from './src/sidebar.ts';
+import { codeTheme } from './src/styles/code-theme.ts';
 
 export default defineConfig({
   site: 'http://localhost:4322',
@@ -7,32 +9,40 @@ export default defineConfig({
   integrations: [
     starlight({
       title: '3D Station Simulation — API docs',
-      customCss: [
-        '@fontsource/barlow/500.css',
-        '@fontsource/barlow/600.css',
-        '@fontsource-variable/public-sans/index.css',
-        './src/styles/tokens.css',
-      ],
-      sidebar: [
-        {
-          label: 'Guides',
-          items: [
-            { label: 'Getting started', link: '/guides/getting-started/' },
-            { label: 'Architecture', link: '/guides/architecture/' },
-            { label: 'Mock modes', link: '/guides/mock-modes/' },
-            { label: 'Demo controls', link: '/guides/demo-controls/' },
-          ],
+      customCss: ['@fontsource-variable/archivo/wdth.css', './src/styles/tokens.css', './src/styles/docs.css'],
+      expressiveCode: {
+        themes: [codeTheme('dark'), codeTheme('light')],
+        minSyntaxHighlightingColorContrast: 4.5,
+        defaultProps: { frame: 'none', overridesByLang: { sh: { wrap: true } } },
+        styleOverrides: {
+          borderColor: 'var(--grid)',
+          borderRadius: 'var(--radius-info)',
+          focusBorder: 'var(--focus)',
+          uiSelectionBackground: 'var(--accent-soft)',
+          codeSelectionBackground: 'var(--accent-soft)',
+          scrollbarThumbColor: 'var(--border-control)',
+          scrollbarThumbHoverColor: 'var(--text-muted)',
+          frames: {
+            frameBoxShadowCssValue: 'none',
+            editorBackground: 'var(--surface)',
+            terminalBackground: 'var(--surface)',
+            inlineButtonBackground: 'var(--surface-2)',
+            inlineButtonBackgroundIdleOpacity: '1',
+            inlineButtonBackgroundHoverOrFocusOpacity: '1',
+            inlineButtonForeground: 'var(--text)',
+            inlineButtonBorder: 'var(--border-control)',
+            tooltipSuccessBackground: 'var(--accent)',
+            tooltipSuccessForeground: 'var(--on-accent)',
+          },
         },
-        {
-          label: 'Reference',
-          items: [
-            { label: 'REST API reference', link: '/reference/rest/' },
-            { label: 'REST examples', link: '/reference/rest-examples/' },
-            { label: 'Stream, events and commands', link: '/reference/stream/' },
-          ],
-        },
-      ],
-      components: { Banner: './src/components/Banner.astro' },
+      },
+      sidebar: SIDEBAR,
+      components: {
+        Banner: './src/components/Banner.astro',
+        SiteTitle: './src/components/SiteTitle.astro',
+        ThemeProvider: './src/components/ThemeProvider.astro',
+        ThemeSelect: './src/components/ThemeSelect.astro',
+      },
     }),
   ],
 });

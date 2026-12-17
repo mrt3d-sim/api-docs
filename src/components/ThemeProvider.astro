@@ -1,0 +1,36 @@
+{/* Runs before first paint. localStorage.theme = light | dark | system (DESIGN, Theme). data-theme always
+    holds the resolved theme, because Starlight, its code blocks and Scalar key their CSS on it. */}
+<script is:inline>
+  (() => {
+    const systemDark = matchMedia('(prefers-color-scheme: dark)');
+    const stored = () => {
+      try {
+        const theme = localStorage.getItem('theme');
+        return theme === 'light' || theme === 'dark' ? theme : 'system';
+      } catch {
+        return 'system';
+      }
+    };
+    let theme;
+    const apply = (next) => {
+      theme = next;
+      document.documentElement.dataset.theme = theme === 'system' ? (systemDark.matches ? 'dark' : 'light') : theme;
+      for (const select of document.querySelectorAll('[data-theme-select] select')) select.value = theme;
+    };
+    const restore = () => apply(stored());
+    restore();
+    addEventListener('DOMContentLoaded', restore);
+    addEventListener('pageshow', restore);
+    addEventListener('storage', restore);
+    systemDark.addEventListener('change', () => apply(theme));
+    addEventListener('change', ({ target }) => {
+      if (!(target instanceof HTMLSelectElement && target.closest('[data-theme-select]'))) return;
+      try {
+        localStorage.setItem('theme', target.value);
+      } catch {
+        // Storage blocked: the choice lasts for this page only.
+      }
+      apply(target.value);
+    });
+  })();
+</script>
