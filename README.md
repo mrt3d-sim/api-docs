@@ -56,6 +56,9 @@ Details in [CLAUDE.md](CLAUDE.md).
 - `/reference/rest/` OpenAPI reference (Scalar)
 - `/reference/rest-examples/` REST example payloads
 - `/reference/stream/` AsyncAPI reference for WebSocket messages, events and commands
+- `/openapi.yaml`, `/openapi.json` the OpenAPI contract, written from `$CONTRACTS_DIR` at build time
+
+The pages leave out the contracts' requirement and decision codes (`stripCodes`); the downloads keep them.
 
 ## Design
 
