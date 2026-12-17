@@ -13,6 +13,12 @@ describe('dist/reference/rest-examples', () => {
     for (const op of operations) expect(hrefs).toContain(`#op-${op.operationId}`);
   });
 
+  it('labels no example just "default"', () => {
+    const labels = html.querySelectorAll('.example-title').map((t) => t.text.trim());
+    expect(labels.length).toBeGreaterThan(0);
+    expect(labels.filter((l) => /(^|: )default$/.test(l))).toEqual([]);
+  });
+
   it('has operations', () => {
     expect(operations.length).toBeGreaterThan(0);
   });

@@ -58,6 +58,25 @@ describe('dist/reference/stream', () => {
     }
   });
 
+  it('says nothing twice in a message', () => {
+    for (const m of messages) {
+      const text = sectionOf(`msg-${m.key}`)!.childNodes.filter((n) => (n as { tagName?: string }).tagName === 'P').map((p) => p.text).join(' ');
+      const sentences = text.split(/(?<=\.)\s+/).filter(Boolean);
+      expect(new Set(sentences).size, m.key).toBe(sentences.length);
+    }
+    const delta = sectionOf('msg-delta')!.text;
+    expect(delta.split('Incremental change').length - 1).toBe(1);
+    expect(delta.split('drop any delta').length - 1).toBe(1);
+    for (const fact of ['Published every tick', 'each item fully replaces', 'leaves the active set', 'resync from a new snapshot'])
+      expect(delta).toContain(fact);
+  });
+
+  it('prints the local stream URL with a command that connects to it', () => {
+    const stream = sectionOf('channel-stream')!;
+    expect(stream.text).toContain('Local URL: ws://localhost:8080/api/v1/stream');
+    expect(stream.querySelector('.expressive-code')!.text).toContain("new WebSocket('ws://localhost:8080/api/v1/stream')");
+  });
+
   it('mentions seq', () => {
     expect(html.text).toContain('seq');
   });

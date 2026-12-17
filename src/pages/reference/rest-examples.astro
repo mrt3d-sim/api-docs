@@ -17,7 +17,7 @@ const headings = tags.flatMap((tag) => [
 ]);
 ---
 
-<StarlightPage frontmatter={{ title: 'REST examples' }} headings={headings}>
+<StarlightPage frontmatter={{ title: 'REST examples', description: 'Every request and response example of the 3D station simulation REST API.' }} headings={headings}>
   <p>Every request and response example from the OpenAPI contract; all values are simulated.</p>
   {
     tags.map((tag) => (
@@ -36,13 +36,13 @@ const headings = tags.flatMap((tag) => [
               </p>
               {op.requestExamples.length > 0 && <h4>Request</h4>}
               {op.requestExamples.map((e) => (
-                <ExampleBlock title={`Request: ${exampleLabel(e)}`} value={e.value} />
+                <ExampleBlock title={exampleLabel(e)} value={e.value} />
               ))}
               {op.responses.map((r) => (
                 <>
                   <h4 set:html={`${r.status} ${md(r.description)}`} />
                   {r.examples.map((e) => (
-                    <ExampleBlock title={`${r.status}: ${exampleLabel(e)}`} value={e.value} />
+                    <ExampleBlock title={exampleLabel(e)} value={e.value} />
                   ))}
                 </>
               ))}

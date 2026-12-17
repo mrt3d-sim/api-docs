@@ -30,6 +30,20 @@ test('every message and operation has a search result at its own anchor', async 
   expect(missing).toEqual([]);
 });
 
+test('a control operation comes before its stream message', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Search' }).click();
+  for (const { query, summary } of [
+    { query: 'inject incident', summary: 'Inject a simulated incident' },
+    { query: 'set simulation speed', summary: 'Set simulation speed' },
+  ]) {
+    await page.locator('#starlight__search input').fill(query);
+    const links = page.locator('#starlight__search .pagefind-ui__result-link');
+    await expect(links.nth(0)).toHaveText('REST API reference');
+    await expect(links.nth(1)).toHaveText(summary);
+  }
+});
+
 for (const { query, href, target } of [
   { query: 'delta', href: '/reference/stream/#msg-delta', target: '#msg-delta' },
   {

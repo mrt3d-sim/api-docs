@@ -17,6 +17,8 @@ export type AsyncChannel = {
   title: string;
   address: string | null;
   protocol: string;
+  /** Local address to connect to, for a channel with a URL path. */
+  url: string | null;
   description: string;
   messages: string[];
 };
@@ -89,6 +91,20 @@ export const listOperations = (openapi: OpenApiDoc): RestOperation[] => {
     }
   }
   return out;
+};
+
+const channelUrl = (asyncapi: Obj, channel: Obj): string | null => {
+  const server = deref(asyncapi, Array.isArray(channel.servers) ? channel.servers[0] : undefined);
+  const address = str(channel.address);
+  return address.startsWith('/') && str(server.host) ? `${str(server.protocol)}://${str(server.host)}${address}` : null;
+};
+
+/** Who sends an operation's messages to whom, from its `Producer x, consumer y.` summary. */
+export const operationFlow = (asyncapi: AsyncApiDoc, { id, role }: { id: string; role: 'message' | 'reply' }): string => {
+  const summary = str(obj(obj(asyncapi.operations)[id]).summary);
+  const [, producer, consumer] = /^Producer (.+), consumers? (.+)\.$/.exec(summary) ?? [];
+  if (!producer || !consumer) return summary;
+  return role === 'reply' ? `${consumer} replies to ${producer}` : `${producer} sends to ${consumer}`;
 };
 
 /**
@@ -176,6 +192,7 @@ export const listChannels = (asyncapi: AsyncApiDoc): AsyncChannel[] =>
       title: str(ch.title) || id,
       address: typeof ch.address === 'string' ? ch.address : null,
       protocol: channelProtocol(asyncapi, ch),
+      url: channelUrl(asyncapi, ch),
       description: str(ch.description),
       messages: Object.keys(obj(ch.messages)),
     };

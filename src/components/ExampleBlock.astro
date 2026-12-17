@@ -11,8 +11,9 @@ const json = JSON.stringify(value, null, 2) ?? 'null';
 ---
 
 <div data-example class="example-block">
-  <p class="example-title">{title}</p>
-  <Code code={json} lang="json" wrap />
+  {title && <p class="example-title">{title}</p>}
+  {/* Payloads repeat every field of a message, which buries the headings in the search results. */}
+  <div data-pagefind-ignore><Code code={json} lang="json" wrap /></div>
 </div>
 
 <style>
