@@ -12,9 +12,10 @@ MacBook from zero, for this repo alone. Full machine bootstrap (Homebrew, Docker
   read from `../platform/contracts`):
   `gh repo clone mrt3d-sim/platform` next to this repo.
   Recommended root `~/code/mrt3d-sim/`; any sibling folder works, keep repos side by side.
+- Optional: sibling clone of `assets`, only to re-copy the project mark (`pnpm sync:upstream`).
 - No global npm installs; tools come from project devDependencies.
 - Optional: contracts elsewhere than `../platform/contracts` → `export CONTRACTS_DIR=<path>` in the
-  shell (see `.env.example`; no `.env` file is loaded). Port 4322 is fixed in `package.json`.
+  shell (see `.env.example`; no `.env` file is loaded). The dev server port 4322 is fixed in `package.json`.
 
 ## Steps
 
@@ -35,7 +36,8 @@ pnpm build        # lint contracts, then static build into dist/
 pnpm typecheck
 pnpm test         # unit
 pnpm test:dist    # build + checks on rendered pages
-pnpm e2e          # build + Playwright
+pnpm e2e          # build + Playwright on :4332 (PW_PORT=<port> to change)
+pnpm sync:upstream --check   # design tokens and project mark match the siblings
 bash ../platform/scripts/check-secrets.sh .   # before each commit, with dist/ absent
 ```
 

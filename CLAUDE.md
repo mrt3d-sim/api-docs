@@ -17,11 +17,12 @@ AsyncAPI contracts from `../platform/contracts`, plus guides and example payload
 pnpm install        # install dependencies
 pnpm dev            # development server on :4322
 pnpm lint-contracts # validate $CONTRACTS_DIR (default ../platform/contracts), non-zero on invalid (DOCS-04)
+pnpm sync:upstream  # copy design tokens (../platform) and the project mark (../assets); --check compares (CI)
 pnpm build          # runs lint-contracts first, then static build
 pnpm typecheck      # astro check
 pnpm test           # unit tests
 pnpm test:dist      # build, then check dist (every path/message and example rendered, NFR-23 wording)
-pnpm e2e            # build, then Playwright
+pnpm e2e            # build, then Playwright on :4332 (PW_PORT=<port> to change; compose holds 4322)
 bash ../platform/scripts/check-secrets.sh .   # run before every commit, with dist/ absent
 ```
 
@@ -37,11 +38,19 @@ bash ../platform/scripts/check-secrets.sh .   # run before every commit, with di
   [ADR 0009](../platform/docs/decisions/0009-i18n-id-first.md),
   [ADR 0010](../platform/docs/decisions/0010-contracts-in-platform.md).
 
+## Design tokens
+
+- `src/styles/tokens.css` is a verbatim copy of `../platform/design/tokens.css`. Never edit it or redefine a
+  token; change it in `platform`, then `pnpm sync:upstream`. No hex colours anywhere else in `src/`.
+- Mappings: `src/styles/docs.css` (Starlight), `src/styles/scalar.css` (Scalar), `src/styles/code-theme.ts`
+  (code blocks). `test/theme-mapping.test.ts` checks their contrast in both themes.
+- One theme control (`src/components/ThemeSelect.astro`), one search, one sidebar; Scalar's own are off.
+
 ## Rules
 
 - No credentials in any file, prompt, commit or log; no internal systems, internal hosts or internal DB.
 - Data only from public https://www.jakartamrt.co.id or cited public sources.
-- Disclaimer "Concept/demo — not an official MRT Jakarta product; data simulated." on every page via a Starlight site-wide banner (DOCS-06, NFR-10), visible without scrolling at 1280x800 and 1440x900.
+- Disclaimer "Concept/demo — not an official MRT Jakarta product; data simulated." on every page via a Starlight site-wide banner (DOCS-06, NFR-10), once per page, visible without scrolling at 1280x800, 1440x900 and 390x844.
 - No official-product impression (NFR-23): nothing implies operational use or real data.
 - One framework only (Astro Starlight); Go never in frontend. Docs in English.
 - Conventional Commits, one logical change per commit, no `Co-Authored-By`.

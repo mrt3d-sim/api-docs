@@ -41,12 +41,13 @@ Details in [CLAUDE.md](CLAUDE.md).
 | `pnpm install` | Install dependencies |
 | `pnpm dev` | Dev server on http://localhost:4322 |
 | `pnpm lint-contracts` | Validate `$CONTRACTS_DIR` (default `../platform/contracts`); non-zero if invalid |
-| `pnpm build` | Lint contracts, then static build into `dist/` |
+| `pnpm sync:upstream` | Copy the design tokens from `../platform` and the project mark from `../assets`; `--check` only compares (sha256) |
+| `pnpm build` | Lint contracts, then static build into `dist/`; `--force` because Astro's Markdown cache ignores token changes |
 | `pnpm preview` | Serve `dist/` on :4322 |
 | `pnpm typecheck` | `astro check` |
 | `pnpm test` | Unit tests |
 | `pnpm test:dist` | Build, then check rendered pages (every path/message, examples, wording) |
-| `pnpm e2e` | Build, then Playwright tests |
+| `pnpm e2e` | Build, then Playwright tests on port 4332 (`PW_PORT=<port>` to change it; compose holds 4322) |
 
 ## Pages
 
@@ -55,6 +56,19 @@ Details in [CLAUDE.md](CLAUDE.md).
 - `/reference/rest/` OpenAPI reference (Scalar)
 - `/reference/rest-examples/` REST example payloads
 - `/reference/stream/` AsyncAPI reference for WebSocket messages, events and commands
+
+## Design
+
+The look is direction B "Grafik" from [DESIGN](../platform/docs/DESIGN.md). Values come only from
+`src/styles/tokens.css`, a verbatim copy of `../platform/design/tokens.css`: change it there, then run
+`pnpm sync:upstream`. CI fails on drift; the marks in `src/assets/brand/` are compared only where
+`../assets` is cloned.
+
+- `src/styles/docs.css` maps the tokens to Starlight `--sl-*`, `src/styles/scalar.css` to Scalar
+  `--scalar-*` and `src/styles/code-theme.ts` to the code highlighter.
+- The header select is the only theme control: `localStorage.theme` = `light`, `dark` or `system`.
+  Scalar follows `data-theme`.
+- Archivo is self-hosted from `@fontsource-variable/archivo`.
 
 ## Docker
 
