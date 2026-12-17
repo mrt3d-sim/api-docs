@@ -2,17 +2,17 @@
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { loadContracts } from '../../contracts/load.ts';
 import { listOperations } from '../../contracts/model.ts';
-import { exampleLabel } from '../../contracts/format.ts';
+import { capitalize, esc, exampleLabel } from '../../contracts/format.ts';
 import ExampleBlock from '../../components/ExampleBlock.astro';
 
 const operations = listOperations(loadContracts().openapi);
 const tags = [...new Set(operations.map((o) => o.tag))];
 const tagSlug = (tag: string) => `tag-${tag.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 const headings = tags.flatMap((tag) => [
-  { depth: 2, slug: tagSlug(tag), text: tag },
+  { depth: 2, slug: tagSlug(tag), text: capitalize(tag) },
   ...operations
     .filter((o) => o.tag === tag)
-    .map((o) => ({ depth: 3, slug: `op-${o.operationId}`, text: `${o.method.toUpperCase()} ${o.path}` })),
+    .map((o) => ({ depth: 3, slug: `op-${o.operationId}`, text: o.summary })),
 ]);
 ---
 
@@ -21,15 +21,15 @@ const headings = tags.flatMap((tag) => [
   {
     tags.map((tag) => (
       <>
-        <h2 id={tagSlug(tag)}>{tag}</h2>
+        <h2 id={tagSlug(tag)}>{capitalize(tag)}</h2>
         {operations
           .filter((o) => o.tag === tag)
           .map((op) => (
             <section id={`op-${op.operationId}`}>
-              <h3>
-                <code>{op.method.toUpperCase()} {op.path}</code>
-              </h3>
-              <p>{op.summary}</p>
+              <h3>{op.summary}</h3>
+              <p>
+                <code set:html={`${op.method.toUpperCase()} ${esc(op.path).replaceAll('/', '/<wbr>')}`} />
+              </p>
               <p>
                 <a href={`/reference/rest/#tag/${op.tag}/${op.method.toUpperCase()}${op.path}`}>Open in the REST API reference</a>
               </p>

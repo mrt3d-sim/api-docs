@@ -82,6 +82,8 @@ curl -sS -X POST http://localhost:8080/api/v1/control/reset -H 'Content-Type: ap
 
 Every error body has a stable `reason` key.
 
+<div class="table-scroll" role="region" aria-label="Status codes" tabindex="0">
+
 | Status | Meaning |
 |---|---|
 | 400 | Invalid input |
@@ -90,5 +92,7 @@ Every error body has a stable `reason` key.
 | 422 | The simulator rejected the command; `reason` is its reject reason |
 | 503 | `broker_unavailable` or `state_unavailable` |
 | 504 | `simulator_timeout`: no simulator reply within 2 seconds |
+
+</div>
 
 See the [REST API reference](/reference/rest/) for the full schema of each operation.

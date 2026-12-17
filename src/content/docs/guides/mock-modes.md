@@ -7,6 +7,8 @@ Each repository can run alone. The parts that consume the stream share one recor
 `platform/contracts/fixtures/bhi-weekday-am-peak.ndjson` (seed 42, weekday, 06:55:00 to 07:50:00),
 recorded from the simulator.
 
+<div class="table-scroll" role="region" aria-label="Standalone mode per part" tabindex="0">
+
 | Part | Standalone mode |
 |---|---|
 | simulator | `--stdout`: no RabbitMQ, NDJSON events to stdout; record mode writes the fixture |
@@ -15,6 +17,8 @@ recorded from the simulator.
 | viewer | Mock mode: plays the fixture |
 | web | Static build, no backend needed |
 | api-docs | Static build, no backend needed |
+
+</div>
 
 ## api replay mode
 

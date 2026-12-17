@@ -48,6 +48,8 @@ make down
 
 All ports are published on `127.0.0.1` only.
 
+<div class="table-scroll" role="region" aria-label="Services and ports" tabindex="0">
+
 | Service | Port | Open |
 |---|---|---|
 | api | 8080 | REST `/api/v1/*`, WebSocket, `/healthz`, `/readyz` |
@@ -58,6 +60,8 @@ All ports are published on `127.0.0.1` only.
 | viewer | 5174 | http://localhost:5174 |
 | RabbitMQ | 5672 / 15672 | AMQP / management UI at http://localhost:15672 |
 | PostgreSQL | 5432 | database |
+
+</div>
 
 `make up` starts an app service only when its repository contains a `Dockerfile`.
 
