@@ -36,6 +36,7 @@ jobs:
           cache-dependency-path: api-docs/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm sync:upstream --check
       - run: pnpm test
       - run: bash ../platform/scripts/check-secrets.sh .
         env:

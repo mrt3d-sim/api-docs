@@ -7,18 +7,18 @@
   "packageManager": "pnpm@11.9.0",
   "scripts": {
     "dev": "astro dev --port 4322",
-    "build": "pnpm lint-contracts && astro build",
+    "build": "pnpm lint-contracts && astro build --force",
     "preview": "astro preview --port 4322",
     "typecheck": "astro check",
     "test": "vitest run",
     "e2e": "pnpm build && playwright test",
+    "sync:upstream": "node scripts/sync-upstream.ts",
     "lint-contracts": "node scripts/lint-contracts.ts",
     "test:dist": "pnpm build && vitest run --config vitest.dist.config.ts"
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.1",
-    "@fontsource-variable/public-sans": "5.3.0",
-    "@fontsource/barlow": "5.3.0",
+    "@fontsource-variable/archivo": "5.3.1",
     "@scalar/api-reference": "1.82.1",
     "astro": "7.4.13",
     "yaml": "2.9.1"
@@ -27,6 +27,7 @@
     "@astrojs/check": "0.9.12",
     "@asyncapi/openapi-schema-parser": "3.1.0",
     "@asyncapi/parser": "3.6.6",
+    "@axe-core/playwright": "4.14.0",
     "@playwright/test": "1.65.1",
     "@redocly/cli": "2.81.0",
     "@types/node": "26.6.6",
