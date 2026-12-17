@@ -60,6 +60,31 @@ if (root && spec?.textContent) {
   modeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   modeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
+  // Starlight's skip link targets its page title, which this page hides.
+  const skipLink = document.querySelector<HTMLAnchorElement>('a.sl-skip-link');
+  skipLink?.addEventListener('click', (e) => {
+    e.preventDefault();
+    root.focus({ preventScroll: true });
+  });
+
+  // The page scrolls inside root, so it needs the focus for the scroll keys. The first Tab still goes to the skip link.
+  if (document.activeElement === document.body) {
+    root.focus({ preventScroll: true });
+    const untouched = new AbortController();
+    const { signal } = untouched;
+    root.addEventListener('blur', () => untouched.abort(), { signal });
+    root.addEventListener('pointerdown', () => untouched.abort(), { signal });
+    root.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key !== 'Tab' || e.shiftKey || e.target !== root) return;
+        e.preventDefault();
+        skipLink?.focus();
+      },
+      { signal },
+    );
+  }
+
   markCurrent();
   window.addEventListener('popstate', markCurrent);
   // replaceState and pushState fire no event.

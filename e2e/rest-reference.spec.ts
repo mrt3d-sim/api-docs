@@ -78,6 +78,24 @@ for (const viewport of viewports) {
       await expectDisclaimerAboveFold(page);
     });
 
+    test('the scroll keys work on a fresh load, and the first Tab reaches the skip link', async ({ page }) => {
+      await page.goto('/reference/rest/');
+      await page.locator('#scalar-root h1').waitFor();
+      const root = page.locator('#scalar-root');
+      await expect(root).toBeFocused();
+      await expect(root).toHaveCSS('outline-style', 'none');
+      await page.keyboard.press('PageDown');
+      await expect.poll(() => root.evaluate((el) => el.scrollTop)).toBeGreaterThan(200);
+      await page.keyboard.press('Tab');
+      const skip = page.locator('a.sl-skip-link');
+      await expect(skip).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(root).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(skip).not.toBeFocused();
+      expect(await root.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    });
+
     test('the sidebar marker survives the request client', async ({ page }) => {
       await page.goto(`/reference/rest/${SPEED}`);
       const link = page.locator(`#starlight__sidebar a[href$="${SPEED}"]`);
@@ -115,3 +133,53 @@ for (const viewport of viewports) {
     });
   });
 }
+
+test('the REST page has the product title', async ({ page }) => {
+  await page.goto('/reference/rest/');
+  await expect(page.locator('#scalar-root h1')).toHaveText('3D Station Simulation API');
+});
+
+test('a model link leaves space between the disclaimer and the model', async ({ page }) => {
+  await page.goto('/reference/rest/#models/Delta');
+  const model = page.locator('#scalar-root [id$="/models/Delta"]');
+  const gap = () =>
+    model.evaluate((el) => el.getBoundingClientRect().top - document.querySelector('#scalar-root')!.getBoundingClientRect().top);
+  await expect.poll(gap).toBeLessThan(100);
+  expect(await gap()).toBeGreaterThanOrEqual(12);
+});
+
+test('the REST page says that it is loading, and the line goes away', async ({ page }) => {
+  let release = (): void => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/_astro/rest*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/reference/rest/', { waitUntil: 'commit' });
+  await expect(page.getByText('Loading the REST reference…')).toBeVisible();
+  release();
+  await page.locator('#scalar-root h1').waitFor();
+  await expect(page.locator('.scalar-status')).toHaveCount(0);
+});
+
+test('the REST page offers the examples and the YAML when its script does not load', async ({ page }) => {
+  await page.route('**/_astro/rest*.js', (route) => route.abort());
+  await page.goto('/reference/rest/');
+  const failed = page.getByRole('alert');
+  await expect(failed).toContainText('did not load');
+  await expect(failed.getByRole('link', { name: 'REST examples' })).toBeVisible();
+  await expect(failed.getByRole('link', { name: 'OpenAPI YAML' })).toBeVisible();
+  await expect(page.getByText('Loading the REST reference…')).toBeHidden();
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the REST page links to the examples and the YAML', async ({ page }) => {
+    await page.goto('/reference/rest/');
+    const note = page.locator('.scalar-status noscript p');
+    await expect(note).toBeVisible();
+    await expect(note.getByRole('link')).toHaveText(['REST examples', 'OpenAPI YAML']);
+    await expect(page.getByText('Loading the REST reference…')).toBeHidden();
+  });
+});

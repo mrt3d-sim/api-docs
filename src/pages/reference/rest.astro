@@ -10,11 +10,16 @@ const { openapi } = stripCodes(loadContracts());
 const operations = listOperations(openapi);
 
 // The site banner already shows the disclaimer (DESIGN: once per page), so the rendered copy drops it.
-const { info, tags } = openapi as { info: { description: string }; tags: { name: string }[] };
+const { info, tags, components } = openapi as {
+  info: { description: string };
+  tags: { name: string }[];
+  components: { schemas: Record<string, { properties?: object }> };
+};
 const content = {
   ...openapi,
   info: {
     ...info,
+    title: '3D Station Simulation API',
     description: `Download the OpenAPI document: [YAML](/openapi.yaml) or [JSON](/openapi.json)\n\n${info.description.replace(DISCLAIMER, '').trim()}`,
   },
   tags: tags.map((t) => ({ ...t, 'x-displayName': capitalize(t.name) })),
@@ -38,19 +43,56 @@ const sidebar = [
 ];
 ---
 
-<StarlightPage frontmatter={{ title: 'REST API reference', tableOfContents: false }} sidebar={sidebar}>
-  <div id="scalar-root" class="scalar-host">
-    {/* For the site search only: scalar.ts removes it and Scalar renders the operations under the same anchors. */}
-    <div hidden>
+<StarlightPage frontmatter={{
+    title: 'REST API reference',
+    description: 'Every REST operation and model of the 3D station simulation API, with request and response schemas.',
+    tableOfContents: false,
+  }} sidebar={sidebar}>
+  <div id="scalar-root" class="scalar-host" tabindex="-1">
+    <div class="scalar-status" data-pagefind-ignore>
+      <p id="scalar-loading" role="status">Loading the REST reference…</p>
+      <p id="scalar-failed" role="alert" hidden>
+        The REST reference did not load. Reload the page, or use the <a href="/reference/rest-examples/">REST examples</a> or
+        the <a href="/openapi.yaml">OpenAPI YAML</a>.
+      </p>
+      <noscript>
+        <style>#scalar-loading { display: none; }</style>
+        <p>
+          The REST reference needs JavaScript. Without it, use the <a href="/reference/rest-examples/">REST examples</a> or
+          the <a href="/openapi.yaml">OpenAPI YAML</a>.
+        </p>
+      </noscript>
+    </div>
+    {/* For the site search only: scalar.ts removes it and Scalar renders the same anchors. */}
+    <div hidden data-pagefind-weight="10">
       {operations.map((o) => (
         <>
           <h2 id={operationAnchor(o)}>{o.summary}</h2>
           <p>{o.method} {o.path}</p>
         </>
       ))}
+      <div data-pagefind-weight="1">
+        {Object.entries(components.schemas).map(([name, schema]) => (
+          <>
+            <h3 id={`models/${name}`}>{name}</h3>
+            <p>{Object.keys(schema.properties ?? {}).join(', ')}</p>
+          </>
+        ))}
+      </div>
     </div>
   </div>
   <script type="application/json" id="openapi-spec" set:html={spec} />
+  <script is:inline>
+    // A script that fails to load reports an error here; scalar.ts removes both lines when it runs.
+    addEventListener(
+      'error',
+      () => {
+        document.getElementById('scalar-loading')?.setAttribute('hidden', '');
+        document.getElementById('scalar-failed')?.removeAttribute('hidden');
+      },
+      true,
+    );
+  </script>
   <script>
     import '../../scripts/scalar.ts';
   </script>
@@ -90,8 +132,15 @@ const sidebar = [
     height: 100%;
     overflow: auto;
     contain: paint;
+    scroll-padding-top: var(--space-4);
     --scalar-header-height: 0px;
     --scalar-custom-header-height: 0px;
+  }
+  .scalar-host:focus {
+    outline: none;
+  }
+  .scalar-status {
+    padding: var(--space-6) var(--space-4);
   }
   .scalar-host .scalar-app,
   .scalar-host .scalar-app-layout,
