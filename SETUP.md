@@ -5,7 +5,7 @@ MacBook from zero, for this repo alone. Full machine bootstrap (Homebrew, Docker
 
 ## Needs
 
-- Node 26 and pnpm 11.9.0 (matches `packageManager`): `brew install node pnpm`. Corepack is not
+- Node 26 (`.nvmrc`; `nvm use` picks it) and pnpm 11.9.0 (matches `packageManager`): `brew install node pnpm`. Corepack is not
   bundled with Node 26 from Homebrew. Verify with `node -v` and `pnpm -v`.
 - GitHub CLI logged in: `brew install gh && gh auth login`.
 - REQUIRED: sibling clone of the private companion repo `platform` (members only; contracts are
@@ -23,7 +23,7 @@ MacBook from zero, for this repo alone. Full machine bootstrap (Homebrew, Docker
 mkdir -p ~/code/mrt3d-sim && cd ~/code/mrt3d-sim   # or any sibling folder
 gh repo clone mrt3d-sim/platform
 gh repo clone mrt3d-sim/api-docs && cd api-docs
-git config user.name didapatria && git config user.email 55367940+didapatria@users.noreply.github.com
+git config user.name "Your Name" && git config user.email you@example.com
 pnpm install
 pnpm exec playwright install chromium   # once, for pnpm e2e
 pnpm dev                 # http://localhost:4322
