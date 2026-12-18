@@ -2,12 +2,13 @@
 import dark from '../assets/brand/logo-dark.svg?url';
 import light from '../assets/brand/logo-light.svg?url';
 
-const { siteTitleHref } = Astro.locals.starlightRoute;
+// Decision 145: the brand leads to the landing page (web). ThemeProvider adds ?theme=&lang= (decision 144).
+const href = import.meta.env.PUBLIC_WEB_URL || 'http://localhost:4321/';
 ---
 
-<a href={siteTitleHref} class="site-title">
-  <img class="dark:sl-hidden" src={light} alt="MRT3D Sim" width="112" height="20" />
-  <img class="light:sl-hidden" src={dark} alt="MRT3D Sim" width="112" height="20" />
+<a {href} class="site-title" data-web-link aria-label="MRT3D Sim — website" title="MRT3D Sim — website">
+  <img class="dark:sl-hidden" src={light} alt="" width="112" height="20" />
+  <img class="light:sl-hidden" src={dark} alt="" width="112" height="20" />
 </a>
 
 <style>
