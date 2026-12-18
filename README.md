@@ -13,7 +13,7 @@ Simulation recording
 
 MRT3D Sim is a concept demo that simulates a Jakarta MRT station (Bundaran HI) with trains,
 crowds and incidents, and shows it in a 3D viewer and a dashboard. This repo is its API documentation:
-a static Astro Starlight site that renders the OpenAPI 3.1 REST reference (with Scalar), the AsyncAPI
+a static Astro Starlight site in Indonesian (at `/`) and English (under `/en/`) that renders the OpenAPI 3.1 REST reference (with Scalar), the AsyncAPI
 reference for the WebSocket stream, events and commands, guides, and an example payload for every
 message. The contracts are rendered as they are, so the docs cannot disagree with the code, and the
 build fails when a contract is invalid. Part of the [mrt3d-sim](https://github.com/mrt3d-sim) system,
@@ -23,8 +23,8 @@ next to `simulator`, `api`, `viewer`, `dashboard`, `web` and `assets`.
 | --- | --- |
 | ![Home page of the API docs, light theme: sidebar with guides and reference, and a "Where to start" list](docs/media/home-light.webp) | ![REST API reference rendered with Scalar, dark theme: API overview, status mapping table and the operations sidebar](docs/media/rest-dark.webp) |
 | Home, light | REST reference (Scalar), dark |
-| ![Stream, events and commands page, light theme: the WebSocket station state stream and the list of messages](docs/media/stream-light.webp) | ![The same stream, events and commands page in the dark theme](docs/media/stream-dark.webp) |
-| Stream, events and commands, light | Stream, events and commands, dark |
+| ![Stream, events and commands page, light theme: the WebSocket station state stream and the list of messages](docs/media/stream-light.webp) | ![The Indonesian getting-started guide ("Memulai"), dark theme, with the flag-only language button in the header](docs/media/getting-started-id-dark.webp) |
+| Stream, events and commands, light | Getting started in Indonesian, dark |
 
 ## Run it
 
@@ -72,6 +72,9 @@ Details in [CLAUDE.md](CLAUDE.md).
 | `pnpm e2e` | Build, then Playwright tests on port 4332 (`PW_PORT=<port>` to change it; compose holds 4322) |
 
 ## Pages
+
+Indonesian at these paths, English at the same paths under `/en/` (the generated reference stays English, with an
+Indonesian note). `?lang=id|en` and `?theme=light|dark|system` from the other apps are applied and stripped.
 
 - `/` home
 - `/guides/getting-started/`, `/guides/architecture/`, `/guides/mock-modes/`, `/guides/demo-controls/`
