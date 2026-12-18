@@ -50,7 +50,7 @@ bash ../platform/scripts/check-secrets.sh .   # run before every commit, with di
 
 - No credentials in any file, prompt, commit or log; no internal systems, internal hosts or internal DB.
 - Data only from public https://www.jakartamrt.co.id, https://bisnis.jakartamrt.co.id or cited public sources.
-- Disclaimer "Concept/demo — not an official MRT Jakarta product; data simulated." on every page via a Starlight site-wide banner (DOCS-06, NFR-10), once per page, visible without scrolling at 1280x800, 1440x900 and 390x844.
+- Disclaimer "Concept/demo — not an official MRT Jakarta product; data simulated." on every page in a fixed one-line bar at the bottom of the viewport (Starlight `Banner` override; DOCS-06, NFR-10, decisions 131 and 142): once per page, English only, 32 px high and never wrapped or truncated down to 360 px, visible without scrolling at 1280x800, 1440x900 and 390x844.
 - No official-product impression (NFR-23): nothing implies operational use or real data.
 - One framework only (Astro Starlight); Go never in frontend. Docs in English.
 - Conventional Commits, one logical change per commit, no `Co-Authored-By`.
