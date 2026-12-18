@@ -1,23 +1,45 @@
 # api-docs
 
-Astro Starlight site (with the Scalar API reference component) that documents the MRT Jakarta
-3D station simulation APIs: the OpenAPI 3.1 REST reference, the AsyncAPI reference for WebSocket
-messages, events and commands, plus guides and example payloads.
+The documentation site for MRT3D Sim's REST API, WebSocket stream, events and commands.
 
-> Concept/demo — not an official MRT Jakarta product; data simulated.
+> **Concept/demo — not an official MRT Jakarta product; data simulated.**
+> Konsep/demo — bukan produk resmi MRT Jakarta; data disimulasikan.
 
-## Why
+![MRT3D Sim — simulated Bundaran HI station, 3D view](https://raw.githubusercontent.com/mrt3d-sim/viewer/main/docs/media/demo-light.gif)
 
-Contracts live in one place (`../platform/contracts` in the private companion repo `platform`,
-members only; ADR 0010). This repo renders them so the
-documentation cannot disagree with the code, and fails its build when a contract is invalid.
+Simulation recording
 
-## How it fits
+## What it is
 
-Part of the `mrt3d-sim` org (eight sibling repos). Public repo; no deploy, no hosting. Consumes
-`../platform/contracts` from the private companion repo `platform` (members only; sibling clone
-required).
-Static build, no backend needed; runs alone (port 4322 in the local stack, compose profile `api-docs`).
+MRT3D Sim is a concept demo that simulates a Jakarta MRT station (Bundaran HI Bank Jakarta) with trains,
+crowds and incidents, and shows it in a 3D viewer and a dashboard. This repo is its API documentation:
+a static Astro Starlight site that renders the OpenAPI 3.1 REST reference (with Scalar), the AsyncAPI
+reference for the WebSocket stream, events and commands, guides, and an example payload for every
+message. The contracts are rendered as they are, so the docs cannot disagree with the code, and the
+build fails when a contract is invalid. Part of the [mrt3d-sim](https://github.com/mrt3d-sim) system,
+next to `simulator`, `api`, `viewer`, `dashboard`, `web` and `assets`.
+
+| | |
+| --- | --- |
+| ![Home page of the API docs, light theme: sidebar with guides and reference, and a "Where to start" list](docs/media/home-light.webp) | ![REST API reference rendered with Scalar, dark theme: API overview, status mapping table and the operations sidebar](docs/media/rest-dark.webp) |
+| Home, light | REST reference (Scalar), dark |
+| ![Stream, events and commands page, light theme: the WebSocket station state stream and the list of messages](docs/media/stream-light.webp) | ![The same stream, events and commands page in the dark theme](docs/media/stream-dark.webp) |
+| Stream, events and commands, light | Stream, events and commands, dark |
+
+## Run it
+
+Standalone (static site, no backend). The contracts are read from a sibling clone of the private
+companion repo `platform` (members only), or from any folder set in `CONTRACTS_DIR`:
+
+```bash
+gh repo clone mrt3d-sim/platform
+gh repo clone mrt3d-sim/api-docs && cd api-docs
+pnpm install
+pnpm dev          # http://localhost:4322
+```
+
+Full stack: `make up` in the private companion repo `platform` (members only). Step-by-step setup is in
+[SETUP.md](SETUP.md).
 
 ## Owned requirement IDs
 
@@ -62,7 +84,7 @@ The pages leave out the contracts' requirement and decision codes (`stripCodes`)
 
 ## Design
 
-The look is direction B "Grafik" from [DESIGN](../platform/docs/DESIGN.md). Values come only from
+The look follows the shared MRT3D Sim design system. Values come only from
 `src/styles/tokens.css`, a verbatim copy of `../platform/design/tokens.css`: change it there, then run
 `pnpm sync:upstream`. CI fails on drift; the marks in `src/assets/brand/` are compared only where
 `../assets` is cloned.
@@ -82,17 +104,8 @@ From the sibling clone of the private companion repo `platform` (members only):
 http://127.0.0.1:4322 (health check `/healthz`). The image build runs `pnpm build`, so an invalid
 contract fails the build.
 
-## Links
-
-Links below point into the private companion repo `platform` (members only).
-
-- [PRD](../platform/docs/PRD.md) · [Architecture](../platform/docs/ARCHITECTURE.md) · [Design](../platform/docs/DESIGN.md)
-- [SETUP.md](SETUP.md)
-
 ## Licence
 
-Code: MIT (`LICENSE`). Docs, Markdown and generated assets: CC BY 4.0 (`LICENSE-docs`).
-Third-party sources keep their own licence. Concept/demo — not an official MRT Jakarta product;
-data simulated.
-
-Status: Phase 1 implemented.
+Code: MIT ([LICENSE](LICENSE)). Docs, Markdown and the built site: CC BY 4.0 ([LICENSE-docs](LICENSE-docs)).
+Third-party parts keep their own licence: the Archivo font (SIL OFL 1.1, via `@fontsource-variable/archivo`)
+and the npm dependencies under theirs.
