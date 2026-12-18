@@ -66,7 +66,7 @@
         const label = `${menu.dataset.label}: ${menu.querySelector(`[data-value="${theme}"]`).textContent.trim()}`;
         const button = menu.querySelector('button');
         button.setAttribute('aria-label', label);
-        button.title = label;
+        button.querySelector('.tip').textContent = label;
       }
       for (const link of document.querySelectorAll('a[data-web-link]')) {
         const url = new URL(link.getAttribute('href'), location.href);

@@ -42,7 +42,9 @@ export default defineConfig({
       sidebar: SIDEBAR,
       components: {
         Banner: './src/components/Banner.astro',
+        Header: './src/components/Header.astro',
         LanguageSelect: './src/components/LanguageSelect.astro',
+        MobileMenuFooter: './src/components/MobileMenuFooter.astro',
         SiteTitle: './src/components/SiteTitle.astro',
         ThemeProvider: './src/components/ThemeProvider.astro',
         ThemeSelect: './src/components/ThemeSelect.astro',

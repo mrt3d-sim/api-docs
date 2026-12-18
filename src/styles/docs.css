@@ -108,15 +108,12 @@
 }
 
 /* ---------- header ---------- */
-.right-group .social-icons {
-  display: none;
-}
 .mobile-preferences {
   align-items: center;
 }
 
 
-/* Theme and language menus (decision 143, the dashboard's menu button). */
+/* Language and theme menus (decisions 143 and 156, the dashboard's menu button): 36 px, 44 px on touch and < 600 px. */
 .pref-menu {
   position: relative;
 }
@@ -125,8 +122,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: var(--target-min);
-  min-height: var(--target-min);
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
   border: var(--hairline) solid transparent;
   border-radius: var(--radius-control);
@@ -134,6 +131,12 @@
   color: var(--text);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-standard);
+}
+@media (pointer: coarse), (width < 600px) {
+  .pref-button {
+    min-width: var(--target-min);
+    min-height: var(--target-min);
+  }
 }
 .pref-button:hover {
   background: var(--surface-2);
@@ -164,7 +167,7 @@
   top: auto;
   bottom: calc(100% + var(--space-1));
 }
-.mobile-preferences [data-theme-menu] .pref-list {
+.mobile-preferences [data-lang-menu] .pref-list {
   right: auto;
   left: 0;
 }
@@ -220,7 +223,7 @@
   border-radius: 2px;
   box-shadow: 0 0 0 var(--hairline) var(--grid);
 }
-/* The flag-only button names its language in a tooltip, on hover and on keyboard focus. */
+/* Both buttons name their choice in a tooltip, on hover and on keyboard focus (not `title`, which focus never shows). */
 .tip {
   position: absolute;
   top: calc(100% + var(--space-2));

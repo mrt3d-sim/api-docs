@@ -36,3 +36,36 @@ test('the phone menu has no website link; the brand stays in the header', async 
   await page.getByRole('button', { name: 'Menu' }).click();
   await expect(page.locator('#starlight__sidebar').getByRole('link', { name: /website/i })).toHaveCount(0);
 });
+
+// Decision 156: search, then language, then theme, in the header and the phone menu; 36 px, 44 px on touch and < 600 px.
+const controls = (page: Page, scope: string) => [
+  page.locator(scope).getByRole('button', { name: /^Language:/ }),
+  page.locator(scope).getByRole('button', { name: /^Theme:/ }),
+];
+const boxes = (page: Page, scope: string) => Promise.all(controls(page, scope).map(async (c) => (await c.boundingBox())!));
+
+test('the header holds search, language and theme in that order, 36 px square, each with a tooltip', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/en/guides/getting-started/');
+  const search = (await page.locator('header').getByRole('button', { name: /search/i }).boundingBox())!;
+  const [lang, theme] = await boxes(page, 'header .right-group');
+  expect(search.x < lang!.x && lang!.x < theme!.x).toBe(true);
+  for (const box of [lang!, theme!]) expect([box.width, box.height]).toEqual([36, 36]);
+
+  const [langButton, themeButton] = controls(page, 'header .right-group');
+  await langButton!.focus();
+  await page.keyboard.press('Tab');
+  await expect(themeButton!).toBeFocused();
+  await expect(themeButton!.locator('.tip')).toHaveText('Theme: Match system');
+  await expect(themeButton!.locator('.tip')).toBeVisible();
+  await expect(themeButton!).not.toHaveAttribute('title');
+});
+
+test('the phone menu holds language, then theme, 44 px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/en/guides/getting-started/');
+  await page.getByRole('button', { name: 'Menu' }).click();
+  const [lang, theme] = await boxes(page, '.mobile-preferences');
+  expect(lang!.x).toBeLessThan(theme!.x);
+  for (const box of [lang!, theme!]) expect([box.width, box.height]).toEqual([44, 44]);
+});
