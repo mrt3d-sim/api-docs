@@ -69,8 +69,10 @@ The look is direction B "Grafik" from [DESIGN](../platform/docs/DESIGN.md). Valu
 
 - `src/styles/docs.css` maps the tokens to Starlight `--sl-*`, `src/styles/scalar.css` to Scalar
   `--scalar-*` and `src/styles/code-theme.ts` to the code highlighter.
-- The header select is the only theme control: `localStorage.theme` = `light`, `dark` or `system`.
-  Scalar follows `data-theme`.
+- The header theme menu (sun / moon / monitor) is the only theme control: `localStorage.theme` = `light`,
+  `dark` or `system` (default). Scalar follows `data-theme`. A theme change cross-fades over 200 ms.
+- `?theme=` and `?lang=` from another app are stored and removed from the address bar; the brand links back
+  to the landing page (`PUBLIC_WEB_URL`, default http://localhost:4321/) with both.
 - Archivo is self-hosted from `@fontsource-variable/archivo`.
 
 ## Docker

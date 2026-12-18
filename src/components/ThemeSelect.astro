@@ -1,43 +1,136 @@
 ---
-import { Icon } from '@astrojs/starlight/components';
-import Select from '@astrojs/starlight/components/Select.astro';
+// Decision 145: the same menu button and icons (lucide sun / moon / monitor) as dashboard and viewer.
+// ThemeProvider owns the state: it sets aria-checked, the label and :root[data-theme-pref].
+const OPTIONS = [
+  {
+    value: 'light',
+    label: 'Light',
+    icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  },
+  {
+    value: 'dark',
+    label: 'Dark',
+    icon: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
+  },
+  {
+    value: 'system',
+    label: 'Match system',
+    icon: '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
+  },
+] as const;
+const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' } as const;
 ---
 
-<div data-theme-select>
-  <Select
-    label="Theme"
-    options={[
-      { label: 'Light', value: 'light', selected: false },
-      { label: 'Dark', value: 'dark', selected: false },
-      { label: 'Match system', value: 'system', selected: true },
-    ]}
-    width="10em"
-  >
-    <Fragment slot="icon">
-      <Icon name="sun" class="theme-icon-light" />
-      <Icon name="moon" class="theme-icon-dark" />
-      <Icon name="laptop" class="theme-icon-system" />
-    </Fragment>
-  </Select>
+<div class="theme-menu" data-theme-menu>
+  <button type="button" class="theme-button" aria-haspopup="menu" aria-expanded="false" aria-label="Theme: Match system" title="Theme: Match system">
+    {OPTIONS.map((o) => <svg {...svg} width="18" height="18" class={`theme-icon theme-icon-${o.value}`} set:html={o.icon} />)}
+  </button>
+  <div class="theme-list" role="menu" aria-label="Theme" hidden>
+    {
+      OPTIONS.map((o) => (
+        <div role="menuitemradio" tabindex="-1" aria-checked={o.value === 'system' ? 'true' : 'false'} data-value={o.value}>
+          <svg {...svg} width="16" height="16" set:html={o.icon} />
+          <span>{o.label}</span>
+          <svg {...svg} width="16" height="16" class="theme-check" set:html='<path d="M20 6 9 17l-5-5"/>' />
+        </div>
+      ))
+    }
+  </div>
 </div>
 
-{/* Inline so the stored choice shows on first paint, without a jump from "Match system". */}
-<script is:inline>
-  (() => {
-    try {
-      const theme = localStorage.getItem('theme');
-      const select = document.currentScript.previousElementSibling.querySelector('select');
-      if (theme === 'light' || theme === 'dark') select.value = theme;
-    } catch {
-      // Storage blocked: keep "Match system".
-    }
-  })();
+<script>
+  import { bindThemeMenu } from '../scripts/theme-menu.ts';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-theme-menu]')) bindThemeMenu(root);
 </script>
 
 <style>
-  [data-theme-select]:has([value='light']:not(:checked)) :global(.theme-icon-light),
-  [data-theme-select]:has([value='dark']:not(:checked)) :global(.theme-icon-dark),
-  [data-theme-select]:has([value='system']:not(:checked)) :global(.theme-icon-system) {
+  .theme-menu {
+    position: relative;
+  }
+  .theme-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--target-min);
+    min-height: var(--target-min);
+    padding: 0;
+    border: var(--hairline) solid transparent;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease-standard);
+  }
+  .theme-button:hover {
+    background: var(--surface-2);
+  }
+  .theme-button[aria-expanded='true'] {
+    background: var(--accent-soft);
+  }
+  .theme-icon {
     display: none;
+  }
+  :root:not([data-theme-pref='light'], [data-theme-pref='dark']) .theme-icon-system,
+  :root[data-theme-pref='light'] .theme-icon-light,
+  :root[data-theme-pref='dark'] .theme-icon-dark {
+    display: block;
+  }
+  .theme-list {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    right: 0;
+    z-index: var(--z-menu);
+    min-width: 13.75rem;
+    padding: 6px;
+    border: var(--hairline) solid var(--grid);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    color: var(--text);
+    font-size: var(--text-ui);
+    animation: theme-list-in var(--dur-base) var(--ease-enter);
+  }
+  .theme-list[hidden] {
+    display: none;
+  }
+  /* In the phone menu the control sits at the end of the sidebar, so the list opens upwards from its left edge. */
+  :global(.mobile-preferences) .theme-list {
+    top: auto;
+    bottom: calc(100% + var(--space-1));
+    right: auto;
+    left: 0;
+  }
+  @keyframes theme-list-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  [role='menuitemradio'] {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--target-min);
+    padding: var(--space-2) 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  [role='menuitemradio']:hover,
+  [role='menuitemradio']:focus-visible {
+    background: var(--surface-2);
+  }
+  [role='menuitemradio'][aria-checked='true'] {
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+  .theme-check {
+    margin-left: auto;
+    color: var(--accent);
+    visibility: hidden;
+  }
+  [aria-checked='true'] > .theme-check {
+    visibility: visible;
   }
 </style>

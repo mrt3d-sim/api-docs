@@ -89,6 +89,14 @@
   }
 }
 
+/* Theme cross-fade (decision 144); --dur-base is 0 under reduced motion, where no transition starts anyway. */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-standard);
+}
+
 ::selection {
   background: var(--accent-soft);
   color: var(--text);

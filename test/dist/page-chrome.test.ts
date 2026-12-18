@@ -18,7 +18,7 @@ describe.each(files)('%s', (file) => {
 
   it('sets the theme inline in the head under the key "theme"', () => {
     const head = page.querySelector('head')!;
-    expect(head.querySelectorAll('script:not([src])').some((s) => s.text.includes("getItem('theme')"))).toBe(true);
+    expect(head.querySelectorAll('script:not([src])').some((s) => s.text.includes('localStorage.getItem') && s.text.includes("'theme'"))).toBe(true);
     expect(html).not.toContain('starlight-theme');
   });
 

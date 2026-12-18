@@ -6,7 +6,20 @@ const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i
 const bg = { light: rgb(readTokens('light').bg!), dark: rgb(readTokens('dark').bg!) };
 const surface = { light: rgb(readTokens('light').surface!), dark: rgb(readTokens('dark').surface!) };
 
-const themeSelect = (page: Page) => page.getByRole('combobox', { name: 'Theme' });
+const LABELS = { light: 'Light', dark: 'Dark', system: 'Match system' } as const;
+type Pref = keyof typeof LABELS;
+
+const themeButton = (page: Page) => page.getByRole('button', { name: /^Theme:/ });
+
+async function choose(page: Page, pref: Pref): Promise<void> {
+  await themeButton(page).click();
+  await page.getByRole('menuitemradio', { name: LABELS[pref], exact: true }).click();
+}
+
+async function expectPref(page: Page, pref: Pref): Promise<void> {
+  await expect(themeButton(page)).toHaveAccessibleName(`Theme: ${LABELS[pref]}`);
+  await expect(page.locator('html')).toHaveAttribute('data-theme-pref', pref);
+}
 
 async function expectTheme(page: Page, theme: ThemeName): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -26,8 +39,10 @@ async function expectScalarTheme(page: Page, theme: ThemeName): Promise<void> {
 for (const path of routes()) {
   test(`one theme control and one search on ${path}`, async ({ page }) => {
     await open(page, path);
-    await expect(themeSelect(page)).toHaveCount(1);
-    await expect(themeSelect(page).locator('option')).toHaveText(['Light', 'Dark', 'Match system']);
+    await expect(themeButton(page)).toHaveCount(1);
+    await themeButton(page).click();
+    await expect(page.getByRole('menuitemradio')).toHaveText(['Light', 'Dark', 'Match system']);
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: /dark mode|light mode|toggle/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /search/i })).toHaveCount(1);
     await page.keyboard.press('ControlOrMeta+k');
@@ -35,28 +50,134 @@ for (const path of routes()) {
   });
 }
 
+test('the menu shows the sun, moon and monitor icons of the other apps', async ({ page }) => {
+  await page.goto('/');
+  await themeButton(page).click();
+  const icons = page.getByRole('menuitemradio').locator('svg:first-child');
+  await expect(icons.nth(0).locator('circle[r="4"]')).toHaveCount(1);
+  await expect(icons.nth(1).locator('path')).toHaveAttribute('d', /^M20\.985 12\.486/);
+  await expect(icons.nth(2).locator('rect[width="20"][height="14"]')).toHaveCount(1);
+});
+
+test('the menu works from the keyboard', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await themeButton(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(themeButton(page)).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('menuitemradio', { name: 'Match system' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitemradio', { name: 'Light' })).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(page.getByRole('menuitemradio', { name: 'Match system' })).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect(themeButton(page)).toBeFocused();
+  await expect(page.getByRole('menu')).toBeHidden();
+  await expectPref(page, 'dark');
+  await expectTheme(page, 'dark');
+
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitemradio', { name: 'Dark' })).toBeFocused();
+  await expect(page.getByRole('menuitemradio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Home');
+  await page.keyboard.press(' ');
+  await expectPref(page, 'light');
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toBeHidden();
+  await expect(themeButton(page)).toBeFocused();
+  await expectPref(page, 'light');
+
+  await page.keyboard.press('Enter');
+  await page.mouse.click(5, 300);
+  await expect(page.getByRole('menu')).toBeHidden();
+});
+
 test('the choice persists as light | dark | system across pages', async ({ page }) => {
   const stored = () => page.evaluate(() => localStorage.getItem('theme'));
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  await expect(themeSelect(page)).toHaveValue('system');
-  await themeSelect(page).selectOption('Dark');
+  await expectPref(page, 'system');
+  await choose(page, 'dark');
   expect(await stored()).toBe('dark');
   await expectTheme(page, 'dark');
 
   await page.goto('/guides/architecture/');
-  await expect(themeSelect(page)).toHaveValue('dark');
+  await expectPref(page, 'dark');
   await expectTheme(page, 'dark');
 
-  await themeSelect(page).selectOption('Match system');
+  await choose(page, 'system');
   expect(await stored()).toBe('system');
   await expectTheme(page, 'light');
 
-  await themeSelect(page).selectOption('Light');
+  await choose(page, 'light');
   expect(await stored()).toBe('light');
   await page.goBack();
-  await expect(themeSelect(page)).toHaveValue('light');
+  await expectPref(page, 'light');
   await expectTheme(page, 'light');
+});
+
+test('?theme= and ?lang= are stored and stripped; other parameters and the hash stay', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/guides/architecture/?theme=dark&focus=bhi&lang=id#overview');
+  await expect(page).toHaveURL(/\/guides\/architecture\/\?focus=bhi#overview$/);
+  expect(await page.evaluate(() => [localStorage.getItem('theme'), localStorage.getItem('lang')])).toEqual(['dark', 'id']);
+  await expectPref(page, 'dark');
+  await expectTheme(page, 'dark');
+});
+
+test('invalid ?theme= and ?lang= are ignored and stripped', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/?theme=purple&lang=fr');
+  await expect(page).toHaveURL(/\/$/);
+  expect(await page.evaluate(() => [localStorage.getItem('theme'), localStorage.getItem('lang')])).toEqual([null, null]);
+  await expectPref(page, 'system');
+  await expectTheme(page, 'dark');
+});
+
+test.describe('cross-fade', () => {
+  const watch = (page: Page) =>
+    page.addInitScript(() => {
+      const w = window as unknown as { fades: Promise<number[]>[] };
+      w.fades = [];
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = (update) => {
+        const t = start(update);
+        w.fades.push(
+          t.ready.then(() =>
+            document
+              .getAnimations()
+              .filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith('::view-transition'))
+              .map((a) => Number(a.effect!.getComputedTiming().duration)),
+          ),
+        );
+        return t;
+      };
+    });
+  const fades = (page: Page) => page.evaluate(() => Promise.all((window as unknown as { fades: Promise<number[]>[] }).fades));
+
+  test('a theme change fades over 200 ms, Scalar included; none on first paint', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+    await watch(page);
+    await open(page, '/reference/rest/#tag/control/POST/api/v1/control/speed');
+    expect(await fades(page)).toEqual([]);
+    await choose(page, 'dark');
+    const [durations] = await fades(page);
+    expect(durations!.length).toBeGreaterThan(0);
+    expect(new Set(durations)).toEqual(new Set([200]));
+    await expectScalarTheme(page, 'dark');
+  });
+
+  test('no fade under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await watch(page);
+    await page.goto('/');
+    await choose(page, 'dark');
+    await expectTheme(page, 'dark');
+    expect(await fades(page)).toEqual([]);
+  });
 });
 
 test('Scalar follows the control and the system theme without remounting', async ({ page }) => {
@@ -67,7 +188,7 @@ test('Scalar follows the control and the system theme without remounting', async
 
   await page.emulateMedia({ colorScheme: 'light' });
   await expectScalarTheme(page, 'light');
-  await themeSelect(page).selectOption('Dark');
+  await choose(page, 'dark');
   await expectScalarTheme(page, 'dark');
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.emulateMedia({ colorScheme: 'light' });
@@ -96,7 +217,8 @@ for (const [stored, system, expected] of [
     await page.goto('/reference/rest/');
     expect(await page.evaluate(() => (window as unknown as { atBody?: string }).atBody)).toBe(expected);
     await expectTheme(page, expected);
-    await expect(themeSelect(page)).toHaveValue(stored ?? 'system');
+    await expectPref(page, stored ?? 'system');
+    await expect(themeButton(page).locator(`.theme-icon-${stored ?? 'system'}`)).toBeVisible();
   });
 }
 
@@ -108,9 +230,14 @@ test.describe('at 390x844', () => {
       await page.emulateMedia({ colorScheme: 'light' });
       await open(page, path);
       await page.getByRole('button', { name: 'Menu' }).click();
-      await expect(themeSelect(page)).toHaveCount(1);
-      await themeSelect(page).selectOption('Dark');
+      await expect(themeButton(page)).toHaveCount(1);
+      await themeButton(page).click();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menu')).toBeHidden();
+      await expect(themeButton(page)).toBeFocused();
+      await choose(page, 'dark');
       await expectTheme(page, 'dark');
+      await expect(page.locator('#starlight__sidebar')).toBeVisible();
     });
   }
 });
