@@ -11,7 +11,7 @@ Simulation recording
 
 ## What it is
 
-MRT3D Sim is a concept demo that simulates a Jakarta MRT station (Bundaran HI Bank Jakarta) with trains,
+MRT3D Sim is a concept demo that simulates a Jakarta MRT station (Bundaran HI) with trains,
 crowds and incidents, and shows it in a 3D viewer and a dashboard. This repo is its API documentation:
 a static Astro Starlight site that renders the OpenAPI 3.1 REST reference (with Scalar), the AsyncAPI
 reference for the WebSocket stream, events and commands, guides, and an example payload for every
