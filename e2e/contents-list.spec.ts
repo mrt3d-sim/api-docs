@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 import { viewports } from './helpers.ts';
 
 const targets = [
-  { path: '/guides/demo-controls/', hash: '#inject-an-incident', text: 'Inject an incident' },
-  { path: '/reference/stream/', hash: '#msg-delta', text: 'Delta' },
-  { path: '/reference/stream/', hash: '#messages', text: 'Messages' },
+  { path: '/en/guides/demo-controls/', hash: '#inject-an-incident', text: 'Inject an incident' },
+  { path: '/en/reference/stream/', hash: '#msg-delta', text: 'Delta' },
+  { path: '/en/reference/stream/', hash: '#messages', text: 'Messages' },
 ];
 
 for (const viewport of viewports) {

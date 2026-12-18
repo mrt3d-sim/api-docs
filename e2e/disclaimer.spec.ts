@@ -13,7 +13,7 @@ for (const viewport of viewports) {
   });
 }
 
-for (const path of ['/', '/reference/rest/']) {
+for (const path of ['/', '/en/', '/reference/rest/', '/en/reference/rest/']) {
   test(`one line in a 32 px bar at 360x740 on ${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await open(page, path);

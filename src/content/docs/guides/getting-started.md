@@ -1,28 +1,29 @@
 ---
-title: Getting started
-description: Start the simulated station stack with make up, open each service, and run this docs site on its own.
+title: Memulai
+description: Jalankan stack stasiun simulasi dengan make up, buka setiap layanan, dan jalankan situs dokumentasi ini sendiri.
 ---
 
-This guide starts the whole simulation on one machine. Everything it shows is simulated data.
+Panduan ini menjalankan seluruh simulasi di satu mesin. Semua yang ditampilkannya adalah data simulasi.
 
-## Before you clone
+## Sebelum clone
 
-The whole stack needs the `platform` repository, which is private: only members of the `mrt3d-sim`
-organization can clone it. The other seven are public. Without access to `platform` you can still run:
+Seluruh stack memerlukan repositori `platform`, yang bersifat privat: hanya anggota organisasi
+`mrt3d-sim` yang bisa meng-clone-nya. Tujuh repositori lainnya publik. Tanpa akses ke `platform`, Anda
+tetap bisa menjalankan:
 
-- the [dashboard](https://github.com/mrt3d-sim/dashboard) and the
-  [viewer](https://github.com/mrt3d-sim/viewer) in [mock mode](/guides/mock-modes/); both carry a copy
-  of the recorded fixture
-- the [simulator](https://github.com/mrt3d-sim/simulator) with `go run ./cmd/simulator --stdout`
-- the [web](https://github.com/mrt3d-sim/web) landing page
+- [dashboard](https://github.com/mrt3d-sim/dashboard) dan
+  [viewer](https://github.com/mrt3d-sim/viewer) dalam [mode mock](/guides/mock-modes/); keduanya membawa
+  salinan fixture rekaman
+- [simulator](https://github.com/mrt3d-sim/simulator) dengan `go run ./cmd/simulator --stdout`
+- halaman landing [web](https://github.com/mrt3d-sim/web)
 
-This docs site and the api replay mode read the contracts or the fixture from `platform`, so they
-need access too.
+Situs dokumentasi ini dan mode replay api membaca kontrak atau fixture dari `platform`, jadi keduanya
+juga memerlukan akses.
 
-## Clone the repositories side by side
+## Clone repositori berdampingan
 
-`platform` builds every service from `../<repo>`, so all repositories must sit next to each other in
-one folder (any folder name works). The model files in `assets` use Git LFS.
+`platform` membangun setiap layanan dari `../<repo>`, jadi semua repositori harus berada berdampingan
+dalam satu folder (nama folder bebas). File model di `assets` memakai Git LFS.
 
 ```sh
 mkdir mrt3d-sim
@@ -38,19 +39,20 @@ git clone https://github.com/mrt3d-sim/viewer.git
 git clone https://github.com/mrt3d-sim/assets.git
 ```
 
-## Prerequisites
+## Prasyarat
 
-- A running Docker daemon with the `docker compose` plugin (the Makefile falls back to `docker-compose`).
-  OrbStack works.
-- Git with Git LFS: `brew install git git-lfs`.
-- Node 26 and pnpm at the version in each repository's `packageManager` field (api-docs
-  pins 11.9.0): `brew install node pnpm`. Homebrew Node 26 does not bundle corepack.
-- Go, only to run the api outside Docker (see [Mock modes](/guides/mock-modes/)).
+- Daemon Docker yang berjalan dengan plugin `docker compose` (Makefile beralih ke `docker-compose` jika
+  plugin tidak ada). OrbStack juga bisa.
+- Git dengan Git LFS: `brew install git git-lfs`.
+- Node 26 dan pnpm pada versi di field `packageManager` setiap repositori (api-docs memakai 11.9.0):
+  `brew install node pnpm`. Node 26 dari Homebrew tidak menyertakan corepack.
+- Go, hanya untuk menjalankan api di luar Docker (lihat [Mode mock](/guides/mock-modes/)).
 
-## Start the stack
+## Menjalankan stack
 
-Continue in the `mrt3d-sim` folder from the previous step. `make up` builds and starts every service plus RabbitMQ and PostgreSQL, and
-exits only when all health checks pass (it waits up to 180 seconds).
+Lanjutkan di folder `mrt3d-sim` dari langkah sebelumnya. `make up` membangun dan menjalankan setiap
+layanan beserta RabbitMQ dan PostgreSQL, dan baru selesai ketika semua health check lolos (menunggu
+paling lama 180 detik).
 
 ```sh
 cd platform
@@ -58,56 +60,56 @@ make up
 make ps
 ```
 
-`make ps` shows the status of the stack. Read the simulated station once to see that it runs:
+`make ps` menampilkan status stack. Baca stasiun simulasi sekali untuk memastikan stack berjalan:
 
 ```sh
 curl -sS http://localhost:8080/api/v1/state
 ```
 
-The commands below start with `cd ../<repo>`, which works from any of the cloned repositories.
+Perintah-perintah berikut diawali `cd ../<repo>`, yang berfungsi dari repositori clone mana pun.
 
-Stop everything with:
+Hentikan semuanya dengan:
 
 ```sh
 cd ../platform
 make down
 ```
 
-## What starts
+## Yang dijalankan
 
-All ports are published on `127.0.0.1` only.
+Semua port hanya dibuka di `127.0.0.1`.
 
-<div class="table-scroll" role="region" aria-label="Services and ports" tabindex="0">
+<div class="table-scroll" role="region" aria-label="Layanan dan port" tabindex="0">
 
-| Service | Port | Open |
+| Layanan | Port | Buka |
 |---|---|---|
 | api | 8080 | REST `/api/v1/*`, WebSocket, `/healthz`, `/readyz` |
-| simulator | 8081 | health endpoint only |
+| simulator | 8081 | hanya endpoint health |
 | web | 4321 | http://localhost:4321 |
 | api-docs | 4322 | http://localhost:4322 |
 | dashboard | 5173 | http://localhost:5173 |
 | viewer | 5174 | http://localhost:5174 |
-| RabbitMQ | 5672 / 15672 | AMQP / management UI at http://localhost:15672 |
-| PostgreSQL | 5432 | database |
+| RabbitMQ | 5672 / 15672 | AMQP / UI manajemen di http://localhost:15672 |
+| PostgreSQL | 5432 | basis data |
 
 </div>
 
-`make up` starts an app service only when its repository contains a `Dockerfile`.
+`make up` menjalankan layanan aplikasi hanya jika repositorinya berisi `Dockerfile`.
 
-## Reset the demo
+## Mengatur ulang demo
 
-Return the simulator to the demo start state: seed 42, weekday, 07:35:00, 1x, no incidents.
+Kembalikan simulator ke keadaan awal demo: seed 42, hari kerja, 07:35:00, 1x, tanpa insiden.
 
 ```sh
 cd ../platform
 make demo-reset
 ```
 
-See [Demo controls](/guides/demo-controls/) for the individual control calls.
+Lihat [Kontrol demo](/guides/demo-controls/) untuk setiap panggilan kontrol.
 
-## Run this docs site alone
+## Menjalankan situs dokumentasi ini sendiri
 
-The site is a static build and needs no backend, only `platform` next to it for the contracts:
+Situs ini berupa build statis dan tidak memerlukan backend, hanya `platform` di sebelahnya untuk kontrak:
 
 ```sh
 cd ../api-docs
@@ -115,24 +117,24 @@ pnpm install
 pnpm dev
 ```
 
-The dev server listens on http://localhost:4322. To produce the static site:
+Server pengembangan mendengarkan di http://localhost:4322. Untuk membuat situs statis:
 
 ```sh
 cd ../api-docs
 pnpm build
 ```
 
-`pnpm build` validates the contracts in `../platform/contracts` first and fails when a contract is
-invalid. You can also validate on their own in `platform`:
+`pnpm build` memvalidasi kontrak di `../platform/contracts` terlebih dahulu dan gagal jika ada kontrak
+yang tidak valid. Anda juga bisa memvalidasinya tersendiri di `platform`:
 
 ```sh
 cd ../platform
 make lint-contracts
 ```
 
-## Next
+## Selanjutnya
 
-- [Architecture](/guides/architecture/)
-- [Mock modes](/guides/mock-modes/)
-- [Demo controls](/guides/demo-controls/)
-- [REST API reference](/reference/rest/)
+- [Arsitektur](/guides/architecture/)
+- [Mode mock](/guides/mock-modes/)
+- [Kontrol demo](/guides/demo-controls/)
+- [Referensi REST API](/reference/rest/)

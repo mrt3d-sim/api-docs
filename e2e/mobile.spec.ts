@@ -79,7 +79,7 @@ test('schema descriptions keep a readable width', async ({ page }) => {
 });
 
 test('the open search leaves the disclaimer undimmed', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/en/');
   await page.getByRole('button', { name: 'Search' }).click();
   const bottom = await page.locator('site-search dialog').evaluate((d) => parseFloat(getComputedStyle(d, '::backdrop').bottom));
   const bar = (await page.getByTestId('disclaimer').boundingBox())!;

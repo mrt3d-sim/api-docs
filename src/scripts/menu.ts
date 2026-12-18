@@ -1,9 +1,9 @@
 /**
  * Menu button with menuitemradio items (WAI-ARIA menu button, as in dashboard and viewer): Enter, Space or ArrowDown
  * open on the checked item; arrows, Home and End move; Enter, Space or a click choose; Escape closes and returns focus;
- * Tab, a press outside or focus leaving closes. The choice goes to ThemeProvider as a `theme-select` event.
+ * Tab, a press outside or focus leaving closes. Used by the theme and the language menu.
  */
-export function bindThemeMenu(root: HTMLElement): void {
+export function bindMenu(root: HTMLElement, onChoose: (item: HTMLElement) => void): void {
   const button = root.querySelector('button')!;
   const list = root.querySelector<HTMLElement>('[role=menu]')!;
   const items = [...list.querySelectorAll<HTMLElement>('[role=menuitemradio]')];
@@ -22,7 +22,7 @@ export function bindThemeMenu(root: HTMLElement): void {
   };
   const choose = (item: HTMLElement): void => {
     close(true);
-    dispatchEvent(new CustomEvent('theme-select', { detail: item.dataset['value'] }));
+    onChoose(item);
   };
 
   button.addEventListener('click', () => (isOpen() ? close(false) : open()));

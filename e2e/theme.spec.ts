@@ -38,20 +38,22 @@ async function expectScalarTheme(page: Page, theme: ThemeName): Promise<void> {
 
 for (const path of routes()) {
   test(`one theme control and one search on ${path}`, async ({ page }) => {
+    const en = path.startsWith('/en/');
     await open(page, path);
-    await expect(themeButton(page)).toHaveCount(1);
-    await themeButton(page).click();
-    await expect(page.getByRole('menuitemradio')).toHaveText(['Light', 'Dark', 'Match system']);
+    const button = page.getByRole('button', { name: en ? /^Theme:/ : /^Tema:/ });
+    await expect(button).toHaveCount(1);
+    await button.click();
+    await expect(page.getByRole('menuitemradio')).toHaveText(en ? ['Light', 'Dark', 'Match system'] : ['Terang', 'Gelap', 'Ikuti sistem']);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: /dark mode|light mode|toggle/i })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /search/i })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: en ? /search/i : /pencarian/i })).toHaveCount(1);
     await page.keyboard.press('ControlOrMeta+k');
     await expect(page.getByRole('dialog')).toHaveCount(1);
   });
 }
 
 test('the menu shows the sun, moon and monitor icons of the other apps', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/en/');
   await themeButton(page).click();
   const icons = page.getByRole('menuitemradio').locator('svg:first-child');
   await expect(icons.nth(0).locator('circle[r="4"]')).toHaveCount(1);
@@ -61,7 +63,7 @@ test('the menu shows the sun, moon and monitor icons of the other apps', async (
 
 test('the menu works from the keyboard', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/');
+  await page.goto('/en/');
   await themeButton(page).focus();
   await page.keyboard.press('Enter');
   await expect(themeButton(page)).toHaveAttribute('aria-expanded', 'true');
@@ -98,13 +100,13 @@ test('the menu works from the keyboard', async ({ page }) => {
 test('the choice persists as light | dark | system across pages', async ({ page }) => {
   const stored = () => page.evaluate(() => localStorage.getItem('theme'));
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/');
+  await page.goto('/en/');
   await expectPref(page, 'system');
   await choose(page, 'dark');
   expect(await stored()).toBe('dark');
   await expectTheme(page, 'dark');
 
-  await page.goto('/guides/architecture/');
+  await page.goto('/en/guides/architecture/');
   await expectPref(page, 'dark');
   await expectTheme(page, 'dark');
 
@@ -121,18 +123,18 @@ test('the choice persists as light | dark | system across pages', async ({ page 
 
 test('?theme= and ?lang= are stored and stripped; other parameters and the hash stay', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/guides/architecture/?theme=dark&focus=bhi&lang=id#overview');
+  await page.goto('/en/guides/architecture/?theme=dark&focus=bhi&lang=en#overview');
   await expect(page).toHaveURL(/\/guides\/architecture\/\?focus=bhi#overview$/);
-  expect(await page.evaluate(() => [localStorage.getItem('theme'), localStorage.getItem('lang')])).toEqual(['dark', 'id']);
+  expect(await page.evaluate(() => [localStorage.getItem('theme'), localStorage.getItem('lang')])).toEqual(['dark', 'en']);
   await expectPref(page, 'dark');
   await expectTheme(page, 'dark');
 });
 
 test('invalid ?theme= and ?lang= are ignored and stripped', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/?theme=purple&lang=fr');
-  await expect(page).toHaveURL(/\/$/);
-  expect(await page.evaluate(() => [localStorage.getItem('theme'), localStorage.getItem('lang')])).toEqual([null, null]);
+  await page.goto('/en/?theme=purple&lang=fr');
+  await expect(page).toHaveURL(/\/en\/$/);
+  expect(await page.evaluate(() => [localStorage.getItem('theme'), localStorage.getItem('lang')])).toEqual([null, 'en']);
   await expectPref(page, 'system');
   await expectTheme(page, 'dark');
 });
@@ -161,7 +163,7 @@ test.describe('cross-fade', () => {
   test('a theme change fades over 200 ms, Scalar included; none on first paint', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
     await watch(page);
-    await open(page, '/reference/rest/#tag/control/POST/api/v1/control/speed');
+    await open(page, '/en/reference/rest/#tag/control/POST/api/v1/control/speed');
     expect(await fades(page)).toEqual([]);
     await choose(page, 'dark');
     const [durations] = await fades(page);
@@ -173,7 +175,7 @@ test.describe('cross-fade', () => {
   test('no fade under reduced motion', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await watch(page);
-    await page.goto('/');
+    await page.goto('/en/');
     await choose(page, 'dark');
     await expectTheme(page, 'dark');
     expect(await fades(page)).toEqual([]);
@@ -182,7 +184,7 @@ test.describe('cross-fade', () => {
 
 test('Scalar follows the control and the system theme without remounting', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  await open(page, '/reference/rest/#tag/control/POST/api/v1/control/speed');
+  await open(page, '/en/reference/rest/#tag/control/POST/api/v1/control/speed');
   await expectScalarTheme(page, 'dark');
   await page.locator('#scalar-root .scalar-app').evaluate((el) => el.setAttribute('data-kept', ''));
 
@@ -214,7 +216,7 @@ for (const [stored, system, expected] of [
         (window as unknown as { atBody?: string }).atBody = document.documentElement.dataset.theme;
       }).observe(document, { childList: true, subtree: true });
     }, stored);
-    await page.goto('/reference/rest/');
+    await page.goto('/en/reference/rest/');
     expect(await page.evaluate(() => (window as unknown as { atBody?: string }).atBody)).toBe(expected);
     await expectTheme(page, expected);
     await expectPref(page, stored ?? 'system');
@@ -225,7 +227,7 @@ for (const [stored, system, expected] of [
 test.describe('at 390x844', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  for (const path of ['/', '/reference/rest/']) {
+  for (const path of ['/en/', '/en/reference/rest/']) {
     test(`the theme control is in the menu on ${path}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: 'light' });
       await open(page, path);

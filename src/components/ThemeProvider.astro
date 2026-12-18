@@ -1,6 +1,9 @@
 {/* Runs before first paint. localStorage.theme = light | dark | system (DESIGN, Theme). data-theme always
     holds the resolved theme, because Starlight, its code blocks and Scalar key their CSS on it.
-    Decision 144: ?theme= and ?lang= from another app are stored and stripped; lang is only passed back to web. */}
+    Decision 144: ?theme= and ?lang= from another app are stored and stripped. Decision 147: the page locale is
+    / (id) or /en/ (en). A received ?lang= opens the same page in that locale before anything paints; so does the
+    stored one when an unprefixed (default-locale) address is opened from outside the site. An /en/ address is an
+    explicit choice and links inside the site keep the page's locale; the shown locale is then stored. */}
 <script is:inline>
   (() => {
     const systemDark = matchMedia('(prefers-color-scheme: dark)');
@@ -25,15 +28,32 @@
       }
     };
 
+    const EN_PATH = /^\/en(?=\/|$)/;
+    const pageLang = EN_PATH.test(location.pathname) ? 'en' : 'id';
+    let wanted = null;
     const params = new URLSearchParams(location.search);
     if (params.has('theme') || params.has('lang')) {
       if (THEMES.includes(params.get('theme'))) write('theme', params.get('theme'));
-      if (LANGS.includes(params.get('lang'))) write('lang', params.get('lang'));
+      if (LANGS.includes(params.get('lang'))) wanted = params.get('lang');
       params.delete('theme');
       params.delete('lang');
       const query = params.toString();
       history.replaceState(history.state, '', location.pathname + (query ? `?${query}` : '') + location.hash);
     }
+    let inside = false;
+    try {
+      inside = new URL(document.referrer).origin === location.origin;
+    } catch {
+      // No referrer: a bookmark, a typed address or a new tab.
+    }
+    if (!wanted && !inside && pageLang === 'id') wanted = read('lang', LANGS);
+    if (wanted && wanted !== pageLang) {
+      const bare = location.pathname.replace(EN_PATH, '') || '/';
+      document.documentElement.style.visibility = 'hidden';
+      location.replace((wanted === 'en' ? `/en${bare}` : bare) + location.search + location.hash);
+      return;
+    }
+    write('lang', pageLang);
 
     let theme;
     const apply = (next) => {
@@ -43,16 +63,15 @@
       root.dataset.themePref = theme;
       for (const menu of document.querySelectorAll('[data-theme-menu]')) {
         for (const item of menu.querySelectorAll('[data-value]')) item.setAttribute('aria-checked', String(item.dataset.value === theme));
-        const label = `Theme: ${menu.querySelector(`[data-value="${theme}"]`).textContent.trim()}`;
+        const label = `${menu.dataset.label}: ${menu.querySelector(`[data-value="${theme}"]`).textContent.trim()}`;
         const button = menu.querySelector('button');
         button.setAttribute('aria-label', label);
         button.title = label;
       }
-      const lang = read('lang', LANGS);
       for (const link of document.querySelectorAll('a[data-web-link]')) {
         const url = new URL(link.getAttribute('href'), location.href);
         url.searchParams.set('theme', theme);
-        if (lang) url.searchParams.set('lang', lang);
+        url.searchParams.set('lang', pageLang);
         link.href = url.href;
       }
     };

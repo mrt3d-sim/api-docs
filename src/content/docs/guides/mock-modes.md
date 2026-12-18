@@ -1,55 +1,55 @@
 ---
-title: Mock modes
-description: Run each part of the simulation on its own, using one recorded fixture.
+title: Mode mock
+description: Jalankan setiap bagian simulasi sendiri-sendiri dengan satu fixture rekaman.
 ---
 
-Each repository can run alone. The parts that consume the stream share one recorded fixture,
-`platform/contracts/fixtures/bhi-weekday-am-peak.ndjson` (seed 42, weekday, 06:55:00 to 07:50:00),
-recorded from the simulator.
+Setiap repositori bisa berjalan sendiri. Bagian yang membaca stream berbagi satu fixture rekaman,
+`platform/contracts/fixtures/bhi-weekday-am-peak.ndjson` (seed 42, hari kerja, 06:55:00 sampai 07:50:00),
+yang direkam dari simulator.
 
-<div class="table-scroll" role="region" aria-label="Standalone mode per part" tabindex="0">
+<div class="table-scroll" role="region" aria-label="Mode mandiri per bagian" tabindex="0">
 
-| Part | Standalone mode |
+| Bagian | Mode mandiri |
 |---|---|
-| simulator | `--stdout`: no RabbitMQ, NDJSON events to stdout; record mode writes the fixture |
-| api | Replay mode: streams the fixture, controls return 409 |
-| dashboard | Mock mode: plays the fixture, controls disabled with a notice |
-| viewer | Mock mode: plays the fixture |
-| web | Static build, no backend needed |
-| api-docs | Static build, no backend needed |
+| simulator | `--stdout`: tanpa RabbitMQ, event NDJSON ke stdout; mode rekam menulis fixture |
+| api | Mode replay: memutar fixture, kontrol menjawab 409 |
+| dashboard | Mode mock: memutar fixture, kontrol dinonaktifkan dengan pemberitahuan |
+| viewer | Mode mock: memutar fixture |
+| web | Build statis, tanpa backend |
+| api-docs | Build statis, tanpa backend |
 
 </div>
 
-## api replay mode
+## Mode replay api
 
-Replay needs no simulator and no RabbitMQ. From the `api` repository:
+Replay tidak memerlukan simulator maupun RabbitMQ. Dari repositori `api`:
 
 ```sh
 cd ../api
 go run ./cmd/api --replay ../platform/contracts/fixtures/bhi-weekday-am-peak.ndjson
 ```
 
-The fixture is paced by the gaps between its `emitted_at` times, divided by `--replay-speed`
-(default 1; 0 means no pacing). Replay stops cleanly at the end of the file: the last state stays
-served and WebSocket clients stay connected.
+Tempo fixture mengikuti jeda antar-waktu `emitted_at`, dibagi `--replay-speed` (bawaan 1; 0 berarti
+tanpa jeda). Replay berhenti dengan rapi di akhir file: state terakhir tetap disajikan dan klien
+WebSocket tetap tersambung.
 
-Control endpoints answer 409 with reason `replay_mode`:
+Endpoint kontrol menjawab 409 dengan reason `replay_mode`:
 
 ```sh
 curl -sS -X POST http://localhost:8080/api/v1/control/pause
 ```
 
-In the compose stack the api container reads the fixture path from `REPLAY_FIXTURE`; the platform
-compose file mounts `contracts/fixtures` at `/fixtures` in that container.
+Di stack compose, kontainer api membaca path fixture dari `REPLAY_FIXTURE`; file compose platform
+me-mount `contracts/fixtures` ke `/fixtures` di kontainer itu.
 
 ```sh
 cd ../platform
 REPLAY_FIXTURE=/fixtures/bhi-weekday-am-peak.ndjson make up
 ```
 
-## dashboard mock mode
+## Mode mock dashboard
 
-From the `dashboard` repository:
+Dari repositori `dashboard`:
 
 ```sh
 cd ../dashboard
@@ -57,13 +57,13 @@ pnpm install
 pnpm dev:mock
 ```
 
-Open http://localhost:5173. The fixture plays at 1x (55 minutes, first alert after about 10
-minutes). For a faster demo, open http://localhost:5173/?mockRate=10: 10x playback, first alert
-after about 1 minute, full loop about 5.5 minutes.
+Buka http://localhost:5173. Fixture diputar pada 1x (55 menit, peringatan pertama setelah sekitar 10
+menit). Untuk demo yang lebih cepat, buka http://localhost:5173/?mockRate=10: pemutaran 10x, peringatan
+pertama setelah sekitar 1 menit, satu putaran penuh sekitar 5,5 menit.
 
-## viewer mock mode
+## Mode mock viewer
 
-Mock mode needs no api. From the `viewer` repository:
+Mode mock tidak memerlukan api. Dari repositori `viewer`:
 
 ```sh
 cd ../viewer
@@ -71,13 +71,13 @@ pnpm install
 pnpm dev:mock
 ```
 
-Open http://localhost:5174 in desktop Chrome, at 1280×800 or larger, or about 720 px wide beside
-the dashboard. The fixture plays at 1x; http://localhost:5174/?mockRate=10 plays it at 10x, and the
-banner shows the rate when it is not 1.
+Buka http://localhost:5174 di Chrome desktop, pada 1280×800 atau lebih besar, atau selebar sekitar 720 px
+di samping dashboard. Fixture diputar pada 1x; http://localhost:5174/?mockRate=10 memutarnya pada 10x,
+dan banner menampilkan kecepatannya jika bukan 1.
 
-The viewer plays its own copy of the fixture, `public/mock/bhi-weekday-am-peak.ndjson`. Run
-`pnpm sync:upstream` in the viewer to copy it again from `platform/contracts/fixtures` after the
-fixture changes.
+Viewer memutar salinan fixture miliknya sendiri, `public/mock/bhi-weekday-am-peak.ndjson`. Jalankan
+`pnpm sync:upstream` di viewer untuk menyalinnya lagi dari `platform/contracts/fixtures` setelah fixture
+berubah.
 
-Without the `assets` repository next to the viewer (or with Git LFS pointers instead of the model
-files), the viewer shows a placeholder scene with the same IDs, and everything else still works.
+Tanpa repositori `assets` di sebelah viewer (atau dengan pointer Git LFS alih-alih file model), viewer
+menampilkan adegan pengganti dengan ID yang sama, dan semua fungsi lain tetap berjalan.

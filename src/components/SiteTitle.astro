@@ -1,12 +1,14 @@
 ---
 import dark from '../assets/brand/logo-dark.svg?url';
 import light from '../assets/brand/logo-light.svg?url';
+import { UI } from '../i18n.ts';
 
 // Decision 145: the brand leads to the landing page (web). ThemeProvider adds ?theme=&lang= (decision 144).
 const href = import.meta.env.PUBLIC_WEB_URL || 'http://localhost:4321/';
+const label = UI[Astro.locals.starlightRoute.lang === 'en' ? 'en' : 'id'].website;
 ---
 
-<a {href} class="site-title" data-web-link aria-label="MRT3D Sim — website" title="MRT3D Sim — website">
+<a {href} class="site-title" data-web-link aria-label={label} title={label}>
   <img class="dark:sl-hidden" src={light} alt="" width="112" height="20" />
   <img class="light:sl-hidden" src={dark} alt="" width="112" height="20" />
 </a>

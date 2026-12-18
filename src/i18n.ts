@@ -1,0 +1,75 @@
+import { DISCLAIMER, DISCLAIMER_ID } from './disclaimer.ts';
+
+/** Decision 147: Indonesian at the site root (ID first), English under /en/. */
+export type Lang = 'id' | 'en';
+export const LANGS: readonly Lang[] = ['id', 'en'];
+/** Endonyms, the same in both languages (DESIGN, Language menu). */
+export const LANG_NAMES: Record<Lang, string> = { id: 'Bahasa Indonesia', en: 'English' };
+
+export const langOf = (path: string): Lang => (/^\/en(\/|$)/.test(path) ? 'en' : 'id');
+
+/** The same page in `lang`. ThemeProvider repeats this inline, before first paint. */
+export const pathIn = (path: string, lang: Lang): string => {
+  const bare = path.replace(/^\/en(?=\/|$)/, '') || '/';
+  return lang === 'en' ? `/en${bare}` : bare;
+};
+
+/** Link prefix of a locale: '' for the root locale, '/en' for English. */
+export const base = (lang: Lang): string => (lang === 'en' ? '/en' : '');
+
+export const UI = {
+  id: {
+    disclaimer: DISCLAIMER_ID,
+    disclaimerLabel: 'Penafian',
+    website: 'MRT3D Sim — situs web',
+    theme: 'Tema',
+    light: 'Terang',
+    dark: 'Gelap',
+    system: 'Ikuti sistem',
+    language: 'Bahasa',
+    saved: 'Pilihan disimpan di perangkat ini.',
+    englishNote: 'Halaman referensi ini dibuat dari kontrak API dan ditampilkan dalam bahasa Inggris.',
+    restTitle: 'Referensi REST API',
+    restDescription: 'Setiap operasi dan model REST API simulasi stasiun 3D, dengan skema permintaan dan respons.',
+    restLoading: 'Memuat referensi REST…',
+    restFailed: 'Referensi REST gagal dimuat. Muat ulang halaman, atau buka',
+    restNoScript: 'Referensi REST memerlukan JavaScript. Tanpa JavaScript, buka',
+    or: 'atau',
+    examplesTitle: 'Contoh REST',
+    examplesDescription: 'Setiap contoh permintaan dan respons REST API simulasi stasiun 3D.',
+    streamTitle: 'Stream, event, dan perintah',
+    streamDescription:
+      'Stream WebSocket serta event dan perintah RabbitMQ simulasi stasiun 3D, dengan tabel payload dan contoh untuk setiap pesan.',
+    operations: 'Operasi',
+    models: 'Model',
+  },
+  en: {
+    disclaimer: DISCLAIMER,
+    disclaimerLabel: 'Disclaimer',
+    website: 'MRT3D Sim — website',
+    theme: 'Theme',
+    light: 'Light',
+    dark: 'Dark',
+    system: 'Match system',
+    language: 'Language',
+    saved: 'Saved on this device.',
+    englishNote: '',
+    restTitle: 'REST API reference',
+    restDescription: 'Every REST operation and model of the 3D station simulation API, with request and response schemas.',
+    restLoading: 'Loading the REST reference…',
+    restFailed: 'The REST reference did not load. Reload the page, or use the',
+    restNoScript: 'The REST reference needs JavaScript. Without it, use the',
+    or: 'or the',
+    examplesTitle: 'REST examples',
+    examplesDescription: 'Every request and response example of the 3D station simulation REST API.',
+    streamTitle: 'Stream, events and commands',
+    streamDescription:
+      'WebSocket stream, RabbitMQ events and commands of the 3D station simulation, with a payload table and example for each message.',
+    operations: 'Operations',
+    models: 'Models',
+  },
+} as const satisfies Record<Lang, Record<string, string>>;
+
+let flagScopes = 0;
+/** A clip-path id scope per rendered language menu (header and phone menu both render one). */
+export const nextFlagScope = (): string => String((flagScopes += 1));

@@ -1,10 +1,17 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { loadContracts } from '../../contracts/load.ts';
-import { capitalize, stripCodes } from '../../contracts/format.ts';
-import { listOperations, operationAnchor } from '../../contracts/model.ts';
-import { DISCLAIMER } from '../../disclaimer.ts';
-import { SIDEBAR } from '../../sidebar.ts';
+import { loadContracts } from '../../../contracts/load.ts';
+import { capitalize, stripCodes } from '../../../contracts/format.ts';
+import { listOperations, operationAnchor } from '../../../contracts/model.ts';
+import { DISCLAIMER } from '../../../disclaimer.ts';
+import { SIDEBAR } from '../../../sidebar.ts';
+import { UI, base, type Lang } from '../../../i18n.ts';
+
+export const getStaticPaths = () => [{ params: { locale: undefined } }, { params: { locale: 'en' } }];
+// Decision 147: the reference is generated from the English contracts; the Indonesian page adds a note.
+const lang: Lang = Astro.params.locale === 'en' ? 'en' : 'id';
+const t = UI[lang];
+const b = base(lang);
 
 const { openapi } = stripCodes(loadContracts());
 const operations = listOperations(openapi);
@@ -20,7 +27,7 @@ const content = {
   info: {
     ...info,
     title: '3D Station Simulation API',
-    description: `Download the OpenAPI document: [YAML](/openapi.yaml) or [JSON](/openapi.json)\n\n${info.description.replace(DISCLAIMER, '').trim()}`,
+    description: `${t.englishNote ? `*${t.englishNote}*\n\n` : ''}Download the OpenAPI document: [YAML](/openapi.yaml) or [JSON](/openapi.json)\n\n${info.description.replace(DISCLAIMER, '').trim()}`,
   },
   tags: tags.map((t) => ({ ...t, 'x-displayName': capitalize(t.name) })),
 };
@@ -42,27 +49,25 @@ const operationGroups = [...new Set(operations.map((o) => o.tag))].map((tag) => 
 }));
 const sidebar = [
   ...SIDEBAR,
-  { label: 'Operations', items: [...operationGroups, { label: 'Models', link: '/reference/rest/#models' }] },
+  { label: t.operations, items: [...operationGroups, { label: t.models, link: `/reference/rest/#models` }] },
 ];
 ---
 
 <StarlightPage frontmatter={{
-    title: 'REST API reference',
-    description: 'Every REST operation and model of the 3D station simulation API, with request and response schemas.',
+    title: t.restTitle,
+    description: t.restDescription,
     tableOfContents: false,
   }} sidebar={sidebar}>
   <div id="scalar-root" class="scalar-host" tabindex="-1">
     <div class="scalar-status" data-pagefind-ignore>
-      <p id="scalar-loading" role="status">Loading the REST reference…</p>
+      <p id="scalar-loading" role="status">{t.restLoading}</p>
       <p id="scalar-failed" role="alert" hidden>
-        The REST reference did not load. Reload the page, or use the <a href="/reference/rest-examples/">REST examples</a> or
-        the <a href="/openapi.yaml">OpenAPI YAML</a>.
+        {t.restFailed} <a href={`${b}/reference/rest-examples/`}>{t.examplesTitle}</a> {t.or} <a href="/openapi.yaml">OpenAPI YAML</a>.
       </p>
       <noscript>
         <style>#scalar-loading { display: none; }</style>
         <p>
-          The REST reference needs JavaScript. Without it, use the <a href="/reference/rest-examples/">REST examples</a> or
-          the <a href="/openapi.yaml">OpenAPI YAML</a>.
+          {t.restNoScript} <a href={`${b}/reference/rest-examples/`}>{t.examplesTitle}</a> {t.or} <a href="/openapi.yaml">OpenAPI YAML</a>.
         </p>
       </noscript>
     </div>
@@ -97,7 +102,7 @@ const sidebar = [
     );
   </script>
   <script>
-    import '../../scripts/scalar.ts';
+    import '../../../scripts/scalar.ts';
   </script>
 </StarlightPage>
 

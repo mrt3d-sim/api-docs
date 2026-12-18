@@ -1,0 +1,17 @@
+---
+import en from '../assets/flags/en.svg?raw';
+import id from '../assets/flags/id.svg?raw';
+import type { Lang } from '../i18n.ts';
+
+interface Props {
+  lang: Lang;
+  /** Makes the clip path id unique per use. */
+  scope: string;
+}
+
+// The web's inline SVG flags (decision 143); national colours are artwork, so they live in the .svg files.
+const { lang, scope } = Astro.props;
+const svg = lang === 'id' ? id : en.replaceAll('flag-clip', `flag-clip-${scope}`);
+---
+
+<Fragment set:html={svg.trim()} />

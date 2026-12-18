@@ -1,0 +1,55 @@
+---
+title: Architecture
+description: How the simulator, broker, api and clients exchange snapshots, deltas and commands.
+---
+
+A Go simulator owns the simulated station world and publishes events to RabbitMQ. A Go and Gin api
+caches the latest snapshot, fans state out over WebSocket, and forwards demo controls back to the
+simulator as request-reply commands. The dashboard and the viewer read the same stream, so they show
+the same simulated state.
+
+```text
+simulator -events-> RabbitMQ -events-> api -WebSocket-> dashboard, viewer
+    ^                                   | ^                  |
+    +-------- commands, replies --------+ +------ REST ------+
+                                        |
+                                   PostgreSQL
+```
+
+Over REST the dashboard reads reference data and sends the demo controls. The viewer reads reference
+data and sends one control, return to real time. PostgreSQL holds the reference data and the alert and
+incident history.
+
+## Events
+
+The simulator publishes two kinds of event to one events exchange:
+
+- **delta**: every tick, only what changed. Each delta carries a monotonically increasing `seq`.
+- **snapshot**: every 5 seconds, the full world state with the `seq` it is current at.
+
+Alerts carry a message key, parameters and severity, never a sentence; clients resolve the text.
+
+## Joining and reconnecting
+
+The api, not the simulator, answers a new client. On WebSocket connect the first message is a
+snapshot (the cached latest one, with deltas applied), then ordered deltas follow. Clients follow
+two rules:
+
+1. Drop any delta whose `seq` is less than or equal to the `seq` of the snapshot.
+2. On a gap in `seq`, reconnect to get a fresh snapshot.
+
+The simulator is the single writer of live state. Clients never compute state.
+
+## Controls
+
+Demo controls (speed, pause and resume, jump to a time, day type, return to real time, inject and
+clear incident) go from the client to the api over REST, and from the api to the simulator as
+RabbitMQ request-reply commands. The api answers HTTP only after the simulator replies. If there is
+no reply within 2 seconds, the api answers 504. See [Demo controls](/en/guides/demo-controls/) for the
+calls and the status mapping.
+
+## Reference
+
+- [Stream, events and commands](/en/reference/stream/): every WebSocket and RabbitMQ message with an example
+- [REST API reference](/en/reference/rest/): every REST operation
+- [Mock modes](/en/guides/mock-modes/): running a part without the rest

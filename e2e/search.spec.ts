@@ -7,13 +7,13 @@ const operations = listOperations(openapi);
 const messages = listMessages(asyncapi, openapi);
 
 test('every message and operation has a search result at its own anchor', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/en/');
   const wanted = [
-    ...messages.map((m) => ({ query: m.title, url: `/reference/stream/#msg-${m.key}` })),
+    ...messages.map((m) => ({ query: m.title, url: `/en/reference/stream/#msg-${m.key}` })),
     ...operations.flatMap((o) => [
-      { query: o.summary, url: `/reference/rest/#${operationAnchor(o)}` },
-      { query: `${o.method} ${o.path}`, url: `/reference/rest/#${operationAnchor(o)}` },
-      { query: o.summary, url: `/reference/rest-examples/#op-${o.operationId}` },
+      { query: o.summary, url: `/en/reference/rest/#${operationAnchor(o)}` },
+      { query: `${o.method} ${o.path}`, url: `/en/reference/rest/#${operationAnchor(o)}` },
+      { query: o.summary, url: `/en/reference/rest-examples/#op-${o.operationId}` },
     ]),
   ];
   const missing = await page.evaluate(async (list) => {
@@ -31,7 +31,7 @@ test('every message and operation has a search result at its own anchor', async 
 });
 
 test('a control operation comes before its stream message', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/en/');
   await page.getByRole('button', { name: 'Search' }).click();
   for (const { query, summary } of [
     { query: 'inject incident', summary: 'Inject a simulated incident' },
@@ -45,15 +45,15 @@ test('a control operation comes before its stream message', async ({ page }) => 
 });
 
 for (const { query, href, target } of [
-  { query: 'delta', href: '/reference/stream/#msg-delta', target: '#msg-delta' },
+  { query: 'delta', href: '/en/reference/stream/#msg-delta', target: '#msg-delta' },
   {
     query: 'set simulation speed',
-    href: '/reference/rest/#tag/control/POST/api/v1/control/speed',
+    href: '/en/reference/rest/#tag/control/POST/api/v1/control/speed',
     target: '#scalar-root [id$="tag/control/POST/api/v1/control/speed"]',
   },
 ]) {
   test(`searching "${query}" opens it at its heading`, async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/en/');
     await page.getByRole('button', { name: 'Search' }).click();
     await page.locator('#starlight__search input').fill(query);
     await page.locator(`#starlight__search a[href="${href}"]`).first().click();

@@ -1,12 +1,19 @@
 ---
 import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';
-import { Code } from '@astrojs/starlight/components';
+import { Aside, Code } from '@astrojs/starlight/components';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { loadContracts } from '../../contracts/load.ts';
-import { listChannels, listMessages, modelHref, operationFlow } from '../../contracts/model.ts';
-import ExampleBlock from '../../components/ExampleBlock.astro';
-import SchemaTable from '../../components/SchemaTable.astro';
-import { exampleLabel, md, stripCodes, withoutRepeats } from '../../contracts/format.ts';
+import { loadContracts } from '../../../contracts/load.ts';
+import { listChannels, listMessages, modelHref, operationFlow } from '../../../contracts/model.ts';
+import ExampleBlock from '../../../components/ExampleBlock.astro';
+import SchemaTable from '../../../components/SchemaTable.astro';
+import { exampleLabel, md, stripCodes, withoutRepeats } from '../../../contracts/format.ts';
+import { UI, base, type Lang } from '../../../i18n.ts';
+
+export const getStaticPaths = () => [{ params: { locale: undefined } }, { params: { locale: 'en' } }];
+// Decision 147: the reference is generated from the English contracts; the Indonesian page adds a note.
+const lang: Lang = Astro.params.locale === 'en' ? 'en' : 'id';
+const t = UI[lang];
+const b = base(lang);
 
 const { asyncapi, openapi } = stripCodes(loadContracts());
 const messages = listMessages(asyncapi, openapi);
@@ -31,12 +38,14 @@ const replyQueue = 'reply queue named by `reply_to`';
 
 <StarlightPage
   frontmatter={{
-    title: 'Stream, events and commands',
-    description: 'WebSocket stream, RabbitMQ events and commands of the 3D station simulation, with a payload table and example for each message.',
+    title: t.streamTitle,
+    description: t.streamDescription,
     tableOfContents: { maxHeadingLevel: 4 },
   }}
   headings={headings}
 >
+  {t.englishNote && <Aside>{t.englishNote}</Aside>}
+  <div lang="en">
   <p>
     The WebSocket stream and the RabbitMQ events and commands of the simulation; all values are simulated.
   </p>
@@ -98,10 +107,10 @@ const replyQueue = 'reply queue named by `reply_to`';
                     </li>
                   ))}
                   <li>
-                    Payload schema: <a data-schema-link href={modelHref(m.schemaName)}><code>{m.schemaName}</code></a>
+                    Payload schema: <a data-schema-link href={modelHref(m.schemaName, b)}><code>{m.schemaName}</code></a>
                   </li>
                 </ul>
-                <SchemaTable schema={m.schema} openapi={openapi} label={`${m.title} payload properties`} />
+                <SchemaTable schema={m.schema} openapi={openapi} base={b} label={`${m.title} payload properties`} />
                 {m.examples.map((e) => (
                   <ExampleBlock title={exampleLabel(e)} value={e.value} />
                 ))}
@@ -112,4 +121,5 @@ const replyQueue = 'reply queue named by `reply_to`';
       </section>
     ))
   }
+  </div>
 </StarlightPage>

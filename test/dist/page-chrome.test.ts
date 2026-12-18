@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'node-html-parser';
 import { describe, expect, it } from 'vitest';
-import { DISCLAIMER } from '../../src/disclaimer.ts';
+import { DISCLAIMER, DISCLAIMER_ID } from '../../src/disclaimer.ts';
 
 const files = readdirSync('dist', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.html'));
 const assets = readdirSync('dist/_astro');
@@ -11,9 +11,28 @@ describe.each(files)('%s', (file) => {
   const html = readFileSync(join('dist', file), 'utf8');
   const page = parse(html, { blockTextElements: { script: true, style: true } });
 
-  it('contains the disclaimer once, in the banner', () => {
-    expect(html.split(DISCLAIMER).length - 1).toBe(1);
-    expect(page.querySelector('[data-testid=disclaimer]')?.text.trim()).toBe(DISCLAIMER);
+  // Decisions 142 and 147: one line in the page language, the other language absent.
+  const en = file.startsWith('en/');
+  const [own, other] = en ? [DISCLAIMER, DISCLAIMER_ID] : [DISCLAIMER_ID, DISCLAIMER];
+
+  it('contains the disclaimer once, in the banner, in the page language', () => {
+    expect(page.querySelector('html')?.getAttribute('lang')).toBe(en ? 'en' : 'id');
+    expect(html.split(own).length - 1).toBe(1);
+    expect(html).not.toContain(other);
+    expect(page.querySelector('[data-testid=disclaimer]')?.text.trim()).toBe(own);
+  });
+
+  it('has one language menu per place, flag-only, named in the page language', () => {
+    const buttons = page.querySelectorAll('[data-lang-menu] > button');
+    expect(buttons.length).toBe(2);
+    for (const b of buttons) expect(b.getAttribute('aria-label')).toBe(en ? 'Language: English' : 'Bahasa: Bahasa Indonesia');
+    const items = page.querySelectorAll('[data-lang-menu] [role=menuitemradio]').slice(0, 2);
+    expect(items.map((i) => [i.getAttribute('lang'), i.text.trim()])).toEqual([
+      ['id', 'Bahasa Indonesia'],
+      ['en', 'English'],
+    ]);
+    const ids = page.querySelectorAll('[id]').map((e) => e.id);
+    expect(ids.length).toBe(new Set(ids).size);
   });
 
   it('sets the theme inline in the head under the key "theme"', () => {

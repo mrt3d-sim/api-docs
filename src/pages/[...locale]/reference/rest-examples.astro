@@ -1,10 +1,18 @@
 ---
 import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';
+import { Aside } from '@astrojs/starlight/components';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { loadContracts } from '../../contracts/load.ts';
-import { listOperations, operationAnchor } from '../../contracts/model.ts';
-import { capitalize, esc, exampleLabel, md, stripCodes } from '../../contracts/format.ts';
-import ExampleBlock from '../../components/ExampleBlock.astro';
+import { loadContracts } from '../../../contracts/load.ts';
+import { listOperations, operationAnchor } from '../../../contracts/model.ts';
+import { capitalize, esc, exampleLabel, md, stripCodes } from '../../../contracts/format.ts';
+import ExampleBlock from '../../../components/ExampleBlock.astro';
+import { UI, base, type Lang } from '../../../i18n.ts';
+
+export const getStaticPaths = () => [{ params: { locale: undefined } }, { params: { locale: 'en' } }];
+// Decision 147: the reference is generated from the English contracts; the Indonesian page adds a note.
+const lang: Lang = Astro.params.locale === 'en' ? 'en' : 'id';
+const t = UI[lang];
+const b = base(lang);
 
 const operations = listOperations(stripCodes(loadContracts()).openapi);
 const tags = [...new Set(operations.map((o) => o.tag))];
@@ -17,7 +25,9 @@ const headings = tags.flatMap((tag) => [
 ]);
 ---
 
-<StarlightPage frontmatter={{ title: 'REST examples', description: 'Every request and response example of the 3D station simulation REST API.' }} headings={headings}>
+<StarlightPage frontmatter={{ title: t.examplesTitle, description: t.examplesDescription }} headings={headings}>
+  {t.englishNote && <Aside>{t.englishNote}</Aside>}
+  <div lang="en">
   <p>Every request and response example from the OpenAPI contract; all values are simulated.</p>
   {
     tags.map((tag) => (
@@ -32,7 +42,7 @@ const headings = tags.flatMap((tag) => [
                 <code set:html={`${op.method} ${esc(op.path).replaceAll('/', '/<wbr>')}`} />
               </p>
               <p>
-                <a href={`/reference/rest/#${operationAnchor(op)}`}>Open in the REST API reference</a>
+                <a href={`${b}/reference/rest/#${operationAnchor(op)}`}>Open in the REST API reference</a>
               </p>
               {op.requestExamples.length > 0 && <h4>Request</h4>}
               {op.requestExamples.map((e) => (
@@ -51,4 +61,5 @@ const headings = tags.flatMap((tag) => [
       </>
     ))
   }
+  </div>
 </StarlightPage>

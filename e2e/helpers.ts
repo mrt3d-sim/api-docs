@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
-import { DISCLAIMER } from '../src/disclaimer';
+import { DISCLAIMER, DISCLAIMER_ID } from '../src/disclaimer';
 
 export const viewports = [
   { width: 1280, height: 800 },
@@ -25,16 +25,21 @@ export function routes(): string[] {
 /** Opens a page and waits for Scalar where the page hosts it. */
 export async function open(page: Page, path: string): Promise<void> {
   await page.goto(path);
-  if (path.startsWith('/reference/rest/')) await page.locator('#scalar-root h1').first().waitFor();
+  if (/^(\/en)?\/reference\/rest\//.test(path)) await page.locator('#scalar-root h1').first().waitFor();
 }
 
+/** Decisions 142 and 147: the disclaimer of the page language, and only that one. */
+const disclaimers = async (page: Page): Promise<[string, string]> =>
+  (await page.locator('html').getAttribute('lang')) === 'en' ? [DISCLAIMER, DISCLAIMER_ID] : [DISCLAIMER_ID, DISCLAIMER];
+
 export async function expectDisclaimerAboveFold(page: Page): Promise<void> {
+  const [own] = await disclaimers(page);
   const el = page.locator('[data-testid=disclaimer]');
   await expect(el).toBeVisible();
   const text = ((await el.textContent()) ?? '').replace(/\s+/g, ' ').trim();
-  expect(text).toBe(DISCLAIMER);
+  expect(text).toBe(own);
   const visibleText = await page.locator('body').innerText();
-  expect(visibleText.replace(/\s+/g, ' ').split(DISCLAIMER).length - 1).toBe(1);
+  expect(visibleText.replace(/\s+/g, ' ').split(own).length - 1).toBe(1);
 
   const box = await el.boundingBox();
   const viewport = page.viewportSize();
@@ -60,9 +65,7 @@ export async function expectDisclaimerAboveFold(page: Page): Promise<void> {
   await expectDisclaimerOneLine(page);
 }
 
-const DISCLAIMER_ID = 'Konsep/demo — bukan produk resmi MRT Jakarta; data disimulasikan.';
-
-/** Decision 142: one English line in a 32 px bar at every width; the Indonesian line is absent. */
+/** Decision 142: one line in a 32 px bar at every width; the other language's line is absent. */
 export async function expectDisclaimerOneLine(page: Page): Promise<void> {
   const bar = page.getByTestId('disclaimer');
   const box = (await bar.boundingBox())!;
@@ -77,5 +80,5 @@ export async function expectDisclaimerOneLine(page: Page): Promise<void> {
   expect(text.lines).toBe(1);
   expect(text.fits).toBe(true);
   expect(text.right).toBeLessThanOrEqual(page.viewportSize()!.width);
-  expect(await page.locator('body').innerText()).not.toContain(DISCLAIMER_ID);
+  expect(await page.locator('body').innerText()).not.toContain((await disclaimers(page))[1]);
 }

@@ -1,95 +1,95 @@
 ---
-title: Demo controls
-description: Drive the simulation with curl against the control endpoints, with request bodies from the contract.
+title: Kontrol demo
+description: Kendalikan simulasi dengan curl ke endpoint kontrol, dengan body permintaan dari kontrak.
 ---
 
-The control endpoints change the simulated clock and inject simulated incidents. They are served by
-the api on http://localhost:8080 and need the stack to be running (see
-[Getting started](/guides/getting-started/)). Each request body below is an example from the
-OpenAPI contract; the [REST examples](/reference/rest-examples/) page lists them all with responses.
+Endpoint kontrol mengubah jam simulasi dan menyuntikkan insiden simulasi. Endpoint ini disajikan oleh api
+di http://localhost:8080 dan memerlukan stack yang sedang berjalan (lihat [Memulai](/guides/getting-started/)).
+Setiap body permintaan di bawah adalah contoh dari kontrak OpenAPI; halaman
+[Contoh REST](/reference/rest-examples/) mencantumkan semuanya beserta responsnya.
 
-Each call goes to the simulator as a command. The api answers once the simulator replies.
+Setiap panggilan diteruskan ke simulator sebagai perintah. Api menjawab setelah simulator membalas.
 
-## Speed
+## Kecepatan
 
 ```sh
 curl -sS -X POST http://localhost:8080/api/v1/control/speed -H 'Content-Type: application/json' -d '{"multiplier":10}'
 ```
 
-## Pause and resume
+## Jeda dan lanjut
 
 ```sh
 curl -sS -X POST http://localhost:8080/api/v1/control/pause
 curl -sS -X POST http://localhost:8080/api/v1/control/resume
 ```
 
-## Jump to a time
+## Lompat ke suatu waktu
 
 ```sh
 curl -sS -X POST http://localhost:8080/api/v1/control/jump -H 'Content-Type: application/json' -d '{"time":"07:25:00"}'
 ```
 
-## Day type
+## Jenis hari
 
 ```sh
 curl -sS -X POST http://localhost:8080/api/v1/control/day-type -H 'Content-Type: application/json' -d '{"day_type":"weekend_holiday"}'
 ```
 
-## Return to real time
+## Kembali ke waktu nyata
 
-Leave every demo mode: the simulated clock follows the current WIB time again at 1x, unpaused, with
-the day type of the current date. Incidents and alerts are cleared.
+Keluar dari semua mode demo: jam simulasi kembali mengikuti waktu WIB saat ini pada 1x, tidak dijeda,
+dengan jenis hari sesuai tanggal hari ini. Insiden dan peringatan dihapus.
 
 ```sh
 curl -sS -X POST http://localhost:8080/api/v1/control/realtime
 ```
 
-## Inject an incident
+## Menyuntikkan insiden
 
-A facility outage:
+Fasilitas tidak beroperasi:
 
 ```sh
 curl -sS -X POST http://localhost:8080/api/v1/control/incidents -H 'Content-Type: application/json' -d '{"type":"facility_out_of_service","facility_id":"ESC-P2"}'
 ```
 
-A train delay:
+Keterlambatan kereta:
 
 ```sh
 curl -sS -X POST http://localhost:8080/api/v1/control/incidents -H 'Content-Type: application/json' -d '{"type":"train_delay","delay_minutes":5}'
 ```
 
-A successful inject answers 201 with the new `incident_id` in the body.
+Penyuntikan yang berhasil menjawab 201 dengan `incident_id` baru di body.
 
-### Facility ids
+### Id fasilitas
 
-The ids that exist come from the api:
+Id yang ada berasal dari api:
 
 ```sh
 curl -sS http://localhost:8080/api/v1/stations/BHI/facilities
 ```
 
-The `facility_id` pattern in the contract is wider than this list: an id can match the pattern and
-still be refused with `unknown_facility`. The numbering is an assumption.
+Pola `facility_id` di kontrak lebih luas daripada daftar ini: sebuah id bisa cocok dengan pola tetapi
+tetap ditolak dengan `unknown_facility`. Penomorannya adalah asumsi.
 
-<div class="table-scroll" role="region" aria-label="Facility ids" tabindex="0">
+<div class="table-scroll" role="region" aria-label="Id fasilitas" tabindex="0">
 
-| Ids | Type | Level | Where |
+| Id | Jenis | Level | Lokasi |
 |---|---|---|---|
-| `ESC-C1`, `ESC-C2`, `ESC-C3`, `ESC-C4` | `escalator` | `concourse` | Street to concourse, Entrances A, B, D, E |
-| `STR-C1`, `STR-C2`, `STR-C3`, `STR-C4` | `stair` | `concourse` | Street to concourse, Entrances A, B, E, F |
-| `LFT-2`, `LFT-3` | `lift` | `concourse` | Street to concourse, Entrances D/E, B |
-| `ESC-P1`, `ESC-P2` | `escalator` | `platform` | Concourse to platform |
-| `STR-P1`, `STR-P2`, `STR-P3` | `stair` | `platform` | Concourse to platform |
-| `LFT-1` | `lift` | `platform` | Concourse to platform |
-| `GATE-1`, `GATE-2` | `gate_array` | `concourse` | South and north end of the paid area |
-| `PSD-1`, `PSD-2` | `platform_screen_doors` | `platform` | One set per track |
+| `ESC-C1`, `ESC-C2`, `ESC-C3`, `ESC-C4` | `escalator` | `concourse` | Jalan ke concourse, Pintu Masuk A, B, D, E |
+| `STR-C1`, `STR-C2`, `STR-C3`, `STR-C4` | `stair` | `concourse` | Jalan ke concourse, Pintu Masuk A, B, E, F |
+| `LFT-2`, `LFT-3` | `lift` | `concourse` | Jalan ke concourse, Pintu Masuk D/E, B |
+| `ESC-P1`, `ESC-P2` | `escalator` | `platform` | Concourse ke peron |
+| `STR-P1`, `STR-P2`, `STR-P3` | `stair` | `platform` | Concourse ke peron |
+| `LFT-1` | `lift` | `platform` | Concourse ke peron |
+| `GATE-1`, `GATE-2` | `gate_array` | `concourse` | Ujung selatan dan utara area berbayar |
+| `PSD-1`, `PSD-2` | `platform_screen_doors` | `platform` | Satu set per jalur |
 
 </div>
 
-## Clear an incident
+## Menghapus insiden
 
-Set `INCIDENT_ID` to the `incident_id` from the inject response (the value below is the contract
-example), then clear it:
+Isi `INCIDENT_ID` dengan `incident_id` dari respons penyuntikan (nilai di bawah adalah contoh kontrak),
+lalu hapus insidennya:
 
 ```sh
 INCIDENT_ID=inc-0001
@@ -98,28 +98,28 @@ curl -sS -X DELETE http://localhost:8080/api/v1/control/incidents/$INCIDENT_ID
 
 ## Reset
 
-Return to the demo start state. This is what `make demo-reset` sends.
+Kembali ke keadaan awal demo. Inilah yang dikirim `make demo-reset`.
 
 ```sh
 curl -sS -X POST http://localhost:8080/api/v1/control/reset -H 'Content-Type: application/json' -d '{"seed":42,"day_type":"weekday","time":"07:35:00","multiplier":1}'
 ```
 
-## Status codes
+## Kode status
 
-Every error body has a stable `reason` key.
+Setiap body error memiliki kunci `reason` yang stabil.
 
-<div class="table-scroll" role="region" aria-label="Status codes" tabindex="0">
+<div class="table-scroll" role="region" aria-label="Kode status" tabindex="0">
 
-| Status | Meaning | What to do |
+| Status | Arti | Yang perlu dilakukan |
 |---|---|---|
-| 400 | Invalid input | Correct the fields listed in `details`, then send it again |
-| 404 | Unknown id | Use a station id or an active `incident_id`; a cleared incident also answers 404 |
-| 409 | `replay_mode`: the api is replaying a fixture, controls are disabled | In `platform`, run `make up` without `REPLAY_FIXTURE` |
-| 422 | The simulator rejected the command; `reason` is its reject reason | Change the request to suit the `reason`; `unknown_facility`, for example, needs another [`facility_id`](#facility-ids) |
-| 503 | `broker_unavailable`: no connection to RabbitMQ | In `platform`, run `make ps` and wait until RabbitMQ is healthy |
-| 503 | `state_unavailable`: no snapshot from the simulator yet | Try again after 5 seconds; if it stays, run `make ps` in `platform` and check the simulator |
-| 504 | `simulator_timeout`: no simulator reply within 2 seconds | Read `/api/v1/state` first: the command may have run |
+| 400 | Input tidak valid | Perbaiki field yang tercantum di `details`, lalu kirim lagi |
+| 404 | Id tidak dikenal | Gunakan id stasiun atau `incident_id` yang aktif; insiden yang sudah dihapus juga menjawab 404 |
+| 409 | `replay_mode`: api sedang memutar ulang fixture, kontrol dinonaktifkan | Di `platform`, jalankan `make up` tanpa `REPLAY_FIXTURE` |
+| 422 | Simulator menolak perintah; `reason` adalah alasan penolakannya | Ubah permintaan sesuai `reason`; `unknown_facility`, misalnya, memerlukan [`facility_id`](#id-fasilitas) lain |
+| 503 | `broker_unavailable`: tidak ada koneksi ke RabbitMQ | Di `platform`, jalankan `make ps` dan tunggu sampai RabbitMQ sehat |
+| 503 | `state_unavailable`: belum ada snapshot dari simulator | Coba lagi setelah 5 detik; jika tetap, jalankan `make ps` di `platform` dan periksa simulator |
+| 504 | `simulator_timeout`: tidak ada balasan simulator dalam 2 detik | Baca `/api/v1/state` dulu: perintahnya mungkin sudah dijalankan |
 
 </div>
 
-See the [REST API reference](/reference/rest/) for the full schema of each operation.
+Lihat [Referensi REST API](/reference/rest/) untuk skema lengkap setiap operasi.

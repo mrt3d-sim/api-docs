@@ -1,19 +1,22 @@
+// Labels are Indonesian (the root locale); Starlight prefixes the links with /en/ on English pages.
 export const SIDEBAR = [
   {
-    label: 'Guides',
+    label: 'Panduan',
+    translations: { en: 'Guides' },
     items: [
-      { label: 'Getting started', link: '/guides/getting-started/' },
-      { label: 'Architecture', link: '/guides/architecture/' },
-      { label: 'Mock modes', link: '/guides/mock-modes/' },
-      { label: 'Demo controls', link: '/guides/demo-controls/' },
+      { label: 'Memulai', translations: { en: 'Getting started' }, link: '/guides/getting-started/' },
+      { label: 'Arsitektur', translations: { en: 'Architecture' }, link: '/guides/architecture/' },
+      { label: 'Mode mock', translations: { en: 'Mock modes' }, link: '/guides/mock-modes/' },
+      { label: 'Kontrol demo', translations: { en: 'Demo controls' }, link: '/guides/demo-controls/' },
     ],
   },
   {
-    label: 'Reference',
+    label: 'Referensi',
+    translations: { en: 'Reference' },
     items: [
-      { label: 'REST API reference', link: '/reference/rest/' },
-      { label: 'REST examples', link: '/reference/rest-examples/' },
-      { label: 'Stream, events and commands', link: '/reference/stream/' },
+      { label: 'Referensi REST API', translations: { en: 'REST API reference' }, link: '/reference/rest/' },
+      { label: 'Contoh REST', translations: { en: 'REST examples' }, link: '/reference/rest-examples/' },
+      { label: 'Stream, event, dan perintah', translations: { en: 'Stream, events and commands' }, link: '/reference/stream/' },
     ],
   },
 ];

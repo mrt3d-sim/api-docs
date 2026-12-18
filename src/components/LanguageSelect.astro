@@ -1,0 +1,47 @@
+---
+import { LANGS, LANG_NAMES, UI, nextFlagScope, pathIn, type Lang } from '../i18n.ts';
+import Flag from './Flag.astro';
+
+// Decisions 143 and 147: the button shows the active flag only, named and tooltipped "Bahasa: Bahasa Indonesia";
+// the menu lists flag + endonym, each item in its own `lang`. Choosing opens the same page in the other locale.
+const lang: Lang = Astro.locals.starlightRoute.lang === 'en' ? 'en' : 'id';
+const t = UI[lang];
+const label = `${t.language}: ${LANG_NAMES[lang]}`;
+const scope = nextFlagScope();
+const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' } as const;
+---
+
+<div class="pref-menu" data-lang-menu>
+  <button type="button" class="pref-button lang-button" aria-haspopup="menu" aria-expanded="false" aria-label={label}>
+    <Flag lang={lang} scope={`${scope}-trigger`} />
+    <span class="tip" aria-hidden="true">{label}</span>
+  </button>
+  <div class="pref-list" role="menu" aria-label={t.language} hidden>
+    {
+      LANGS.map((l) => (
+        <div role="menuitemradio" tabindex="-1" aria-checked={l === lang ? 'true' : 'false'} data-value={l} data-href={pathIn(Astro.url.pathname, l)} lang={l}>
+          <Flag lang={l} scope={`${scope}-${l}`} />
+          <span>{LANG_NAMES[l]}</span>
+          <svg {...svg} width="16" height="16" class="pref-check" set:html='<path d="M20 6 9 17l-5-5"/>' />
+        </div>
+      ))
+    }
+    <p class="pref-hint">{t.saved}</p>
+  </div>
+</div>
+
+<script>
+  import { bindMenu } from '../scripts/menu.ts';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lang-menu]')) {
+    bindMenu(root, (item) => {
+      if (item.getAttribute('aria-checked') === 'true') return;
+      try {
+        localStorage.setItem('lang', item.dataset['value']!);
+      } catch {
+        // Storage blocked: the next page still opens in the chosen locale.
+      }
+      location.assign(item.dataset['href']! + location.search + location.hash);
+    });
+  }
+</script>

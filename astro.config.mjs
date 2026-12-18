@@ -8,7 +8,10 @@ export default defineConfig({
   server: { port: 4322 },
   integrations: [
     starlight({
-      title: '3D Station Simulation — API docs',
+      title: { id: 'Simulasi Stasiun 3D — Dokumentasi API', en: '3D Station Simulation — API docs' },
+      // Decision 147: Indonesian first at the root (existing URLs keep working), English under /en/.
+      defaultLocale: 'root',
+      locales: { root: { label: 'Bahasa Indonesia', lang: 'id' }, en: { label: 'English', lang: 'en' } },
       customCss: ['@fontsource-variable/archivo/wdth.css', './src/styles/tokens.css', './src/styles/docs.css'],
       expressiveCode: {
         themes: [codeTheme('dark'), codeTheme('light')],
@@ -39,6 +42,7 @@ export default defineConfig({
       sidebar: SIDEBAR,
       components: {
         Banner: './src/components/Banner.astro',
+        LanguageSelect: './src/components/LanguageSelect.astro',
         SiteTitle: './src/components/SiteTitle.astro',
         ThemeProvider: './src/components/ThemeProvider.astro',
         ThemeSelect: './src/components/ThemeSelect.astro',

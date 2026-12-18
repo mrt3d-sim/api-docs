@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DISCLAIMER } from '../../src/disclaimer.ts';
+import { DISCLAIMER, DISCLAIMER_ID } from '../../src/disclaimer.ts';
 
 const FORBIDDEN = /\bofficial\b|\bresmi\b|real-time data|live data|operational use/i;
 
@@ -15,7 +15,7 @@ const htmlFiles = (dir: string): string[] =>
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const variants = [DISCLAIMER, escapeHtml(DISCLAIMER), JSON.stringify(DISCLAIMER).slice(1, -1)];
+const variants = [DISCLAIMER, DISCLAIMER_ID].flatMap((d) => [d, escapeHtml(d), JSON.stringify(d).slice(1, -1)]);
 
 describe('dist copy (NFR-23)', () => {
   const files = htmlFiles('dist');

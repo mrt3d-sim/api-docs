@@ -9,7 +9,9 @@ import { listOperations } from '../src/contracts/model.ts';
 
 const GUIDES = ['getting-started', 'architecture', 'mock-modes', 'demo-controls'];
 const PORTS = new Set([8080, 8081, 4321, 4322, 5173, 5174, 5672, 15672, 5432]);
-const guidesDir = join(process.cwd(), 'src/content/docs/guides');
+// English is the source (decision 147); the Indonesian pages at the root must keep every command unchanged.
+const guidesDir = join(process.cwd(), 'src/content/docs/en/guides');
+const idGuidesDir = join(process.cwd(), 'src/content/docs/guides');
 const makefile = join(contractsDir(), '..', 'Makefile');
 const hasPlatform = existsSync(makefile) && existsSync(join(contractsDir(), 'openapi.yaml'));
 if (!hasPlatform) console.warn('guides.test: ../platform not found, skipping platform-dependent checks');
@@ -237,6 +239,27 @@ describe('guides', () => {
       const body = parsed.kind === 'ok' ? parsed.body : undefined;
       if (body) expect(examples, line).toContain(JSON.stringify(JSON.parse(body)));
     }
+  });
+});
+
+describe('Indonesian guides', () => {
+  const idSource = (name: string): string => readFileSync(join(idGuidesDir, `${name}.md`), 'utf8');
+
+  it('exist for every English guide, with the same code blocks', () => {
+    for (const g of GUIDES) expect(fencedBlocks(idSource(g)), g).toEqual(fencedBlocks(source(g)));
+  });
+
+  it('keep every localhost URL and link only to Indonesian pages', () => {
+    for (const g of GUIDES) {
+      const urls = (md: string) => [...md.matchAll(/https?:\/\/[^\s)`]+/g)].map((m) => m[0]).sort();
+      expect(urls(idSource(g)), g).toEqual(urls(source(g)));
+      expect(idSource(g), g).not.toContain('](/en/');
+      expect(source(g), g).not.toMatch(/\]\(\/(guides|reference)\//);
+    }
+  });
+
+  it('use only simulated-data wording', () => {
+    for (const g of GUIDES) expect(idSource(g), g).not.toMatch(/resmi|operasional|data langsung|real-time|TODO/i);
   });
 });
 

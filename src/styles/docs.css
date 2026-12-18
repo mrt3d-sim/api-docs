@@ -116,6 +116,140 @@
 }
 
 
+/* Theme and language menus (decision 143, the dashboard's menu button). */
+.pref-menu {
+  position: relative;
+}
+.pref-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  padding: 0;
+  border: var(--hairline) solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+.pref-button:hover {
+  background: var(--surface-2);
+}
+.pref-button[aria-expanded='true'] {
+  background: var(--accent-soft);
+}
+.pref-list {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: var(--z-menu);
+  min-width: 13.75rem;
+  padding: 6px;
+  border: var(--hairline) solid var(--grid);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  font-size: var(--text-ui);
+  animation: pref-list-in var(--dur-base) var(--ease-enter);
+}
+.pref-list[hidden] {
+  display: none;
+}
+/* In the phone menu the controls sit at the end of the sidebar, so the lists open upwards. */
+.mobile-preferences .pref-list {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
+}
+.mobile-preferences [data-theme-menu] .pref-list {
+  right: auto;
+  left: 0;
+}
+@keyframes pref-list-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.pref-list [role='menuitemradio'] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target-min);
+  padding: var(--space-2) 10px;
+  border-radius: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pref-list [role='menuitemradio']:hover,
+.pref-list [role='menuitemradio']:focus-visible {
+  background: var(--surface-2);
+}
+.pref-list [role='menuitemradio'][aria-checked='true'] {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+.pref-check {
+  margin-left: auto;
+  color: var(--accent);
+  visibility: hidden;
+}
+[aria-checked='true'] > .pref-check {
+  visibility: visible;
+}
+.pref-hint {
+  margin: 6px 0 0;
+  padding: 6px 10px 4px;
+  border-top: var(--hairline) solid var(--grid);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+.lang-button {
+  border-color: var(--grid);
+  background: var(--surface);
+}
+.flag {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 14px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 var(--hairline) var(--grid);
+}
+/* The flag-only button names its language in a tooltip, on hover and on keyboard focus. */
+.tip {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  display: none;
+  padding: 4px 7px;
+  border-radius: 3px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: var(--z-menu);
+}
+.pref-button:hover > .tip,
+.pref-button:focus-visible > .tip {
+  display: block;
+  animation: pref-list-in var(--dur-fast) var(--ease-enter) 300ms both;
+}
+.pref-button:focus-visible > .tip {
+  animation-delay: 0ms;
+}
+.pref-button[aria-expanded='true'] > .tip,
+.mobile-preferences .pref-button > .tip {
+  display: none;
+}
+
 button[data-open-modal] {
   min-width: var(--target-min);
   justify-content: center;

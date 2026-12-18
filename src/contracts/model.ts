@@ -41,7 +41,7 @@ export type Obj = Record<string, unknown>;
 export const obj = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {});
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 export const refName = (ref: string): string => ref.split('/').pop() ?? '';
-export const modelHref = (name: string): string => `/reference/rest/#models/${name}`;
+export const modelHref = (name: string, base = ''): string => `${base}/reference/rest/#models/${name}`;
 export const operationAnchor = (o: Pick<RestOperation, 'tag' | 'method' | 'path'>): string => `tag/${o.tag}/${o.method}${o.path}`;
 
 const resolveLocal = (doc: Obj, ref: string): Obj => {

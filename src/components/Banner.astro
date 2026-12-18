@@ -1,14 +1,17 @@
 ---
-import { DISCLAIMER } from '../disclaimer';
+import { UI } from '../i18n.ts';
+
+// Decision 142: one line, in the page language only.
+const t = UI[Astro.locals.starlightRoute.lang === 'en' ? 'en' : 'id'];
 ---
 
-<div class="disclaimer" data-testid="disclaimer" role="region" aria-label="Disclaimer">
+<div class="disclaimer" data-testid="disclaimer" role="region" aria-label={t.disclaimerLabel}>
   <svg class="disclaimer-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
     <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" />
     <path d="M12 11v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
     <circle cx="12" cy="7.5" r="1.25" fill="currentColor" />
   </svg>
-  <span>{DISCLAIMER}</span>
+  <span>{t.disclaimer}</span>
 </div>
 
 <style>
