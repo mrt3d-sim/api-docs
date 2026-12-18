@@ -57,4 +57,25 @@ export async function expectDisclaimerAboveFold(page: Page): Promise<void> {
     return !(top && node.contains(top));
   });
   expect(occluded).toBe(false);
+  await expectDisclaimerOneLine(page);
+}
+
+const DISCLAIMER_ID = 'Konsep/demo — bukan produk resmi MRT Jakarta; data disimulasikan.';
+
+/** Decision 142: one English line in a 32 px bar at every width; the Indonesian line is absent. */
+export async function expectDisclaimerOneLine(page: Page): Promise<void> {
+  const bar = page.getByTestId('disclaimer');
+  const box = (await bar.boundingBox())!;
+  expect(Math.abs(box.height - 32)).toBeLessThanOrEqual(0.5);
+  const text = await bar.locator('span').evaluate((span) => {
+    const range = document.createRange();
+    range.selectNodeContents(span);
+    const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+    const bar = span.parentElement!;
+    return { lines: lines.size, fits: bar.scrollWidth <= bar.clientWidth, right: span.getBoundingClientRect().right };
+  });
+  expect(text.lines).toBe(1);
+  expect(text.fits).toBe(true);
+  expect(text.right).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(await page.locator('body').innerText()).not.toContain(DISCLAIMER_ID);
 }

@@ -80,15 +80,6 @@
   --sl-sidebar-width: 17rem;
 }
 
-/* Below this width the disclaimer needs two lines. */
-@media (max-width: 30rem) {
-  :root,
-  :root[data-theme='light'],
-  ::backdrop {
-    --docs-disclaimer: 2.75rem;
-  }
-}
-
 /* Theme cross-fade (decision 144); --dur-base is 0 under reduced motion, where no transition starts anyway. */
 ::view-transition-group(root),
 ::view-transition-old(root),

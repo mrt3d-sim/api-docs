@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectDisclaimerAboveFold, open, routes, viewports } from './helpers';
+import { expectDisclaimerAboveFold, expectDisclaimerOneLine, open, routes, viewports } from './helpers';
 
 for (const viewport of viewports) {
   test.describe(`disclaimer at ${viewport.width}x${viewport.height}`, () => {
@@ -10,6 +10,14 @@ for (const viewport of viewports) {
         await expectDisclaimerAboveFold(page);
       });
     }
+  });
+}
+
+for (const path of ['/', '/reference/rest/']) {
+  test(`one line in a 32 px bar at 360x740 on ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await open(page, path);
+    await expectDisclaimerOneLine(page);
   });
 }
 

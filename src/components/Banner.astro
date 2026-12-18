@@ -19,7 +19,8 @@ import { DISCLAIMER } from '../disclaimer';
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    min-height: var(--docs-disclaimer);
+    box-sizing: border-box;
+    height: var(--docs-disclaimer);
     border-top: var(--hairline) solid var(--grid);
     padding-inline: var(--sl-nav-pad-x);
     background-color: var(--disclaimer-bg);
@@ -27,6 +28,13 @@ import { DISCLAIMER } from '../disclaimer';
     font-size: var(--text-xs);
     line-height: 1rem;
     font-weight: 500;
+    white-space: nowrap;
+  }
+  /* Decision 142: one line down to 360 px; Archivo's wdth axis condenses it where the normal width needs ~27rem. */
+  @media (max-width: 27rem) {
+    .disclaimer {
+      font-stretch: 75%;
+    }
   }
   .disclaimer-icon {
     flex: none;
