@@ -8,7 +8,7 @@ This guide starts the whole simulation on one machine. Everything it shows is si
 ## Before you clone
 
 The whole stack needs the `platform` repository, which is private: only members of the `mrt3d-sim`
-organization can clone it. The other eight are public. Without access to `platform` you can still run:
+organization can clone it. The other nine are public. Without access to `platform` you can still run:
 
 - the [dashboard](https://github.com/mrt3d-sim/dashboard) and the
   [viewer](https://github.com/mrt3d-sim/viewer) in [mock mode](/en/guides/mock-modes/); both carry a copy
@@ -18,6 +18,7 @@ organization can clone it. The other eight are public. Without access to `platfo
   `go run ./cmd/api --replay testdata/mini.ndjson`
 - the [web](https://github.com/mrt3d-sim/web) landing page
 - the [cms](https://github.com/mrt3d-sim/cms) with Docker and its own PostgreSQL, as its README shows
+- the [auth](https://github.com/mrt3d-sim/auth) service the same way
 - [this docs site](#run-this-docs-site-alone)
 
 ## Clone the repositories side by side
@@ -32,6 +33,7 @@ git lfs install
 git clone https://github.com/mrt3d-sim/platform.git
 git clone https://github.com/mrt3d-sim/simulator.git
 git clone https://github.com/mrt3d-sim/api.git
+git clone https://github.com/mrt3d-sim/auth.git
 git clone https://github.com/mrt3d-sim/cms.git
 git clone https://github.com/mrt3d-sim/web.git
 git clone https://github.com/mrt3d-sim/api-docs.git
@@ -66,7 +68,7 @@ make ps
 curl -sS http://localhost:8080/api/v1/state
 ```
 
-To send any request of the api and the cms without writing it yourself, import the
+To send any request of the api, the cms and auth without writing it yourself, import the
 [Bruno or Postman collection](https://github.com/mrt3d-sim/api-docs/tree/main/collections).
 
 The commands below start with `cd ../<repo>`, which works from any of the cloned repositories.
@@ -78,6 +80,32 @@ cd ../platform
 make down
 ```
 
+## Make the first account
+
+Watching the simulation needs no account. The live controls and the admin do, and there is no sign-up page. Make
+your own account once, with your username instead of `me`:
+
+```sh
+cd ../platform
+docker compose exec auth /auth user create --login me --role owner
+```
+
+The command asks for the credentials twice and shows nothing while you type; they need at least 15 characters.
+Then press "Sign in" in the dashboard or the viewer, or open the admin at http://localhost:8082. Use `localhost`
+in every address, not `127.0.0.1`: the sign-in belongs to the name.
+
+Other people get an account from you, as an invitation in the admin. The mail stays on this machine; read it at
+http://localhost:8025. See [Sign-in and permissions](/en/guides/sign-in/).
+
+Tokens for scripts, such as the one for `make demo-reset`, also need a signing key of your own. Print one:
+
+```sh
+cd ../platform
+docker compose exec -T auth /auth key generate
+```
+
+Put the value in the file `.env` in `platform` as `AUTH_SIGNING_KEY`, then run `make up` again. Never commit it.
+
 ## What starts
 
 All ports are published on `127.0.0.1` only.
@@ -88,13 +116,15 @@ All ports are published on `127.0.0.1` only.
 |---|---|---|
 | api | 8080 | REST `/api/v1/*`, WebSocket, `/healthz`, `/readyz` |
 | simulator | 8081 | health endpoint only |
-| cms | 8082 | content API `/api/v1/*`, `/healthz`, `/readyz` |
+| auth | 8083 / 9083 | http://localhost:8083/sign-in, http://localhost:8083/account, `/v1/session`, `/healthz`, `/readyz` / gRPC, only for other services |
+| cms | 8082 | admin at http://localhost:8082, content API `/api/v1/*`, `/healthz`, `/readyz` |
 | web | 4321 | http://localhost:4321 |
 | api-docs | 4322 | http://localhost:4322 |
 | dashboard | 5173 | http://localhost:5173 |
 | viewer | 5174 | http://localhost:5174 |
 | RabbitMQ | 5672 / 15672 | AMQP / management UI at http://localhost:15672 |
 | PostgreSQL | 5432 | database |
+| Mailpit | 8025 | mail that auth sends on this machine: http://localhost:8025 |
 
 </div>
 
@@ -102,11 +132,12 @@ All ports are published on `127.0.0.1` only.
 
 ## Reset the demo
 
-Return the simulator to the demo start state: seed 42, weekday, 07:35:00, 1x, no incidents.
+Return the simulator to the demo start state: seed 42, weekday, 07:35:00, 1x, no incidents. `DEMO_LOGIN` is the username
+of an account that may control the simulation (role `owner` or `operator`).
 
 ```sh
 cd ../platform
-make demo-reset
+make demo-reset DEMO_LOGIN=me
 ```
 
 See [Demo controls](/en/guides/demo-controls/) for the individual control calls.
@@ -141,5 +172,7 @@ make lint-contracts
 - [Architecture](/en/guides/architecture/)
 - [Mock modes](/en/guides/mock-modes/)
 - [Demo controls](/en/guides/demo-controls/)
+- [Sign-in and permissions](/en/guides/sign-in/)
 - [REST API reference](/en/reference/rest/)
 - [Content API reference](/en/reference/content/)
+- [Auth API reference](/en/reference/auth/)

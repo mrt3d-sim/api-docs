@@ -13,9 +13,10 @@ recorded from the simulator.
 |---|---|
 | simulator | `--stdout`: no RabbitMQ, NDJSON events to stdout; record mode writes the fixture |
 | api | Replay mode: streams the fixture, controls return 409 |
-| dashboard | Mock mode: plays the fixture, controls disabled with a notice |
+| dashboard | Mock mode: plays the fixture; the controls act on the playback in your browser |
 | viewer | Mock mode: plays the fixture |
-| cms | Needs only PostgreSQL |
+| auth | Needs only PostgreSQL; without RabbitMQ it publishes no account events |
+| cms | Needs only PostgreSQL; without auth nobody can open the admin |
 | web | Static build, no backend needed |
 | api-docs | Static build, no backend needed |
 
@@ -34,7 +35,7 @@ The fixture is paced by the gaps between its `emitted_at` times, divided by `--r
 (default 1; 0 means no pacing). Replay stops cleanly at the end of the file: the last state stays
 served and WebSocket clients stay connected.
 
-Control endpoints answer 409 with reason `replay_mode`:
+Control endpoints answer 409 with reason `replay_mode`, with or without an access token:
 
 ```sh
 curl -sS -X POST http://localhost:8080/api/v1/control/pause
@@ -62,9 +63,12 @@ Open http://localhost:5173. The fixture plays at 1x (55 minutes, first alert aft
 minutes). For a faster demo, open http://localhost:5173/?mockRate=10: 10x playback, first alert
 after about 1 minute, full loop about 5.5 minutes.
 
+Mock mode needs no account. The controls pause, speed up and jump inside the recording, and nothing is sent to the
+api. In the full stack a visitor who is not signed in can play the same recording from the controls view.
+
 ## viewer mock mode
 
-Mock mode needs no api. From the `viewer` repository:
+Mock mode needs no api and no account. From the `viewer` repository:
 
 ```sh
 cd ../viewer

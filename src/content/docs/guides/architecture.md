@@ -46,7 +46,8 @@ Simulator adalah satu-satunya penulis state berjalan. Klien tidak pernah menghit
 ## Kontrol
 
 Kontrol demo (kecepatan, jeda dan lanjut, lompat ke suatu waktu, jenis hari, kembali ke waktu nyata,
-serta menyuntik dan menghapus insiden) dikirim dari klien ke api lewat REST, lalu dari api ke simulator
+serta menyuntik dan menghapus insiden) memerlukan akun yang sudah masuk dengan izin `sim.control`.
+Perintahnya dikirim dari klien ke api lewat REST, lalu dari api ke simulator
 sebagai perintah request-reply RabbitMQ. Api baru menjawab HTTP setelah simulator membalas. Jika tidak
 ada balasan dalam 2 detik, api menjawab 504. Lihat [Kontrol demo](/guides/demo-controls/) untuk
 panggilan dan pemetaan status.
@@ -58,9 +59,31 @@ Layanan ini tidak berada di jalur simulasi. Saat konten diterbitkan, cms meng-co
 repositori `web` lewat GitHub. Halaman landing dibangun dari file itu dan tidak pernah memanggil cms. Cms juga
 menyajikan konten terbit dan draf lewat REST; lihat [Referensi API konten](/reference/content/).
 
+## Masuk
+
+Layanan auth menyimpan akun, peran, dan izin, dalam skemanya sendiri di PostgreSQL yang sama. Layanan ini tidak
+berada di jalur simulasi: menonton tidak memerlukan akun.
+
+```text
+dashboard, viewer, cms  -sign in, in the browser->  auth
+                   cms  -gRPC, for the admin----->  auth
+              api, cms  <-account events, RabbitMQ- auth
+```
+
+- Setiap aplikasi mengirim browser ke halaman masuk milik auth, lalu browser kembali dalam keadaan sudah masuk.
+  Tidak ada layanan lain yang melihat kredensialnya.
+- Token akses adalah cookie bertanda tangan yang berlaku 10 menit. Api dan cms memeriksanya sendiri dengan kunci
+  publik auth.
+- Admin cms mengelola pengguna, peran, undangan, dan log audit lewat gRPC. Auth memutuskan setiap panggilan dari
+  basis datanya sendiri.
+- Saat hak sebuah akun berubah, auth menerbitkan event, lalu api dan cms menolak token yang lebih lama.
+
+Lihat [Masuk dan izin](/guides/sign-in/).
+
 ## Referensi
 
 - [Stream, event, dan perintah](/reference/stream/): setiap pesan WebSocket dan RabbitMQ beserta contohnya
 - [Referensi REST API](/reference/rest/): setiap operasi REST
 - [Referensi API konten](/reference/content/): teks dan fakta stasiun di halaman landing, dari layanan yang terpisah dari simulasi
+- [Referensi API autentikasi](/reference/auth/), [gRPC](/reference/auth-grpc/), dan [event akun](/reference/auth-events/)
 - [Mode mock](/guides/mock-modes/): menjalankan satu bagian tanpa bagian lain

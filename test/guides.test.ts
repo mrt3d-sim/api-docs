@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { loadContracts } from '../src/contracts/load.ts';
 import { listOperations } from '../src/contracts/model.ts';
 
-const GUIDES = ['getting-started', 'architecture', 'mock-modes', 'demo-controls'];
-const PORTS = new Set([8080, 8081, 8082, 4321, 4322, 5173, 5174, 5672, 15672, 5432]);
+const GUIDES = ['getting-started', 'architecture', 'mock-modes', 'demo-controls', 'sign-in'];
+const PORTS = new Set([8080, 8081, 8082, 8083, 8025, 4321, 4322, 5173, 5174, 5672, 15672, 5432]);
 // English is the source (decision 147); the Indonesian pages at the root must keep every command unchanged.
 const guidesDir = join(process.cwd(), 'src/content/docs/en/guides');
 const idGuidesDir = join(process.cwd(), 'src/content/docs/guides');
@@ -85,7 +85,7 @@ const allSh = (): string[] => GUIDES.flatMap((g) => shLines(source(g)));
 const platformIt = hasPlatform ? it : it.skip;
 
 describe('guides', () => {
-  it('has the four pages with frontmatter titles', () => {
+  it('has the five pages with frontmatter titles', () => {
     for (const g of GUIDES) {
       expect(existsSync(join(guidesDir, `${g}.md`)), g).toBe(true);
       expect(source(g)).toMatch(/^---\ntitle: .+/);
@@ -132,7 +132,7 @@ describe('guides', () => {
       expect(cwd.startsWith(start) && existsSync(cwd), line).toBe(true);
       if (cmd === 'make') expect(basename(cwd), line).toBe('platform');
     }
-    expect(cloned.sort()).toEqual(['api', 'api-docs', 'assets', 'cms', 'dashboard', 'platform', 'simulator', 'viewer', 'web']);
+    expect(cloned.sort()).toEqual(['api', 'api-docs', 'assets', 'auth', 'cms', 'dashboard', 'platform', 'simulator', 'viewer', 'web']);
   });
 
   it('uses only port-map ports for localhost URLs', () => {
@@ -215,6 +215,8 @@ describe('guides', () => {
       const hit = lines.some((l) => l.includes(`-X ${o.method}`) && l.includes(o.path.replace(/\{[^}]+\}/, '$INCIDENT_ID')));
       expect(hit, `${o.method} ${o.path}`).toBe(true);
     }
+    const open = lines.filter((l) => l.includes('/api/v1/control/') && !l.includes('-H "Authorization: Bearer $BEARER"'));
+    expect(open).toEqual([]);
   });
 
   platformIt('lists the facility ids, types and levels of the platform registry and the fixture', () => {

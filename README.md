@@ -1,6 +1,6 @@
 # api-docs
 
-The documentation site for MRT3D Sim's REST API, WebSocket stream, events and commands, and its content API.
+The documentation site for MRT3D Sim's REST API, WebSocket stream, events and commands, its content API, and its sign-in service.
 
 > **Concept/demo — not an official MRT Jakarta product. All operational data is simulated.**
 
@@ -13,10 +13,10 @@ The documentation site for MRT3D Sim's REST API, WebSocket stream, events and co
 MRT3D Sim is a concept demo that simulates a Jakarta MRT station (Bundaran HI) with trains,
 crowds and incidents, and shows it in a 3D viewer and a dashboard. This repo is its API documentation:
 a static Astro Starlight site in Indonesian (at `/`) and English (under `/en/`) that renders the OpenAPI 3.1 REST reference (with Scalar), the AsyncAPI
-reference for the WebSocket stream, events and commands, guides, and an example payload for every
+reference for the WebSocket stream, events and commands, the gRPC contract of `auth`, guides, and an example payload for every
 message. The contracts are rendered as they are, so the docs cannot disagree with the code, and the
 build fails when a contract is invalid. Part of the [mrt3d-sim](https://github.com/mrt3d-sim) system,
-next to `simulator`, `api`, `viewer`, `dashboard`, `cms`, `web` and `assets`.
+next to `simulator`, `api`, `viewer`, `dashboard`, `cms`, `auth`, `web` and `assets`.
 
 | | |
 | --- | --- |
@@ -78,21 +78,26 @@ Indonesian at these paths, English at the same paths under `/en/` (the generated
 Indonesian note). `?lang=id|en` and `?theme=light|dark|system` from the other apps are applied and stripped.
 
 - `/` home
-- `/guides/getting-started/`, `/guides/architecture/`, `/guides/mock-modes/`, `/guides/demo-controls/`
+- `/guides/getting-started/`, `/guides/architecture/`, `/guides/mock-modes/`, `/guides/demo-controls/`,
+  `/guides/sign-in/`
 - `/reference/rest/` OpenAPI reference (Scalar)
 - `/reference/rest-examples/` REST example payloads
 - `/reference/stream/` AsyncAPI reference for WebSocket messages, events and commands
 - `/reference/content/`, `/reference/content-examples/` the same two pages for the content API of `cms`, a service separate from
   the simulation; the landing page does not call it
-- `/openapi.yaml`, `/openapi.json` and `/cms/openapi.yaml`, `/cms/openapi.json` the two OpenAPI contracts, written from
-  `$CONTRACTS_DIR` at build time
+- `/reference/auth/`, `/reference/auth-examples/` the same two pages for `auth`, the service that handles sign-in
+- `/reference/auth-grpc/` the gRPC calls of `auth` with the permission each needs, made from the output of `buf build` and the
+  comments of the proto
+- `/reference/auth-events/` AsyncAPI reference for the account events of `auth`
+- `/openapi.yaml`, `/openapi.json`, the same two files under `/cms/` and `/auth/`, and `/auth/auth.proto`: the contracts, written
+  from `$CONTRACTS_DIR` at build time
 
 The pages leave out the contracts' requirement and decision codes (`stripCodes`); the downloads keep them.
 
 ## Bruno and Postman collections
 
-`collections/` holds every request of the simulation API and the content API, with the parameters and bodies of the
-contracts' examples. Responses are on the two example pages.
+`collections/` holds every request of the simulation API, the content API and the auth API, with the parameters and bodies of
+the contracts' examples. Responses are on the three example pages.
 
 - **Bruno** (3 or newer): *Open Collection*, choose the folder `collections/bruno`, then the environment `local`.
 - **Postman**: *Import* `collections/postman/mrt3d-sim.postman_collection.json` (format v2.1).
@@ -101,10 +106,25 @@ contracts' examples. Responses are on the two example pages.
 | --- | --- | --- |
 | `apiUrl` | `http://localhost:8080` | Address of `api` |
 | `cmsUrl` | `http://localhost:8082` | Address of `cms` |
+| `authUrl` | `http://localhost:8083` | Address of `auth` |
+| `origin` | `http://localhost:5173` | `Origin` header of the `POST` requests of `auth`; must be an app that `auth` allows |
+| `bearer` | empty | Access token of an account with `sim.control`, for the control requests. A secret like `previewKey` |
 | `previewKey` | empty | The `CMS_PREVIEW_KEY` of your own `cms`, only for "Draft bundle". A secret in Bruno; the Postman format cannot mark one. Never commit a real value |
 
-The control requests change the running simulation: send "Reset the simulation" first. They answer 409 while `api` replays a
-recording.
+The control requests change the running simulation: send "Reset the simulation" first. They answer 401 without `bearer`, and 409
+while `api` replays a recording. This prints a token that counts for 10 minutes, in the folder of `platform`, when
+`AUTH_SIGNING_KEY` is set in its `.env`:
+
+```bash
+docker compose exec -T auth /auth token mint --login <username>
+```
+
+Requests that answer with a redirect do not follow it, so the cookies and the target stay visible.
+
+**gRPC.** The collections have no gRPC requests. Both apps make them from the proto: new gRPC request, server `localhost:9083`
+without TLS, import `contracts/auth/proto/mrt3d/auth/v1/auth.proto`, choose the call, and add the metadata `authorization` with
+the value `Bearer <token>`. The token must belong to a session: copy the cookie `mrt3d_access` of a browser that is signed in. One
+from `token mint` does not count here. The page `/reference/auth-grpc/` says which permission each call needs.
 
 Both collections are generated: never edit them here, run `pnpm gen:collections` after a contract changed. `pnpm test` fails
 when a file differs, is missing or is left over.

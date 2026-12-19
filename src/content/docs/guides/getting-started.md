@@ -8,7 +8,7 @@ Panduan ini menjalankan seluruh simulasi di satu mesin. Semua yang ditampilkanny
 ## Sebelum clone
 
 Seluruh stack memerlukan repositori `platform`, yang bersifat privat: hanya anggota organisasi
-`mrt3d-sim` yang bisa meng-clone-nya. Delapan repositori lainnya publik. Tanpa akses ke `platform`, Anda
+`mrt3d-sim` yang bisa meng-clone-nya. Sembilan repositori lainnya publik. Tanpa akses ke `platform`, Anda
 tetap bisa menjalankan:
 
 - [dashboard](https://github.com/mrt3d-sim/dashboard) dan
@@ -19,6 +19,7 @@ tetap bisa menjalankan:
   `go run ./cmd/api --replay testdata/mini.ndjson`
 - halaman landing [web](https://github.com/mrt3d-sim/web)
 - [cms](https://github.com/mrt3d-sim/cms) dengan Docker dan PostgreSQL-nya sendiri, seperti di README-nya
+- layanan [auth](https://github.com/mrt3d-sim/auth) dengan cara yang sama
 - [situs dokumentasi ini](#menjalankan-situs-dokumentasi-ini-sendiri)
 
 ## Clone repositori berdampingan
@@ -33,6 +34,7 @@ git lfs install
 git clone https://github.com/mrt3d-sim/platform.git
 git clone https://github.com/mrt3d-sim/simulator.git
 git clone https://github.com/mrt3d-sim/api.git
+git clone https://github.com/mrt3d-sim/auth.git
 git clone https://github.com/mrt3d-sim/cms.git
 git clone https://github.com/mrt3d-sim/web.git
 git clone https://github.com/mrt3d-sim/api-docs.git
@@ -68,7 +70,7 @@ make ps
 curl -sS http://localhost:8080/api/v1/state
 ```
 
-Untuk mengirim permintaan apa pun ke api dan cms tanpa menulisnya sendiri, impor
+Untuk mengirim permintaan apa pun ke api, cms, dan auth tanpa menulisnya sendiri, impor
 [koleksi Bruno atau Postman](https://github.com/mrt3d-sim/api-docs/tree/main/collections).
 
 Perintah-perintah berikut diawali `cd ../<repo>`, yang berfungsi dari repositori clone mana pun.
@@ -80,6 +82,33 @@ cd ../platform
 make down
 ```
 
+## Membuat akun pertama
+
+Menonton simulasi tidak memerlukan akun. Kontrol langsung dan admin memerlukannya, dan tidak ada halaman
+pendaftaran. Buat akun Anda sekali saja, dengan nama pengguna Anda sebagai ganti `me`:
+
+```sh
+cd ../platform
+docker compose exec auth /auth user create --login me --role owner
+```
+
+Perintah itu menanyakan kredensial dua kali dan tidak menampilkan apa pun saat Anda mengetik; panjangnya minimal
+15 karakter. Lalu tekan "Masuk" di dashboard atau viewer, atau buka admin di http://localhost:8082. Pakai
+`localhost` di setiap alamat, bukan `127.0.0.1`: status masuk terikat pada nama itu.
+
+Orang lain mendapat akun dari Anda, lewat undangan di admin. Surelnya tetap di mesin ini; baca di
+http://localhost:8025. Lihat [Masuk dan izin](/guides/sign-in/).
+
+Token untuk skrip, misalnya untuk `make demo-reset`, juga memerlukan kunci penanda tangan milik Anda sendiri. Cetak satu:
+
+```sh
+cd ../platform
+docker compose exec -T auth /auth key generate
+```
+
+Tulis nilainya di file `.env` di `platform` sebagai `AUTH_SIGNING_KEY`, lalu jalankan `make up` lagi. Jangan pernah
+meng-commit kunci itu.
+
 ## Yang dijalankan
 
 Semua port hanya dibuka di `127.0.0.1`.
@@ -90,13 +119,15 @@ Semua port hanya dibuka di `127.0.0.1`.
 |---|---|---|
 | api | 8080 | REST `/api/v1/*`, WebSocket, `/healthz`, `/readyz` |
 | simulator | 8081 | hanya endpoint health |
-| cms | 8082 | API konten `/api/v1/*`, `/healthz`, `/readyz` |
+| auth | 8083 / 9083 | http://localhost:8083/sign-in, http://localhost:8083/account, `/v1/session`, `/healthz`, `/readyz` / gRPC, hanya untuk layanan lain |
+| cms | 8082 | admin di http://localhost:8082, API konten `/api/v1/*`, `/healthz`, `/readyz` |
 | web | 4321 | http://localhost:4321 |
 | api-docs | 4322 | http://localhost:4322 |
 | dashboard | 5173 | http://localhost:5173 |
 | viewer | 5174 | http://localhost:5174 |
 | RabbitMQ | 5672 / 15672 | AMQP / UI manajemen di http://localhost:15672 |
 | PostgreSQL | 5432 | basis data |
+| Mailpit | 8025 | surel yang dikirim auth di mesin ini: http://localhost:8025 |
 
 </div>
 
@@ -104,11 +135,12 @@ Semua port hanya dibuka di `127.0.0.1`.
 
 ## Mengatur ulang demo
 
-Kembalikan simulator ke keadaan awal demo: seed 42, hari kerja, 07:35:00, 1x, tanpa insiden.
+Kembalikan simulator ke keadaan awal demo: seed 42, hari kerja, 07:35:00, 1x, tanpa insiden. `DEMO_LOGIN` adalah
+nama pengguna akun yang boleh mengendalikan simulasi (peran `owner` atau `operator`).
 
 ```sh
 cd ../platform
-make demo-reset
+make demo-reset DEMO_LOGIN=me
 ```
 
 Lihat [Kontrol demo](/guides/demo-controls/) untuk setiap panggilan kontrol.
@@ -143,5 +175,7 @@ make lint-contracts
 - [Arsitektur](/guides/architecture/)
 - [Mode mock](/guides/mock-modes/)
 - [Kontrol demo](/guides/demo-controls/)
+- [Masuk dan izin](/guides/sign-in/)
 - [Referensi REST API](/reference/rest/)
 - [Referensi API konten](/reference/content/)
+- [Referensi API autentikasi](/reference/auth/)

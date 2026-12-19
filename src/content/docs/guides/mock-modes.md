@@ -13,9 +13,10 @@ yang direkam dari simulator.
 |---|---|
 | simulator | `--stdout`: tanpa RabbitMQ, event NDJSON ke stdout; mode rekam menulis fixture |
 | api | Mode replay: memutar fixture, kontrol menjawab 409 |
-| dashboard | Mode mock: memutar fixture, kontrol dinonaktifkan dengan pemberitahuan |
+| dashboard | Mode mock: memutar fixture; kontrolnya mengatur pemutaran di browser Anda |
 | viewer | Mode mock: memutar fixture |
-| cms | Hanya memerlukan PostgreSQL |
+| auth | Hanya memerlukan PostgreSQL; tanpa RabbitMQ, event akun tidak diterbitkan |
+| cms | Hanya memerlukan PostgreSQL; tanpa auth, admin tidak bisa dibuka |
 | web | Build statis, tanpa backend |
 | api-docs | Build statis, tanpa backend |
 
@@ -34,7 +35,7 @@ Tempo fixture mengikuti jeda antar-waktu `emitted_at`, dibagi `--replay-speed` (
 tanpa jeda). Replay berhenti dengan rapi di akhir file: state terakhir tetap disajikan dan klien
 WebSocket tetap tersambung.
 
-Endpoint kontrol menjawab 409 dengan reason `replay_mode`:
+Endpoint kontrol menjawab 409 dengan reason `replay_mode`, dengan atau tanpa token akses:
 
 ```sh
 curl -sS -X POST http://localhost:8080/api/v1/control/pause
@@ -62,9 +63,12 @@ Buka http://localhost:5173. Fixture diputar pada 1x (55 menit, peringatan pertam
 menit). Untuk demo yang lebih cepat, buka http://localhost:5173/?mockRate=10: pemutaran 10x, peringatan
 pertama setelah sekitar 1 menit, satu putaran penuh sekitar 5,5 menit.
 
+Mode mock tidak memerlukan akun. Kontrolnya menjeda, mempercepat, dan melompat di dalam rekaman, dan tidak ada yang
+dikirim ke api. Di stack lengkap, pengunjung yang belum masuk bisa memutar rekaman yang sama dari tampilan kontrol.
+
 ## Mode mock viewer
 
-Mode mock tidak memerlukan api. Dari repositori `viewer`:
+Mode mock tidak memerlukan api maupun akun. Dari repositori `viewer`:
 
 ```sh
 cd ../viewer

@@ -10,29 +10,43 @@ OpenAPI contract; the [REST examples](/en/reference/rest-examples/) page lists t
 
 Each call goes to the simulator as a command. The api answers once the simulator replies.
 
+## Access
+
+Every call below needs the access token of an account with the permission `sim.control` (role `owner` or
+`operator`). Put one in `BEARER` first, with your username instead of `me`; it counts for 10 minutes.
+The command needs the signing key from [Getting started](/en/guides/getting-started/#make-the-first-account):
+
+```sh
+cd ../platform
+BEARER=$(docker compose exec -T auth /auth token mint --login me)
+```
+
+In the dashboard you sign in instead, and the browser sends the token as a cookie. See
+[Sign-in and permissions](/en/guides/sign-in/).
+
 ## Speed
 
 ```sh
-curl -sS -X POST http://localhost:8080/api/v1/control/speed -H 'Content-Type: application/json' -d '{"multiplier":10}'
+curl -sS -X POST http://localhost:8080/api/v1/control/speed -H "Authorization: Bearer $BEARER" -H 'Content-Type: application/json' -d '{"multiplier":10}'
 ```
 
 ## Pause and resume
 
 ```sh
-curl -sS -X POST http://localhost:8080/api/v1/control/pause
-curl -sS -X POST http://localhost:8080/api/v1/control/resume
+curl -sS -X POST http://localhost:8080/api/v1/control/pause -H "Authorization: Bearer $BEARER"
+curl -sS -X POST http://localhost:8080/api/v1/control/resume -H "Authorization: Bearer $BEARER"
 ```
 
 ## Jump to a time
 
 ```sh
-curl -sS -X POST http://localhost:8080/api/v1/control/jump -H 'Content-Type: application/json' -d '{"time":"07:25:00"}'
+curl -sS -X POST http://localhost:8080/api/v1/control/jump -H "Authorization: Bearer $BEARER" -H 'Content-Type: application/json' -d '{"time":"07:25:00"}'
 ```
 
 ## Day type
 
 ```sh
-curl -sS -X POST http://localhost:8080/api/v1/control/day-type -H 'Content-Type: application/json' -d '{"day_type":"weekend_holiday"}'
+curl -sS -X POST http://localhost:8080/api/v1/control/day-type -H "Authorization: Bearer $BEARER" -H 'Content-Type: application/json' -d '{"day_type":"weekend_holiday"}'
 ```
 
 ## Return to real time
@@ -41,7 +55,7 @@ Leave every demo mode: the simulated clock follows the current WIB time again at
 the day type of the current date. Incidents and alerts are cleared.
 
 ```sh
-curl -sS -X POST http://localhost:8080/api/v1/control/realtime
+curl -sS -X POST http://localhost:8080/api/v1/control/realtime -H "Authorization: Bearer $BEARER"
 ```
 
 ## Inject an incident
@@ -49,13 +63,13 @@ curl -sS -X POST http://localhost:8080/api/v1/control/realtime
 A facility outage:
 
 ```sh
-curl -sS -X POST http://localhost:8080/api/v1/control/incidents -H 'Content-Type: application/json' -d '{"type":"facility_out_of_service","facility_id":"ESC-P2"}'
+curl -sS -X POST http://localhost:8080/api/v1/control/incidents -H "Authorization: Bearer $BEARER" -H 'Content-Type: application/json' -d '{"type":"facility_out_of_service","facility_id":"ESC-P2"}'
 ```
 
 A train delay:
 
 ```sh
-curl -sS -X POST http://localhost:8080/api/v1/control/incidents -H 'Content-Type: application/json' -d '{"type":"train_delay","delay_minutes":5}'
+curl -sS -X POST http://localhost:8080/api/v1/control/incidents -H "Authorization: Bearer $BEARER" -H 'Content-Type: application/json' -d '{"type":"train_delay","delay_minutes":5}'
 ```
 
 A successful inject answers 201 with the new `incident_id` in the body.
@@ -93,15 +107,15 @@ example), then clear it:
 
 ```sh
 INCIDENT_ID=inc-0001
-curl -sS -X DELETE http://localhost:8080/api/v1/control/incidents/$INCIDENT_ID
+curl -sS -X DELETE http://localhost:8080/api/v1/control/incidents/$INCIDENT_ID -H "Authorization: Bearer $BEARER"
 ```
 
 ## Reset
 
-Return to the demo start state. This is what `make demo-reset` sends.
+Return to the demo start state. This is what `make demo-reset DEMO_LOGIN=me` sends.
 
 ```sh
-curl -sS -X POST http://localhost:8080/api/v1/control/reset -H 'Content-Type: application/json' -d '{"seed":42,"day_type":"weekday","time":"07:35:00","multiplier":1}'
+curl -sS -X POST http://localhost:8080/api/v1/control/reset -H "Authorization: Bearer $BEARER" -H 'Content-Type: application/json' -d '{"seed":42,"day_type":"weekday","time":"07:35:00","multiplier":1}'
 ```
 
 ## Status codes
@@ -113,10 +127,13 @@ Every error body has a stable `reason` key.
 | Status | Meaning | What to do |
 |---|---|---|
 | 400 | Invalid input | Correct the fields listed in `details`, then send it again |
+| 401 | `unauthenticated`: no valid token. `token_stale`: the rights of the account changed after the token was issued | Make a new token, see [Access](#access) |
+| 403 | `permission_denied`: the account lacks `sim.control`. `origin`: a cookie from an app that is not allowed | Use an account with the role `operator`, or send the token in the header |
 | 404 | Unknown id | Use a station id or an active `incident_id`; a cleared incident also answers 404 |
 | 409 | `replay_mode`: the api is replaying a fixture, controls are disabled | In `platform`, run `make up` without `REPLAY_FIXTURE` |
 | 422 | The simulator rejected the command; `reason` is its reject reason | Change the request to suit the `reason`; `unknown_facility`, for example, needs another [`facility_id`](#facility-ids) |
 | 503 | `broker_unavailable`: no connection to RabbitMQ | In `platform`, run `make ps` and wait until RabbitMQ is healthy |
+| 503 | `auth_unavailable`: no public keys of auth to check the token with | In `platform`, run `make ps` and wait until auth is healthy |
 | 503 | `state_unavailable`: no snapshot from the simulator yet | Try again after 5 seconds; if it stays, run `make ps` in `platform` and check the simulator |
 | 504 | `simulator_timeout`: no simulator reply within 2 seconds | Read `/api/v1/state` first: the command may have run |
 

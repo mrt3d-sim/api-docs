@@ -45,7 +45,7 @@ The simulator is the single writer of live state. Clients never compute state.
 ## Controls
 
 Demo controls (speed, pause and resume, jump to a time, day type, return to real time, inject and
-clear incident) go from the client to the api over REST, and from the api to the simulator as
+clear incident) need a signed-in account with the permission `sim.control`. They go from the client to the api over REST, and from the api to the simulator as
 RabbitMQ request-reply commands. The api answers HTTP only after the simulator replies. If there is
 no reply within 2 seconds, the api answers 504. See [Demo controls](/en/guides/demo-controls/) for the
 calls and the status mapping.
@@ -57,9 +57,31 @@ not on the path of the simulation. Publishing commits the content bundle to the 
 GitHub. The landing page is built from that file and never calls the cms. The cms also serves the published
 and draft content over REST; see the [Content API reference](/en/reference/content/).
 
+## Sign-in
+
+The auth service holds the accounts, roles and permissions, in its own schema of the same PostgreSQL. It is not on
+the path of the simulation: watching needs no account.
+
+```text
+dashboard, viewer, cms  -sign in, in the browser->  auth
+                   cms  -gRPC, for the admin----->  auth
+              api, cms  <-account events, RabbitMQ- auth
+```
+
+- Every app sends the browser to the sign-in page of auth and gets it back signed in. No other service sees the
+  credentials.
+- The access token is a signed cookie that lives 10 minutes. The api and the cms check it themselves, with the
+  public keys of auth.
+- The admin of the cms manages users, roles, invitations and the audit log over gRPC. The auth service decides
+  each call from its own database.
+- When the rights of an account change, auth publishes an event, and the api and the cms refuse the older tokens.
+
+See [Sign-in and permissions](/en/guides/sign-in/).
+
 ## Reference
 
 - [Stream, events and commands](/en/reference/stream/): every WebSocket and RabbitMQ message with an example
 - [REST API reference](/en/reference/rest/): every REST operation
 - [Content API reference](/en/reference/content/): texts and station facts of the landing page, from a service separate from the simulation
+- [Auth API reference](/en/reference/auth/), [gRPC](/en/reference/auth-grpc/) and [account events](/en/reference/auth-events/)
 - [Mock modes](/en/guides/mock-modes/): running a part without the rest
