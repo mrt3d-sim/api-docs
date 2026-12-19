@@ -276,6 +276,8 @@ enum SignInMethod {
   SIGN_IN_METHOD_GOOGLE = 2;
   // Opened by accepting an invitation or by using a set-up link.
   SIGN_IN_METHOD_LINK = 3;
+  // Opened by `auth token mint` for a script; it lasts as long as that token.
+  SIGN_IN_METHOD_COMMAND_LINE = 4;
 }
 
 message Session {
