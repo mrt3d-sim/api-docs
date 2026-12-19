@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — content API
-  version: 0.2.0
+  version: 0.2.1
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -19,6 +19,9 @@ info:
 
     Every response carries `X-Request-ID`: the value of the request when it is 1 to 64 characters of
     `A-Z a-z 0-9 . _ -`, otherwise a new one. The service writes it to its logs as `request_id`.
+
+    Pages of other origins may read only the health and release endpoints, and only from the origins the service is
+    configured with (by default the local api-docs). The preview never allows another origin.
 servers:
   - url: http://localhost:8082
     description: Local cms (docker-compose)
