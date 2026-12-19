@@ -71,10 +71,6 @@ const headings = [
   </div>
 
   <AnchorHeading level="2" id="rules">Rules for every call</AnchorHeading>
-  <p>
-    A refusal by one of these rules has the trailer <code>x-reason</code>. A failure has none, such as <code>UNAVAILABLE</code>{' '}
-    when the database does not answer within 2 seconds.
-  </p>
   {
     grpc.sections.map((s) => (
       <section>

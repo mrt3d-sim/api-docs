@@ -23,8 +23,8 @@ There is no sign-up page. An account comes from the command line (see
 
 ## Links and the account page
 
-Nobody chooses credentials for someone else. `auth` makes a link, its person opens it, chooses credentials and is
-signed in.
+Nobody chooses credentials for someone else. `auth` makes a link. Its person opens it, chooses credentials or a
+[Google account](#sign-in-with-google), and is signed in.
 
 <div class="table-scroll" role="region" aria-label="Links" tabindex="0">
 
@@ -36,14 +36,34 @@ signed in.
 
 </div>
 
-A link works once, and a newer one of the same kind for the same person ends it. Using a set-up link also ends every older session of
-the account. When `auth` has no mail server, the person who made the link hands it over, and `/forgot` sends nothing.
+A link works once. A new set-up link from an administrator ends every earlier one of the account, and one from `/forgot`
+ends only an earlier one from `/forgot`. Using a set-up link ends every older session and leaves only the way to sign in
+that was chosen there.
 
-The answer of `/forgot` is the same for every name, so it does not tell which accounts exist. Only an active account with
-an e-mail address gets a message.
+A link never does more than its maker could do at that moment. It stops working when the maker is disabled, may no longer
+make links, or lacks a permission that the account has or would get. Disabling the account or changing its e-mail address
+also ends its open set-up links. When `auth` has no mail server, the person who made the link hands it over.
 
-Everybody who is signed in has the page http://localhost:8083/account: display name, credentials and open sessions. New
-credentials end all other sessions.
+The answer of `/forgot` is the same for every name, so it does not tell which accounts exist. A message goes only to an
+active account, and only to an address that its person confirmed, that came from the command line, or that was set by an
+administrator who could still make a link for this account. Without a mail server, `/forgot` sends nothing.
+
+Everybody who is signed in has the page http://localhost:8083/account. Saving a new e-mail address there (which also
+confirms it), choosing new credentials, and linking or unlinking Google ask for the current credentials. An account that
+has only Google needs a sign-in through Google within the last 15 minutes instead. New credentials and unlinking Google
+end all other sessions. Over gRPC, one's own address and a set-up link for oneself are refused with `self_forbidden`.
+
+## Sign-in with Google
+
+Google signs in only an account that is linked to it and never makes an account. A person links it on the account page,
+with an invitation (Google must have verified the invited address), or with a set-up link. Unlinking is refused while
+Google is the only way to sign in.
+
+It is off until `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_KEY` are both set in `platform/.env`; with only one of
+them, `auth` does not start. The redirect address to enter in the Google console is `AUTH_PUBLIC_ORIGIN` followed by
+`/google/callback`, on this machine http://localhost:8083/google/callback.
+
+This was tested only with a mock provider, never with Google itself.
 
 ## The cookies
 
@@ -52,15 +72,16 @@ credentials end all other sessions.
 | Cookie | Holds | Sent to | Counts for |
 |---|---|---|---|
 | `mrt3d_access` | The access token | Every service (path `/`) | 10 minutes |
-| `mrt3d_refresh` | A code that works once, for new cookies | Only `auth` (path `/v1/session`) | 12 hours without use, 7 days in all |
+| `mrt3d_refresh`, over https `__Host-mrt3d_refresh` | A code that works once, for new cookies | Only `auth` (path `/v1/session`, over https `/`) | 12 hours without use, 7 days in all |
 
 </div>
 
 Both are `HttpOnly`, so no script in a page can read them, and `SameSite=Lax`. They are `Secure` when `auth` is
 served over https. A browser drops them when it closes.
 
-Two more cookies sign nobody in: `mrt3d_device` marks a browser that signed in before, so that wrong attempts from
-elsewhere do not keep its user out, and `lang` keeps the language of the pages of `auth`.
+Three more cookies sign nobody in: `mrt3d_device` marks a browser that signed in before, so that wrong attempts from
+elsewhere do not keep its user out, `mrt3d_google` lasts while a person is at Google, at most 10 minutes, and `lang` keeps
+the language of the pages of `auth`. Over https the first two also have the prefix `__Host-`.
 
 When a call answers 401, an app sends `POST /v1/session/refresh` once and repeats the call. If the refresh answers
 401 too, the session has ended and the person signs in again. A refresh cookie that comes back more than 10 seconds
@@ -80,8 +101,9 @@ When the rights of an account change, or the account is disabled or deleted, its
 publishes an [account event](/en/reference/auth-events/). The api and the cms then refuse older tokens after about a
 second. Without RabbitMQ the event is lost, and an older token counts until its 10 minutes are over.
 
-New credentials and an ended session send no event. `auth` refuses their tokens at once; the api and the cms accept a
-token that is still around until its 10 minutes are over.
+Known limit: new credentials and an ended session send no event. `auth` refuses the older tokens at once, and so do
+publishing and restoring in the cms, because the cms asks `auth` first. Everything else in the api and the cms accepts
+such a token for up to 10 minutes.
 
 ## Which call needs which permission
 
@@ -94,13 +116,16 @@ A permission is `<module>.<action>`. Nothing in the simulation that only reads n
 | `GET` requests and the WebSocket of the api | nothing | |
 | `/api/v1/control/*` of the api | `sim.control` | api, in the token |
 | Published content of the cms | nothing | |
-| `GET /api/v1/preview` of the cms | `content.view` in the cookie, or the preview key in the header | cms |
+| `GET /api/v1/preview` of the cms | `content.view` and `station_facts.view` in the cookie, or the preview key in the header | cms |
 | A page of the admin | the `view` permission of that page, such as `content.view` | cms, in the token |
 | Save a draft | `content.view` and `content.update`, or the same two of `station_facts` | cms, in the token |
 | Publish or restore a release | `releases.publish` or `releases.restore` | cms, which asks `auth` at that moment |
 | Users, roles, invitations, audit log | per call, see [Auth gRPC](/en/reference/auth-grpc/#calls) | `auth`, in its database |
 
 </div>
+
+Two rules hold on top of that. Nobody gives or takes away a permission that they do not hold, for example through a role.
+And nobody manages an account that holds a permission they lack.
 
 An account gets its permissions from its roles. These four exist at the start:
 
@@ -159,7 +184,7 @@ pnpm exec buf curl --schema contracts/auth --protocol grpc --http2-prior-knowled
 ```
 
 When a rule refuses a call, the trailer `x-reason` names the reason, such as `session_ended`; add `-v` to see it.
-`UNAVAILABLE`, the status when the database does not answer within 2 seconds, has no reason. All reasons are in
+`UNAVAILABLE` (the database does not answer within 2 seconds) and `OUT_OF_RANGE` (a message over 64 KiB) have no reason. All reasons are in
 [Auth gRPC](/en/reference/auth-grpc/#rules).
 
 ## On a server

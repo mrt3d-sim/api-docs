@@ -23,8 +23,8 @@ Tidak ada halaman pendaftaran. Akun dibuat lewat baris perintah (lihat
 
 ## Tautan dan halaman akun
 
-Tidak ada yang memilih kredensial untuk orang lain. `auth` membuat tautan, lalu pemilik akunnya membuka tautan itu,
-memilih kredensial, dan langsung masuk.
+Tidak ada yang memilih kredensial untuk orang lain. `auth` membuat tautan. Pemilik akun membukanya, memilih kredensial
+atau [akun Google](#masuk-dengan-google), dan langsung masuk.
 
 <div class="table-scroll" role="region" aria-label="Tautan" tabindex="0">
 
@@ -36,15 +36,36 @@ memilih kredensial, dan langsung masuk.
 
 </div>
 
-Sebuah tautan hanya bisa dipakai sekali, dan tautan sejenis yang lebih baru untuk orang yang sama mengakhirinya. Memakai tautan
-kredensial juga mengakhiri semua sesi lama akun itu. Jika `auth` tidak punya server surel, orang yang membuat tautan
-menyerahkannya sendiri, dan `/forgot` tidak mengirim apa pun.
+Sebuah tautan hanya bisa dipakai sekali. Tautan kredensial baru dari administrator mengakhiri semua tautan kredensial
+sebelumnya untuk akun itu, sedangkan tautan dari `/forgot` hanya mengakhiri tautan sebelumnya dari `/forgot`. Memakai
+tautan kredensial mengakhiri semua sesi lama dan hanya menyisakan cara masuk yang dipilih di sana.
 
-Jawaban `/forgot` sama untuk setiap nama, sehingga tidak memberi tahu akun mana yang ada. Hanya akun aktif dengan alamat
-surel yang mendapat pesan.
+Sebuah tautan tidak pernah bisa melakukan lebih dari yang boleh dilakukan pembuatnya saat itu. Tautan berhenti berlaku jika
+pembuatnya dinonaktifkan, tidak boleh lagi membuat tautan, atau tidak memiliki izin yang dimiliki atau akan didapat akun
+itu. Menonaktifkan akun atau mengganti alamat surelnya juga mengakhiri tautan kredensial yang masih terbuka. Jika `auth`
+tidak punya server surel, orang yang membuat tautan menyerahkannya sendiri.
 
-Setiap orang yang sudah masuk punya halaman http://localhost:8083/account: nama tampilan, kredensial, dan sesi yang
-terbuka. Kredensial baru mengakhiri semua sesi lain.
+Jawaban `/forgot` sama untuk setiap nama, sehingga tidak memberi tahu akun mana yang ada. Pesan hanya dikirim ke akun
+aktif, dan hanya ke alamat yang sudah dikonfirmasi pemiliknya, yang berasal dari baris perintah, atau yang diisi
+administrator yang masih boleh membuat tautan untuk akun itu. Tanpa server surel, `/forgot` tidak mengirim apa pun.
+
+Setiap orang yang sudah masuk punya halaman http://localhost:8083/account. Menyimpan alamat surel baru di sana (sekaligus
+mengonfirmasinya), memilih kredensial baru, serta menautkan atau melepas Google meminta kredensial yang sekarang. Akun
+yang hanya punya Google perlu masuk lewat Google dalam 15 menit terakhir sebagai gantinya. Kredensial baru dan melepas
+Google mengakhiri semua sesi lain. Lewat gRPC, mengganti alamat sendiri dan membuat tautan kredensial untuk diri sendiri
+ditolak dengan `self_forbidden`.
+
+## Masuk dengan Google
+
+Google hanya bisa dipakai masuk ke akun yang sudah ditautkan dan tidak pernah membuat akun. Pemilik akun menautkannya di
+halaman akun, dengan undangan (Google harus sudah memverifikasi alamat yang diundang), atau dengan tautan kredensial.
+Melepas Google ditolak selama Google adalah satu-satunya cara masuk.
+
+Fitur ini mati sampai `AUTH_GOOGLE_CLIENT_ID` dan `AUTH_GOOGLE_CLIENT_KEY` diisi dua-duanya di `platform/.env`; jika hanya
+satu yang diisi, `auth` tidak mau berjalan. Alamat pengalihan yang diisikan di konsol Google adalah `AUTH_PUBLIC_ORIGIN`
+diikuti `/google/callback`, di mesin ini http://localhost:8083/google/callback.
+
+Fitur ini hanya diuji dengan penyedia tiruan, belum pernah dengan Google sendiri.
 
 ## Cookie
 
@@ -53,15 +74,16 @@ terbuka. Kredensial baru mengakhiri semua sesi lain.
 | Cookie | Isi | Dikirim ke | Masa berlaku |
 |---|---|---|---|
 | `mrt3d_access` | Token akses | Semua layanan (path `/`) | 10 menit |
-| `mrt3d_refresh` | Kode sekali pakai untuk mendapat cookie baru | Hanya `auth` (path `/v1/session`) | 12 jam tanpa dipakai, paling lama 7 hari |
+| `mrt3d_refresh`, lewat https `__Host-mrt3d_refresh` | Kode sekali pakai untuk mendapat cookie baru | Hanya `auth` (path `/v1/session`, lewat https `/`) | 12 jam tanpa dipakai, paling lama 7 hari |
 
 </div>
 
 Keduanya `HttpOnly`, sehingga skrip di halaman tidak bisa membacanya, dan `SameSite=Lax`. Keduanya `Secure` jika
 `auth` disajikan lewat https. Browser menghapusnya saat ditutup.
 
-Dua cookie lain tidak membuat siapa pun masuk: `mrt3d_device` menandai browser yang pernah dipakai masuk, sehingga
-percobaan yang salah dari tempat lain tidak menghalangi penggunanya, dan `lang` menyimpan bahasa halaman `auth`.
+Tiga cookie lain tidak membuat siapa pun masuk: `mrt3d_device` menandai browser yang pernah dipakai masuk, sehingga
+percobaan yang salah dari tempat lain tidak menghalangi penggunanya, `mrt3d_google` ada selama orangnya berada di Google,
+paling lama 10 menit, dan `lang` menyimpan bahasa halaman `auth`. Lewat https, dua yang pertama juga berawalan `__Host-`.
 
 Saat sebuah panggilan menjawab 401, aplikasi mengirim `POST /v1/session/refresh` satu kali, lalu mengulang
 panggilannya. Jika pembaruan itu juga menjawab 401, sesinya sudah berakhir dan orangnya perlu masuk lagi. Cookie
@@ -81,8 +103,9 @@ Saat hak sebuah akun berubah, atau akun itu dinonaktifkan atau dihapus, versi ke
 [event akun](/reference/auth-events/). Sekitar satu detik kemudian api dan cms menolak token yang lebih lama. Tanpa
 RabbitMQ, event itu hilang dan token lama tetap berlaku sampai 10 menitnya habis.
 
-Kredensial baru dan sesi yang diakhiri tidak mengirim event. `auth` langsung menolak tokennya; api dan cms menerima token
-yang masih beredar sampai 10 menitnya habis.
+Batasan yang diketahui: kredensial baru dan sesi yang diakhiri tidak mengirim event. `auth` langsung menolak token lama,
+begitu juga penerbitan dan pemulihan rilis di cms, karena cms bertanya dulu ke `auth`. Selebihnya, api dan cms masih
+menerima token seperti itu paling lama 10 menit.
 
 ## Izin yang diperlukan setiap panggilan
 
@@ -95,13 +118,16 @@ Izin ditulis sebagai `<module>.<action>`. Panggilan simulasi yang hanya membaca 
 | Permintaan `GET` dan WebSocket api | tidak ada | |
 | `/api/v1/control/*` di api | `sim.control` | api, di token |
 | Konten terbit di cms | tidak ada | |
-| `GET /api/v1/preview` di cms | `content.view` di cookie, atau kunci pratinjau di header | cms |
+| `GET /api/v1/preview` di cms | `content.view` dan `station_facts.view` di cookie, atau kunci pratinjau di header | cms |
 | Satu halaman admin | izin `view` halaman itu, misalnya `content.view` | cms, di token |
 | Menyimpan draf | `content.view` dan `content.update`, atau dua izin yang sama dari `station_facts` | cms, di token |
 | Menerbitkan atau memulihkan rilis | `releases.publish` atau `releases.restore` | cms, yang bertanya ke `auth` saat itu juga |
 | Pengguna, peran, undangan, log audit | per panggilan, lihat [gRPC autentikasi](/reference/auth-grpc/#calls) | `auth`, di basis datanya |
 
 </div>
+
+Dua aturan lain selalu berlaku. Tidak ada yang memberi atau mencabut izin yang tidak dimilikinya sendiri, misalnya lewat
+peran. Tidak ada pula yang mengelola akun dengan izin yang tidak dimilikinya.
 
 Akun mendapat izin dari perannya. Empat peran ini tersedia sejak awal:
 
@@ -161,7 +187,7 @@ pnpm exec buf curl --schema contracts/auth --protocol grpc --http2-prior-knowled
 ```
 
 Saat sebuah aturan menolak panggilan, trailer `x-reason` menyebut alasannya, misalnya `session_ended`; tambahkan `-v`
-untuk melihatnya. `UNAVAILABLE`, status saat basis data tidak menjawab dalam 2 detik, tidak punya alasan. Semua alasan ada
+untuk melihatnya. `UNAVAILABLE` (basis data tidak menjawab dalam 2 detik) dan `OUT_OF_RANGE` (pesan lebih dari 64 KiB) tidak punya alasan. Semua alasan ada
 di [gRPC autentikasi](/reference/auth-grpc/#rules).
 
 ## Di server
