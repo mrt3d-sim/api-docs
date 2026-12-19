@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — auth API
-  version: 0.1.0
+  version: 0.1.1
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -16,14 +16,16 @@ info:
 
     **The access token** is a signed JWT (ES256, type `at+jwt`, 10 minutes) in the cookie `mrt3d_access`. A service
     verifies it with `GET /.well-known/jwks.json` and reads `sub`, `login`, `ver` and `perms` (permissions as
-    `<module>.<action>`). Scripts may send the same token as `Authorization: Bearer`;
-    `auth token mint --login <name>` prints one.
+    `<module>.<action>`). Scripts may send the same token as `Authorization: Bearer` to the `api` and to the gRPC calls;
+    the endpoints below read only the cookies. `auth token mint --login <name>` prints one.
 
     **Accounts, roles, invitations and the audit log** are managed over gRPC (`proto/mrt3d/auth/v1/auth.proto`), never
     over REST.
 
-    Every `POST` needs an `Origin` header from the configured allowlist. Error responses share the `ErrorBody`
-    schema; `reason` is a stable key, `message` is developer-facing English and is never shown in a UI.
+    Every `POST` needs an `Origin` header from the configured allowlist, or the origin of `auth` itself. Error
+    responses share the `ErrorBody` schema; `reason` is a stable key, `message` is developer-facing English and is never
+    shown in a UI. Where a browser lands on a page (`/sign-in`, resume, sign-out), a failure is an HTML page with status
+    503 when the database does not answer. A fault of the service is a 500 with the reason `internal`.
 
     Every response carries `X-Request-ID`: the value of the request when it is 1 to 64 characters of
     `A-Z a-z 0-9 . _ -`, otherwise a new one. The service writes it to its logs as `request_id`.
@@ -132,8 +134,8 @@ paths:
       operationId: getSession
       summary: Who is signed in
       description: >-
-        Answers 200 for everyone, so that a visitor is not an error. `expired` means the access token has run out and
-        a refresh will probably succeed: call `refreshSession`, then ask again. Roles and permissions are read from the
+        Answers 200 for everyone, so that a visitor is not an error. `expired` means the access token has run out, or
+        was made before a change of rights, and a refresh will probably succeed: call `refreshSession`, then ask again. Roles and permissions are read from the
         database, not from the token.
       responses:
         "200":
@@ -228,7 +230,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/Origin"
       requestBody:
-        required: true
+        required: false
         content:
           application/x-www-form-urlencoded:
             schema:
@@ -256,8 +258,8 @@ components:
       name: return_to
       in: query
       description: >-
-        Absolute URL to come back to. Its origin must be in the allowlist of app origins; anything else is replaced by
-        the default page.
+        Absolute URL to come back to. Its origin must be in the allowlist of app origins, or it is the page `/account` of
+        `auth`; anything else is replaced by the default page: the admin for a person who may open it, else the dashboard.
       schema:
         $ref: "#/components/schemas/ReturnUrl"
       example: http://localhost:5173/
@@ -273,8 +275,9 @@ components:
   headers:
     SessionCookies:
       description: >-
-        `mrt3d_access` (path `/`, the access token) and `mrt3d_refresh` (path `/v1/session`). Both `HttpOnly` and
-        `SameSite=Lax`; `Secure` when the service is served over https.
+        `mrt3d_access` (path `/`, the access token) and the refresh cookie: over http `mrt3d_refresh` (path
+        `/v1/session`), over https `__Host-mrt3d_refresh` (path `/`, no domain). Both `HttpOnly` and `SameSite=Lax`; `Secure`
+        when the service is served over https.
       schema:
         type: string
   responses:

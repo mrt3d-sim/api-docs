@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — content API
-  version: 0.2.2
+  version: 0.2.3
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -164,7 +164,7 @@ components:
       type: apiKey
       in: cookie
       name: mrt3d_access
-      description: Access token of `auth` with the permission `content.view`.
+      description: Access token of `auth` with the permissions `content.view` and `station_facts.view`.
     preview:
       type: http
       scheme: bearer

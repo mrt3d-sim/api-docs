@@ -17,4 +17,4 @@ settings:
   maxRedirects: 5
   forwardAuthorizationHeader: false
 
-docs: "Answers 200 for everyone, so that a visitor is not an error. `expired` means the access token has run out and a refresh will probably succeed: call `POST /v1/session/refresh`, then ask again. Roles and permissions are read from the database, not from the token."
+docs: "Answers 200 for everyone, so that a visitor is not an error. `expired` means the access token has run out, or was made before a change of rights, and a refresh will probably succeed: call `POST /v1/session/refresh`, then ask again. Roles and permissions are read from the database, not from the token."

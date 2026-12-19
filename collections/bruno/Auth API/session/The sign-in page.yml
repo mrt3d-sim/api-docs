@@ -12,7 +12,7 @@ http:
     - name: return_to
       value: http://localhost:5173/
       type: query
-      description: Absolute URL to come back to. Its origin must be in the allowlist of app origins; anything else is replaced by the default page.
+      description: "Absolute URL to come back to. Its origin must be in the allowlist of app origins, or it is the page `/account` of `auth`; anything else is replaced by the default page: the admin for a person who may open it, else the dashboard."
       disabled: true
   auth: inherit
 

@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: MRT3D Sim — account events
-  version: 0.1.0
+  version: 0.1.1
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -10,6 +10,7 @@ info:
 
     `auth` publishes after its transaction is committed, at most once and best effort. When RabbitMQ is down the event
     is lost and the life of the token is the limit, so no consumer may depend on an event for anything else.
+    New credentials and an ended session send no event: there too the life of the token is the limit.
 
     The payload schema lives in `openapi.yaml` (single schema source, ADR 0010).
 servers:

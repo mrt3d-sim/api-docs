@@ -737,7 +737,7 @@
     },
     {
       "name": "Auth API",
-      "description": "Concept/demo — not an official MRT Jakarta product; data simulated.\n\nBrowser and service contract of `auth` (Rust): who is signed in, the life of a session, and the\npublic keys that verify its tokens. Served on the local machine only.\n\n**Signing in.** An app sends the browser to `GET /sign-in?return_to=<its own URL>`. The page, and every other\npage on which a person types something (accept an invitation, choose new credentials, account), belongs to\n`auth`; their forms post to `auth` itself and are not part of this contract, because no other program calls\nthem. `auth` sends the browser back to `return_to` with the cookies set. There is no sign-up, as a page or as an\nendpoint: an account is made on the command line, by a person with `users.create`, or by an invitation.\n\n**The access token** is a signed JWT (ES256, type `at+jwt`, 10 minutes) in the cookie `mrt3d_access`. A service\nverifies it with `GET /.well-known/jwks.json` and reads `sub`, `login`, `ver` and `perms` (permissions as\n`<module>.<action>`). Scripts may send the same token as `Authorization: Bearer`;\n`auth token mint --login <name>` prints one.\n\n**Accounts, roles, invitations and the audit log** are managed over gRPC (`proto/mrt3d/auth/v1/auth.proto`), never\nover REST.\n\nEvery `POST` needs an `Origin` header from the configured allowlist. Error responses share the `ErrorBody`\nschema; `reason` is a stable key, `message` is developer-facing English and is never shown in a UI.\n\nEvery response carries `X-Request-ID`: the value of the request when it is 1 to 64 characters of\n`A-Z a-z 0-9 . _ -`, otherwise a new one. The service writes it to its logs as `request_id`.",
+      "description": "Concept/demo — not an official MRT Jakarta product; data simulated.\n\nBrowser and service contract of `auth` (Rust): who is signed in, the life of a session, and the\npublic keys that verify its tokens. Served on the local machine only.\n\n**Signing in.** An app sends the browser to `GET /sign-in?return_to=<its own URL>`. The page, and every other\npage on which a person types something (accept an invitation, choose new credentials, account), belongs to\n`auth`; their forms post to `auth` itself and are not part of this contract, because no other program calls\nthem. `auth` sends the browser back to `return_to` with the cookies set. There is no sign-up, as a page or as an\nendpoint: an account is made on the command line, by a person with `users.create`, or by an invitation.\n\n**The access token** is a signed JWT (ES256, type `at+jwt`, 10 minutes) in the cookie `mrt3d_access`. A service\nverifies it with `GET /.well-known/jwks.json` and reads `sub`, `login`, `ver` and `perms` (permissions as\n`<module>.<action>`). Scripts may send the same token as `Authorization: Bearer` to the `api` and to the gRPC calls;\nthe endpoints below read only the cookies. `auth token mint --login <name>` prints one.\n\n**Accounts, roles, invitations and the audit log** are managed over gRPC (`proto/mrt3d/auth/v1/auth.proto`), never\nover REST.\n\nEvery `POST` needs an `Origin` header from the configured allowlist, or the origin of `auth` itself. Error\nresponses share the `ErrorBody` schema; `reason` is a stable key, `message` is developer-facing English and is never\nshown in a UI. Where a browser lands on a page (`/sign-in`, resume, sign-out), a failure is an HTML page with status\n503 when the database does not answer. A fault of the service is a 500 with the reason `internal`.\n\nEvery response carries `X-Request-ID`: the value of the request when it is 1 to 64 characters of\n`A-Z a-z 0-9 . _ -`, otherwise a new one. The service writes it to its logs as `request_id`.",
       "item": [
         {
           "name": "health",
@@ -809,7 +809,7 @@
                     {
                       "key": "return_to",
                       "value": "http://localhost:5173/",
-                      "description": "Absolute URL to come back to. Its origin must be in the allowlist of app origins; anything else is replaced by the default page.",
+                      "description": "Absolute URL to come back to. Its origin must be in the allowlist of app origins, or it is the page `/account` of `auth`; anything else is replaced by the default page: the admin for a person who may open it, else the dashboard.",
                       "disabled": true
                     }
                   ],
@@ -836,7 +836,7 @@
                   "query": [],
                   "variable": []
                 },
-                "description": "Answers 200 for everyone, so that a visitor is not an error. `expired` means the access token has run out and a refresh will probably succeed: call `POST /v1/session/refresh`, then ask again. Roles and permissions are read from the database, not from the token."
+                "description": "Answers 200 for everyone, so that a visitor is not an error. `expired` means the access token has run out, or was made before a change of rights, and a refresh will probably succeed: call `POST /v1/session/refresh`, then ask again. Roles and permissions are read from the database, not from the token."
               },
               "response": []
             },
@@ -890,7 +890,7 @@
                     {
                       "key": "return_to",
                       "value": "http://localhost:5173/",
-                      "description": "Absolute URL to come back to. Its origin must be in the allowlist of app origins; anything else is replaced by the default page.",
+                      "description": "Absolute URL to come back to. Its origin must be in the allowlist of app origins, or it is the page `/account` of `auth`; anything else is replaced by the default page: the admin for a person who may open it, else the dashboard.",
                       "disabled": true
                     }
                   ],

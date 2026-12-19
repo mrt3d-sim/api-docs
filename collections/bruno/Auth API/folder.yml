@@ -21,14 +21,16 @@ docs:
 
     **The access token** is a signed JWT (ES256, type `at+jwt`, 10 minutes) in the cookie `mrt3d_access`. A service
     verifies it with `GET /.well-known/jwks.json` and reads `sub`, `login`, `ver` and `perms` (permissions as
-    `<module>.<action>`). Scripts may send the same token as `Authorization: Bearer`;
-    `auth token mint --login <name>` prints one.
+    `<module>.<action>`). Scripts may send the same token as `Authorization: Bearer` to the `api` and to the gRPC calls;
+    the endpoints below read only the cookies. `auth token mint --login <name>` prints one.
 
     **Accounts, roles, invitations and the audit log** are managed over gRPC (`proto/mrt3d/auth/v1/auth.proto`), never
     over REST.
 
-    Every `POST` needs an `Origin` header from the configured allowlist. Error responses share the `ErrorBody`
-    schema; `reason` is a stable key, `message` is developer-facing English and is never shown in a UI.
+    Every `POST` needs an `Origin` header from the configured allowlist, or the origin of `auth` itself. Error
+    responses share the `ErrorBody` schema; `reason` is a stable key, `message` is developer-facing English and is never
+    shown in a UI. Where a browser lands on a page (`/sign-in`, resume, sign-out), a failure is an HTML page with status
+    503 when the database does not answer. A fault of the service is a 500 with the reason `internal`.
 
     Every response carries `X-Request-ID`: the value of the request when it is 1 to 64 characters of
     `A-Z a-z 0-9 . _ -`, otherwise a new one. The service writes it to its logs as `request_id`.
