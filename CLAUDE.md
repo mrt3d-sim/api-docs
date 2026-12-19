@@ -29,7 +29,8 @@ bash ../platform/scripts/check-secrets.sh .   # run before every commit, with di
 ## Contracts
 
 - Source of truth: `../platform/contracts` in the private companion repo `platform` (members only;
-  single OpenAPI 3.1 + AsyncAPI documents, PLAT-04; ADR 0010).
+  OpenAPI 3.1 documents for the simulation API and for the content API of `cms`, one AsyncAPI document;
+  PLAT-04; ADR 0010).
   `contracts/` holds synced public copies (decision 166), so the site builds without `platform`. Never edit
   them here: change them in `platform` first, then `pnpm sync:upstream`; CI fails on drift (sha256).
 - Mock / standalone mode: static build, no backend needed (ARCHITECTURE standalone table, `proposed`).
