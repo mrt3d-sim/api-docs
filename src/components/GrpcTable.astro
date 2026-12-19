@@ -1,0 +1,45 @@
+---
+import { esc, md } from '../contracts/format.ts';
+import type { GrpcMessage } from '../contracts/grpc.ts';
+
+interface Props {
+  message: GrpcMessage;
+  /** The names that have an anchor on the page. */
+  anchors: Set<string>;
+}
+
+const { message, anchors } = Astro.props;
+const isEnum = message.fields.some((f) => !f.type);
+const typeOf = ({ type, ref }: GrpcMessage['fields'][number]): string =>
+  ref && anchors.has(ref) ? type.replace(ref, `<a href="#type-${esc(ref)}">${esc(ref)}</a>`) : esc(type);
+---
+
+{message.comment && <p set:html={md(message.comment)} />}
+{
+  message.fields.length === 0 ? (
+    <p>No fields.</p>
+  ) : (
+    <div class="table-scroll" role="region" aria-label={`${message.name} ${isEnum ? 'values' : 'fields'}`} tabindex="0">
+      <table data-schema-table>
+        <thead>
+          <tr>
+            <th>{isEnum ? 'Value' : 'Field'}</th>
+            {!isEnum && <th>Type</th>}
+            <th>Number</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {message.fields.map((f) => (
+            <tr>
+              <td><code>{f.name}</code></td>
+              {!isEnum && <td set:html={typeOf(f)} />}
+              <td>{f.number}</td>
+              <td set:html={md(f.comment)} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

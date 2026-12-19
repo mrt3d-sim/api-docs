@@ -40,6 +40,8 @@ export default defineConfig({
         },
       },
       sidebar: SIDEBAR,
+      // Above the default 0.1: the long message pages must not outrank the operation that a reader looks for.
+      pagefind: { ranking: { pageLength: 0.5 } },
       components: {
         Banner: './src/components/Banner.astro',
         Header: './src/components/Header.astro',

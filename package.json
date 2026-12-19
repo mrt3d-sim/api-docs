@@ -32,6 +32,7 @@
     "@asyncapi/openapi-schema-parser": "3.1.0",
     "@asyncapi/parser": "3.6.6",
     "@axe-core/playwright": "4.14.0",
+    "@bufbuild/buf": "1.76.0",
     "@playwright/test": "1.65.1",
     "@redocly/cli": "2.81.0",
     "@types/node": "26.6.6",

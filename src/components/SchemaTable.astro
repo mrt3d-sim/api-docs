@@ -8,9 +8,11 @@ interface Props {
   label: string;
   /** Locale prefix of the model links ('' or '/en'). */
   base: string;
+  /** Page of the models. */
+  api: string;
 }
 
-const { schema, openapi, label, base } = Astro.props;
+const { schema, openapi, label, base, api } = Astro.props;
 const s = obj(schema);
 const schemas = obj(obj(obj(openapi).components).schemas);
 
@@ -20,7 +22,7 @@ const refOf = (p: Obj): unknown =>
 const lookup = (ref: unknown): Obj =>
   typeof ref === 'string' ? obj(schemas[refName(ref)]) : {};
 
-const modelLink = (name: string) => `<a data-schema-link href="${modelHref(esc(name), base)}">${esc(name)}</a>`;
+const modelLink = (name: string) => `<a data-schema-link href="${modelHref(esc(name), base, api)}">${esc(name)}</a>`;
 
 // HTML: escaped text, `$ref` names linked to their Scalar model.
 const typeOf = (p: Obj): string => {

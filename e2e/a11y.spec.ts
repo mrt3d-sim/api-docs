@@ -3,13 +3,15 @@ import { expect, test } from '@playwright/test';
 import { open } from './helpers.ts';
 
 const pages = [
-  ...['/', '/guides/getting-started/', '/guides/architecture/', '/guides/demo-controls/', '/reference/rest/', '/reference/rest-examples/', '/reference/stream/', '/reference/content/', '/reference/content-examples/'].map((p) => `/en${p}`),
+  ...['/', '/guides/getting-started/', '/guides/architecture/', '/guides/demo-controls/', '/reference/rest/', '/reference/rest-examples/', '/reference/stream/', '/reference/content/', '/reference/content-examples/', '/guides/sign-in/', '/reference/auth/', '/reference/auth-examples/', '/reference/auth-grpc/', '/reference/auth-events/'].map((p) => `/en${p}`),
   '/',
   '/guides/getting-started/',
   '/guides/demo-controls/',
   '/reference/rest/',
   '/reference/stream/',
   '/reference/content/',
+  '/guides/sign-in/',
+  '/reference/auth-grpc/',
 ];
 
 for (const colorScheme of ['light', 'dark'] as const) {

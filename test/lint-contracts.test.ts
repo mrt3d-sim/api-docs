@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -51,6 +51,22 @@ describe('lintContracts', () => {
     });
     const problems = await lintContracts(dir);
     expect(problems.some((p) => /^redocly lint failed[^]*cms\/openapi\.yaml/.test(p))).toBe(true);
+  }, SLOW);
+
+  it('rejects a broken auth contract: OpenAPI, AsyncAPI and protobuf', async () => {
+    const dir = copyContracts();
+    mutateYaml(dir, 'auth/openapi.yaml', (d) => {
+      d.components.schemas.Session.properties.state.type = 'strnig';
+    });
+    mutateYaml(dir, 'auth/asyncapi.yaml', (d) => {
+      delete d.components.messages.userDisabled.examples[0].payload.user_id;
+    });
+    const proto = join(dir, 'auth/proto/mrt3d/auth/v1/auth.proto');
+    writeFileSync(proto, readFileSync(proto, 'utf8').replace('rpc GetUser(GetUserRequest)', 'rpc GetUser(NoSuchRequest)'));
+    const problems = await lintContracts(dir);
+    for (const start of ['redocly lint failed', 'buf lint failed', 'asyncapi examples: userDisabled']) {
+      expect(problems.some((p) => p.startsWith(start)), start).toBe(true);
+    }
   }, SLOW);
 
   it('rejects an AsyncAPI delta example missing a required field', async () => {

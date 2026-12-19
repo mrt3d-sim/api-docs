@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — 3D station simulation API
-  version: 0.2.1
+  version: 0.3.0
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -19,10 +19,12 @@ info:
     | Status | Meaning |
     |---|---|
     | 400 | Invalid input (API-08), reason `invalid_request` |
+    | 401 | Control without a valid access token, reason `unauthenticated` or `token_stale` (API-16) |
+    | 403 | Signed in without `sim.control`, reason `permission_denied`; or a foreign `Origin`, reason `origin` (API-16) |
     | 404 | Unknown id, reason `not_found` |
     | 409 | api runs in replay mode, control is disabled (API-11), reason `replay_mode` |
     | 422 | Simulator rejected the command; `reason` is the simulator's reason key (API-07) |
-    | 503 | `broker_unavailable` (control) or `state_unavailable` (no snapshot yet) |
+    | 503 | `broker_unavailable` or `auth_unavailable` (control) or `state_unavailable` (no snapshot yet) |
     | 504 | `simulator_timeout`: no simulator reply within 2 s (API-07) |
 servers:
   - url: http://localhost:8080
@@ -39,7 +41,8 @@ tags:
   - name: control
     description: >-
       Simulation control. Each call is forwarded to the simulator as a command and answered with
-      its ack or reject.
+      its ack or reject. Needs an access token of `auth` with the permission `sim.control`; everything
+      else in this document is public.
 paths:
   /healthz:
     get:
@@ -268,6 +271,9 @@ paths:
               $ref: "#/components/schemas/SetSpeedRequest"
             example:
               multiplier: 10
+      security:
+        - session: [sim.control]
+        - bearer: [sim.control]
       responses:
         "200":
           description: Simulator acknowledged
@@ -281,6 +287,10 @@ paths:
                 correlation_id: 3f6b2a1c-8d4e-4f0a-9b7c-1e2d3c4b5a60
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/ReplayMode"
         "422":
@@ -294,6 +304,9 @@ paths:
       tags: [control]
       operationId: pauseSimulation
       summary: Pause the simulated clock
+      security:
+        - session: [sim.control]
+        - bearer: [sim.control]
       responses:
         "200":
           description: Simulator acknowledged
@@ -305,6 +318,10 @@ paths:
                 status: ack
                 command: pause
                 correlation_id: 0c9d8e7f-6a5b-4c3d-8e2f-1a0b9c8d7e61
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/ReplayMode"
         "422":
@@ -318,6 +335,9 @@ paths:
       tags: [control]
       operationId: resumeSimulation
       summary: Resume the simulated clock
+      security:
+        - session: [sim.control]
+        - bearer: [sim.control]
       responses:
         "200":
           description: Simulator acknowledged
@@ -329,6 +349,10 @@ paths:
                 status: ack
                 command: resume
                 correlation_id: 5e4d3c2b-1a09-4f8e-a7d6-c5b4a3928170
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/ReplayMode"
         "422":
@@ -350,6 +374,9 @@ paths:
               $ref: "#/components/schemas/JumpRequest"
             example:
               time: "07:25:00"
+      security:
+        - session: [sim.control]
+        - bearer: [sim.control]
       responses:
         "200":
           description: Simulator acknowledged
@@ -363,6 +390,10 @@ paths:
                 correlation_id: 9a8b7c6d-5e4f-4a3b-9c2d-1e0f2a3b4c5d
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/ReplayMode"
         "422":
@@ -380,6 +411,9 @@ paths:
         Leaves every demo mode: the simulated clock follows the current WIB time again at 1x,
         unpaused, with the day type of the current date (see `ClockMode`). Incidents and alerts
         are cleared, the seed is kept. Accepted without effect when already in real time.
+      security:
+        - session: [sim.control]
+        - bearer: [sim.control]
       responses:
         "200":
           description: Simulator acknowledged
@@ -391,6 +425,10 @@ paths:
                 status: ack
                 command: return_to_realtime
                 correlation_id: 4d5e6f70-8192-4a3b-8c4d-5e6f708192a3
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/ReplayMode"
         "422":
@@ -412,6 +450,9 @@ paths:
               $ref: "#/components/schemas/SetDayTypeRequest"
             example:
               day_type: weekend_holiday
+      security:
+        - session: [sim.control]
+        - bearer: [sim.control]
       responses:
         "200":
           description: Simulator acknowledged
@@ -425,6 +466,10 @@ paths:
                 correlation_id: 2b3c4d5e-6f70-4a81-b92c-a3b4c5d6e7f8
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/ReplayMode"
         "422":
@@ -459,6 +504,9 @@ paths:
                 value:
                   type: train_delay
                   delay_minutes: 5
+      security:
+        - session: [sim.control]
+        - bearer: [sim.control]
       responses:
         "201":
           description: Simulator acknowledged; incident created
@@ -473,6 +521,10 @@ paths:
                 incident_id: inc-0001
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/ReplayMode"
         "422":
@@ -492,6 +544,9 @@ paths:
         the simulator rejects it (race with a concurrent clear or reset).
       parameters:
         - $ref: "#/components/parameters/IncidentIdPath"
+      security:
+        - session: [sim.control]
+        - bearer: [sim.control]
       responses:
         "200":
           description: Simulator acknowledged
@@ -504,6 +559,10 @@ paths:
                 command: clear_incident
                 correlation_id: 1a2b3c4d-5e6f-4789-8abc-def012345678
                 incident_id: inc-0001
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -533,6 +592,9 @@ paths:
               day_type: weekday
               time: "07:35:00"
               multiplier: 1
+      security:
+        - session: [sim.control]
+        - bearer: [sim.control]
       responses:
         "200":
           description: Simulator acknowledged
@@ -546,6 +608,10 @@ paths:
                 correlation_id: 8e9f0a1b-2c3d-4e5f-a6b7-c8d9e0f1a2b3
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/ReplayMode"
         "422":
@@ -591,7 +657,54 @@ components:
         maximum: 200
         default: 50
       example: 50
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: mrt3d_access
+      description: >-
+        Access token of `auth`, set by signing in (`auth/openapi.yaml`). A call that uses it must come from an allowed
+        `Origin`.
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: The same token in a header, for scripts and API tools.
   responses:
+    Unauthenticated:
+      description: No access token, or one that no longer counts; refresh the session or sign in (API-16)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+          examples:
+            unauthenticated:
+              summary: No valid token
+              value:
+                reason: unauthenticated
+                message: sign in to control the simulation
+            tokenStale:
+              summary: The rights of the account changed after the token was issued
+              value:
+                reason: token_stale
+                message: the access token was issued before a change of rights
+    Forbidden:
+      description: The account may not control the simulation, or the call comes from a foreign origin (API-16)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+          examples:
+            permissionDenied:
+              summary: Signed in without the permission
+              value:
+                reason: permission_denied
+                message: "this needs the permission sim.control"
+            origin:
+              summary: Cookie sent from an origin that is not allowed
+              value:
+                reason: origin
+                message: this origin may not control the simulation
     BadRequest:
       description: Invalid input (API-08)
       content:
@@ -633,14 +746,22 @@ components:
             message: "facility ESC-P2 already has active incident inc-0001"
             correlation_id: 4c5d6e7f-8091-4a2b-8c3d-4e5f60718293
     Unavailable:
-      description: Message broker unavailable; command not sent
+      description: Message broker unavailable, or no public keys of `auth` to check the token with; command not sent
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorBody"
-          example:
-            reason: broker_unavailable
-            message: rabbitmq connection is down
+          examples:
+            brokerUnavailable:
+              summary: No connection to RabbitMQ
+              value:
+                reason: broker_unavailable
+                message: rabbitmq connection is down
+            authUnavailable:
+              summary: The keys of auth are not configured or were never fetched
+              value:
+                reason: auth_unavailable
+                message: no keys to check the access token with
     StateUnavailable:
       description: No snapshot received from the simulator yet
       content:
@@ -843,6 +964,11 @@ components:
         - replay_mode
         - simulator_timeout
         - broker_unavailable
+        - auth_unavailable
+        - unauthenticated
+        - token_stale
+        - permission_denied
+        - origin
         - internal_error
         - speed_out_of_range
         - time_out_of_range

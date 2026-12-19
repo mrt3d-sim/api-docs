@@ -27,22 +27,24 @@ const run = (label: string, cmd: string, args: string[], env: NodeJS.ProcessEnv 
 
 export const lintContracts = async (dir: string): Promise<string[]> => {
   const abs = resolve(dir);
-  const openapi = ['openapi.yaml', 'cms/openapi.yaml'].map((file) => join(abs, file));
-  const asyncapi = join(abs, 'asyncapi.yaml');
+  const openapi = ['openapi.yaml', 'cms/openapi.yaml', 'auth/openapi.yaml'].map((file) => join(abs, file));
 
   const problems = [
     ...(await run('redocly lint', bin('redocly'), ['lint', ...openapi, '--config', join(root, 'redocly.yaml')], redoclyEnv)),
+    ...(await run('buf lint', bin('buf'), ['lint', join(abs, 'auth')])),
   ];
-  try {
-    const found = await validateAsyncapi(asyncapi);
-    if (found.length) problems.push(`asyncapi validate failed:\n${found.join('\n')}`);
-  } catch (error) {
-    problems.push(`asyncapi validate failed:\n${error instanceof Error ? error.message : String(error)}`);
-  }
-  try {
-    problems.push(...checkAsyncapiExamples(asyncapi).map((m) => `asyncapi examples: ${m}`));
-  } catch (error) {
-    problems.push(`asyncapi examples: ${error instanceof Error ? error.message : String(error)}`);
+  for (const asyncapi of ['asyncapi.yaml', 'auth/asyncapi.yaml'].map((file) => join(abs, file))) {
+    try {
+      const found = await validateAsyncapi(asyncapi);
+      if (found.length) problems.push(`asyncapi validate failed:\n${found.join('\n')}`);
+    } catch (error) {
+      problems.push(`asyncapi validate failed:\n${error instanceof Error ? error.message : String(error)}`);
+    }
+    try {
+      problems.push(...checkAsyncapiExamples(asyncapi).map((m) => `asyncapi examples: ${m}`));
+    } catch (error) {
+      problems.push(`asyncapi examples: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
   return problems;
 };

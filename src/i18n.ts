@@ -44,6 +44,16 @@ export const UI = {
     contentDescription: 'Setiap operasi dan model API konten untuk teks dan fakta stasiun di halaman landing, layanan yang terpisah dari simulasi.',
     contentExamplesTitle: 'Contoh API konten',
     contentExamplesDescription: 'Setiap contoh respons API konten untuk teks dan fakta stasiun di halaman landing.',
+    authTitle: 'Referensi API autentikasi',
+    authNote:
+      'API ini milik auth, layanan yang menangani masuk untuk semua aplikasi. Halaman tempat orang mengetik sesuatu tidak termasuk kontrak ini. Test Request di referensi tidak bisa membaca jawabannya, karena auth hanya menjawab origin aplikasi yang diizinkan; pakai koleksi Bruno atau Postman.',
+    authDescription: 'Setiap operasi dan model API autentikasi: siapa yang masuk, sesi, dan kunci publik untuk memeriksa token akses.',
+    authExamplesTitle: 'Contoh API autentikasi',
+    authExamplesDescription: 'Setiap contoh permintaan dan respons API autentikasi simulasi stasiun 3D.',
+    authGrpcTitle: 'gRPC autentikasi',
+    authGrpcDescription: 'Setiap panggilan gRPC untuk akun, peran, undangan, dan log audit, dengan izin yang diperlukan dan pesannya.',
+    authEventsTitle: 'Event akun',
+    authEventsDescription: 'Event RabbitMQ dari auth saat hak sebuah akun berubah, dengan tabel payload dan contoh untuk setiap pesan.',
     streamTitle: 'Stream, event, dan perintah',
     streamDescription:
       'Stream WebSocket serta event dan perintah RabbitMQ simulasi stasiun 3D, dengan tabel payload dan contoh untuk setiap pesan.',
@@ -76,6 +86,16 @@ export const UI = {
     contentDescription: 'Every operation and model of the content API for the texts and station facts of the landing page, a service separate from the simulation.',
     contentExamplesTitle: 'Content API examples',
     contentExamplesDescription: 'Every response example of the content API for the texts and station facts of the landing page.',
+    authTitle: 'Auth API reference',
+    authNote:
+      'This API belongs to auth, the service that handles sign-in for every app. The pages on which a person types something are not part of this contract. Test Request in the reference cannot read the answers, because auth answers only the origins of the allowed apps; use the Bruno or Postman collection.',
+    authDescription: 'Every operation and model of the auth API: who is signed in, sessions, and the public keys that verify an access token.',
+    authExamplesTitle: 'Auth API examples',
+    authExamplesDescription: 'Every request and response example of the auth API of the 3D station simulation.',
+    authGrpcTitle: 'Auth gRPC',
+    authGrpcDescription: 'Every gRPC call for accounts, roles, invitations and the audit log, with the permission it needs and its messages.',
+    authEventsTitle: 'Account events',
+    authEventsDescription: 'RabbitMQ events of auth when the rights of an account change, with a payload table and example for each message.',
     streamTitle: 'Stream, events and commands',
     streamDescription:
       'WebSocket stream, RabbitMQ events and commands of the 3D station simulation, with a payload table and example for each message.',

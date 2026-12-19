@@ -1,0 +1,116 @@
+asyncapi: 3.0.0
+info:
+  title: MRT3D Sim — account events
+  version: 0.1.0
+  description: |-
+    Concept/demo — not an official MRT Jakarta product; data simulated.
+
+    Events of `auth` (ADR 0014). They shorten the time in which an access token that was issued before a change of
+    rights still counts: from the 10 minutes a token lives to about a second.
+
+    `auth` publishes after its transaction is committed, at most once and best effort. When RabbitMQ is down the event
+    is lost and the life of the token is the limit, so no consumer may depend on an event for anything else.
+
+    The payload schema lives in `openapi.yaml` (single schema source, ADR 0010).
+servers:
+  rabbitmq:
+    host: localhost:5672
+    protocol: amqp
+    description: Local RabbitMQ broker (docker-compose).
+channels:
+  userEvents:
+    address: mrt3d.auth
+    title: Account events
+    description: >-
+      Topic exchange. The routing key is the `type` of the event: `user.disabled`, `user.roles_changed` or
+      `user.deleted`. Bind `user.*`.
+    servers:
+      - $ref: "#/servers/rabbitmq"
+    messages:
+      userDisabled:
+        $ref: "#/components/messages/userDisabled"
+      userRolesChanged:
+        $ref: "#/components/messages/userRolesChanged"
+      userDeleted:
+        $ref: "#/components/messages/userDeleted"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: mrt3d.auth
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+        bindingVersion: 0.3.0
+operations:
+  publishUserEvents:
+    action: send
+    channel:
+      $ref: "#/channels/userEvents"
+    title: Publish account events
+    summary: Producer auth, consumers api and cms.
+    description: >-
+      Producer: auth. Consumers: api and cms, each with its own exclusive, auto-delete queue. A consumer keeps
+      `security_version` as the floor of `user_id` for 15 minutes and refuses an access token whose `ver` is lower; a
+      refresh gives the browser a token with the rights of now, or none.
+    messages:
+      - $ref: "#/channels/userEvents/messages/userDisabled"
+      - $ref: "#/channels/userEvents/messages/userRolesChanged"
+      - $ref: "#/channels/userEvents/messages/userDeleted"
+components:
+  messages:
+    userDisabled:
+      name: user.disabled
+      title: Account disabled
+      summary: Its sessions have ended and nobody can sign in to it.
+      contentType: application/json
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/UserEvent"
+      examples:
+        - name: disabled
+          payload:
+            event_id: 019bd3a2-0c11-7b5e-8a40-3e9d6f2c7a18
+            type: user.disabled
+            occurred_at: "2026-12-19T09:00:00Z"
+            user_id: 019bd3a1-6f0e-7c3a-9d2b-5a1c0e7f4b22
+            security_version: 5
+            request_id: 5f0c1c5e9a7d4b61
+    userRolesChanged:
+      name: user.roles_changed
+      title: Rights changed
+      summary: The roles of an account changed, or what one of its roles may do. One event per account.
+      contentType: application/json
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/UserEvent"
+      examples:
+        - name: rolesChanged
+          payload:
+            event_id: 019bd3a2-0c11-7b5e-8a40-3e9d6f2c7a19
+            type: user.roles_changed
+            occurred_at: "2026-12-19T09:00:00Z"
+            user_id: 019bd3a1-6f0e-7c3a-9d2b-5a1c0e7f4b22
+            security_version: 6
+            request_id: 5f0c1c5e9a7d4b61
+    userDeleted:
+      name: user.deleted
+      title: Account deleted
+      summary: The account was emptied; its id and login stay.
+      contentType: application/json
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/UserEvent"
+      examples:
+        - name: deleted
+          payload:
+            event_id: 019bd3a2-0c11-7b5e-8a40-3e9d6f2c7a20
+            type: user.deleted
+            occurred_at: "2026-12-19T09:00:00Z"
+            user_id: 019bd3a1-6f0e-7c3a-9d2b-5a1c0e7f4b22
+            security_version: 7
+            request_id: 5f0c1c5e9a7d4b61

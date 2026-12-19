@@ -50,7 +50,7 @@ const headings = tags.flatMap((tag) => [
               <p>
                 <a href={`${b}/reference/${api.slug}/#${operationAnchor(op)}`}>Open in the {UI.en[`${api.slug}Title`]}</a>
               </p>
-              {op.requestExamples.length > 0 && <h4>Request</h4>}
+              {op.requestExamples.length > 0 && <h4>{op.form ? 'Request, as form fields' : 'Request'}</h4>}
               {op.requestExamples.map((e) => (
                 <ExampleBlock title={exampleLabel(e)} value={e.value} />
               ))}

@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { loadContracts } from '../src/contracts/load.ts';
-import { listChannels, listMessages, listOperations, modelHref, obj, refName } from '../src/contracts/model.ts';
+import { listChannels, listMessages, listOperations, modelHref, nameOperations, obj, refName } from '../src/contracts/model.ts';
 
-const { openapi, asyncapi, cms } = loadContracts();
+const { openapi, asyncapi, cms, auth, authEvents } = loadContracts();
 const operations = listOperations(openapi);
 const messages = listMessages(asyncapi, openapi);
 
 describe('modelHref', () => {
   it('points at the Scalar model anchor', () => {
     expect(modelHref('Snapshot')).toBe('/reference/rest/#models/Snapshot');
+    expect(modelHref('UserEvent', '/en', 'auth')).toBe('/en/reference/auth/#models/UserEvent');
   });
 });
 
@@ -29,6 +30,27 @@ describe('listOperations', () => {
   it('gives injectIncident at least two request examples', () => {
     const op = operations.find((o) => o.operationId === 'injectIncident');
     expect(op?.requestExamples.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('reads a form body, a header parameter and a redirect', () => {
+    const op = listOperations(auth).find((o) => o.operationId === 'signOut')!;
+    expect(op).toMatchObject({ form: true, requestExamples: [{ value: { return_to: 'http://localhost:5173/' } }] });
+    expect(op.parameters).toMatchObject([{ name: 'Origin', in: 'header', required: true, value: 'http://localhost:5173' }]);
+    expect(op.responses.map((r) => r.status)).toContain('303');
+    expect(operations.filter((o) => o.form)).toEqual([]);
+  });
+
+  it('puts the method and path in place of an operation id', () => {
+    const { description } = listOperations(nameOperations(auth)).find((o) => o.operationId === 'getSession')!;
+    expect(description).toContain('call `POST /v1/session/refresh`');
+  });
+
+  it('gives every JSON response of auth an example; a redirect has none', () => {
+    for (const op of listOperations(auth).filter((o) => o.path !== '/sign-in')) {
+      for (const r of op.responses.filter((r) => !['204', '303'].includes(r.status))) {
+        expect(r.examples.length, `${op.operationId} ${r.status}`).toBeGreaterThan(0);
+      }
+    }
   });
 
   it('gives every response at least one example', () => {
@@ -81,6 +103,18 @@ describe('listMessages', () => {
         { id: 'publishEvents', action: 'send', role: 'message' },
       ]),
     );
+  });
+});
+
+describe('account events', () => {
+  it('all have an example, the payload of auth/openapi.yaml and one channel', () => {
+    const events = listMessages(authEvents, auth);
+    expect(events.map((m) => m.name)).toEqual(['user.disabled', 'user.roles_changed', 'user.deleted']);
+    for (const m of events) {
+      expect(m).toMatchObject({ schemaName: 'UserEvent', channels: [{ id: 'userEvents', address: 'mrt3d.auth', protocol: 'amqp' }] });
+      expect(m.examples.length, m.key).toBeGreaterThan(0);
+      expect(m.schema, m.key).toHaveProperty('properties');
+    }
   });
 });
 

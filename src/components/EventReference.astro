@@ -1,0 +1,136 @@
+---
+import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';
+import { Aside, Code } from '@astrojs/starlight/components';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { exampleLabel, md, stripCodes, withoutRepeats } from '../contracts/format.ts';
+import { loadContracts } from '../contracts/load.ts';
+import { listChannels, listMessages, modelHref, operationFlow } from '../contracts/model.ts';
+import { REST_APIS, type RestApi } from '../contracts/rest-apis.ts';
+import { UI, base, type Lang } from '../i18n.ts';
+import ExampleBlock from './ExampleBlock.astro';
+import SchemaTable from './SchemaTable.astro';
+
+interface Props {
+  /** The AsyncAPI document, and the page of the OpenAPI document that holds its payload schemas. */
+  doc: 'asyncapi' | 'authEvents';
+  api: RestApi['slug'];
+  title: 'streamTitle' | 'authEventsTitle';
+  description: 'streamDescription' | 'authEventsDescription';
+  /** English, like the contract. */
+  intro: string;
+}
+
+const { doc, api, title, description, intro } = Astro.props;
+// Decision 147: the reference is generated from the English contracts; the Indonesian page adds a note.
+const lang: Lang = Astro.params.locale === 'en' ? 'en' : 'id';
+const t = UI[lang];
+const b = base(lang);
+
+const contracts = stripCodes(loadContracts());
+const asyncapi = contracts[doc];
+const openapi = contracts[REST_APIS.find((a) => a.slug === api)!.doc];
+const messages = listMessages(asyncapi, openapi);
+const channels = listChannels(asyncapi);
+const titles = new Map(messages.map((m) => [m.key, m.title]));
+const channelTitles = new Map(channels.map((c) => [c.id, c.title]));
+const groups = [...Map.groupBy(messages, (m) => m.channels.map((c) => c.id).join('-'))].map(([id, items]) => ({
+  id: `messages-${id}`,
+  title: items[0]!.channels.map((c) => channelTitles.get(c.id)).join(' and '),
+  items,
+}));
+const headings = [
+  ...channels.map((c) => ({ depth: 2, slug: `channel-${c.id}`, text: c.title })),
+  { depth: 2, slug: 'messages', text: 'Messages' },
+  ...groups.flatMap((g) => [
+    { depth: 3, slug: g.id, text: g.title },
+    ...g.items.map((m) => ({ depth: 4, slug: `msg-${m.key}`, text: m.title })),
+  ]),
+];
+const replyQueue = 'reply queue named by `reply_to`';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: t[title],
+    description: t[description],
+    tableOfContents: { maxHeadingLevel: 4 },
+  }}
+  headings={headings}
+>
+  {t.englishNote && <Aside>{t.englishNote}</Aside>}
+  <div lang="en">
+  <p>{intro}</p>
+
+  {
+    channels.map((ch) => (
+      <section>
+        <AnchorHeading level="2" id={`channel-${ch.id}`}>{ch.title}</AnchorHeading>
+        <ul>
+          <li>Channel: <code>{ch.id}</code></li>
+          <li>
+            Address:{' '}
+            {ch.address ? <code>{ch.address}</code> : <Fragment set:html={md(replyQueue)} />}
+          </li>
+          {ch.url && <li>Local URL: <code>{ch.url}</code></li>}
+          <li>Protocol: {ch.protocol}</li>
+        </ul>
+        <p set:html={md(ch.description)} />
+        {ch.url && (
+          <>
+            <p>Print the messages in a terminal (Node 22 or later) while the stack runs:</p>
+            <Code code={`node -e "new WebSocket('${ch.url}').onmessage = (e) => console.log(e.data)"`} lang="sh" />
+          </>
+        )}
+        <ul>
+          {ch.messages.map((k) => (
+            <li><a href={`#msg-${k}`}>{titles.get(k) ?? k}</a></li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+
+  <AnchorHeading level="2" id="messages">Messages</AnchorHeading>
+  {
+    groups.map((g) => (
+      <section>
+        <AnchorHeading level="3" id={g.id}>{g.title}</AnchorHeading>
+        {
+          g.items.map((m) => {
+            const { description: schemaText = '' } = m.schema as { description?: string };
+            const own = withoutRepeats(m.description ?? '', [schemaText]);
+            const details = `${own} ${withoutRepeats(schemaText, [m.summary, own])}`.trim();
+            const lead = withoutRepeats(m.summary, [details]);
+            return (
+              <section>
+                <AnchorHeading level="4" id={`msg-${m.key}`}>{m.title}</AnchorHeading>
+                {lead && <p set:html={md(lead)} />}
+                {details && <p set:html={md(details)} />}
+                <ul>
+                  {m.channels.map((c) => (
+                    <li>
+                      Channel <code>{c.id}</code>: {c.address ? <code>{c.address}</code> : <Fragment set:html={md(replyQueue)} />}
+                    </li>
+                  ))}
+                  {m.operations.map((o) => (
+                    <li>
+                      <code>{o.id}</code>: {operationFlow(asyncapi, o)}
+                    </li>
+                  ))}
+                  <li>
+                    Payload schema: <a data-schema-link href={modelHref(m.schemaName, b, api)}><code>{m.schemaName}</code></a>
+                  </li>
+                </ul>
+                <SchemaTable schema={m.schema} openapi={openapi} base={b} api={api} label={`${m.title} payload properties`} />
+                {m.examples.map((e) => (
+                  <ExampleBlock title={exampleLabel(e)} value={e.value} />
+                ))}
+              </section>
+            );
+          })
+        }
+      </section>
+    ))
+  }
+  </div>
+</StarlightPage>

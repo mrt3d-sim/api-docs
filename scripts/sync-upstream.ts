@@ -9,6 +9,14 @@ const FILES = [
   { from: '../platform/contracts/openapi.yaml', to: 'contracts/openapi.yaml', required: true },
   { from: '../platform/contracts/asyncapi.yaml', to: 'contracts/asyncapi.yaml', required: true },
   { from: '../platform/contracts/cms/openapi.yaml', to: 'contracts/cms/openapi.yaml', required: true },
+  { from: '../platform/contracts/auth/openapi.yaml', to: 'contracts/auth/openapi.yaml', required: true },
+  { from: '../platform/contracts/auth/asyncapi.yaml', to: 'contracts/auth/asyncapi.yaml', required: true },
+  { from: '../platform/contracts/auth/buf.yaml', to: 'contracts/auth/buf.yaml', required: true },
+  {
+    from: '../platform/contracts/auth/proto/mrt3d/auth/v1/auth.proto',
+    to: 'contracts/auth/proto/mrt3d/auth/v1/auth.proto',
+    required: true,
+  },
   // ../assets is not checked out in CI, so the marks are only compared where it exists.
   { from: '../assets/dist/brand/logo-light.svg', to: 'src/assets/brand/logo-light.svg', required: false },
   { from: '../assets/dist/brand/logo-dark.svg', to: 'src/assets/brand/logo-dark.svg', required: false },

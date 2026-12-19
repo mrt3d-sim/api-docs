@@ -10,6 +10,9 @@ export interface Contracts {
   asyncapi: AsyncApiDoc;
   /** The content API of `cms`, a service separate from the simulation. */
   cms: OpenApiDoc;
+  /** The identity service `auth`, and the account events it publishes. */
+  auth: OpenApiDoc;
+  authEvents: AsyncApiDoc;
   dir: string;
 }
 
@@ -38,6 +41,8 @@ export const loadContracts = (dir: string = contractsDir()): Contracts => {
     openapi: readYaml(join(abs, 'openapi.yaml')),
     asyncapi: readYaml(join(abs, 'asyncapi.yaml')),
     cms: readYaml(join(abs, 'cms/openapi.yaml')),
+    auth: readYaml(join(abs, 'auth/openapi.yaml')),
+    authEvents: readYaml(join(abs, 'auth/asyncapi.yaml')),
     dir: abs,
   };
 };

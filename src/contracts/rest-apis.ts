@@ -2,6 +2,7 @@
 export const REST_APIS = [
   { slug: 'rest', doc: 'openapi', dir: undefined },
   { slug: 'content', doc: 'cms', dir: 'cms' },
+  { slug: 'auth', doc: 'auth', dir: 'auth' },
 ] as const;
 
 export type RestApi = (typeof REST_APIS)[number];

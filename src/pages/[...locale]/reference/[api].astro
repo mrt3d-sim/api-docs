@@ -2,7 +2,7 @@
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { loadContracts } from '../../../contracts/load.ts';
 import { capitalize, stripCodes } from '../../../contracts/format.ts';
-import { listOperations, operationAnchor } from '../../../contracts/model.ts';
+import { listOperations, nameOperations, operationAnchor } from '../../../contracts/model.ts';
 import { restPaths, type RestApi } from '../../../contracts/rest-apis.ts';
 import { DISCLAIMER } from '../../../disclaimer.ts';
 import { SIDEBAR } from '../../../sidebar.ts';
@@ -39,10 +39,7 @@ const content = {
   },
   tags: tags.map((t) => ({ ...t, 'x-displayName': capitalize(t.name) })),
 };
-// The page never shows operation ids, so text that names one gets its method and path.
-const spec = operations
-  .reduce((json, o) => json.replaceAll(`\`${o.operationId}\``, `\`${o.method} ${o.path}\``), JSON.stringify(content))
-  .replace(/</g, '\\u003c');
+const spec = JSON.stringify(nameOperations(content)).replace(/</g, '\\u003c');
 
 const BADGE: Record<string, 'note' | 'success' | 'danger'> = { GET: 'note', POST: 'success', DELETE: 'danger' };
 const operationGroups = [...new Set(operations.map((o) => o.tag))].map((tag) => ({

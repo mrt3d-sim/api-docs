@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — content API
-  version: 0.2.1
+  version: 0.2.2
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -11,8 +11,8 @@ info:
     `web` does not call this API when it builds or runs. Publishing commits the `Bundle` to the `web`
     repo (decision 175); `pnpm content:pull` in `web` can fetch a bundle by hand.
 
-    The admin operations (save, publish, restore, sign in) are server functions inside `cms` and are
-    not part of this contract, because no other repo calls them.
+    The admin operations (save, publish, restore) are forms of the admin pages inside `cms` and are not part
+    of this contract, because no other repo calls them. People sign in at `auth` (`auth/openapi.yaml`).
 
     Error responses share the `ErrorBody` schema; `reason` is a stable key, `message` is
     developer-facing English and is never shown in a UI.
@@ -163,8 +163,8 @@ components:
     session:
       type: apiKey
       in: cookie
-      name: cms_session
-      description: Session cookie of a signed-in user.
+      name: mrt3d_access
+      description: Access token of `auth` with the permission `content.view`.
     preview:
       type: http
       scheme: bearer

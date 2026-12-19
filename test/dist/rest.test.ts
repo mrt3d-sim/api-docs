@@ -12,8 +12,13 @@ it('names operations by method and path in the REST reference text', () => {
   expect(listOperations(loadContracts().openapi).filter((o) => spec.includes(`\`${o.operationId}\``))).toEqual([]);
 });
 
-it.each(['reference/content', 'reference/content-examples'])('says in both languages that the service of %s is separate', (path) => {
-  for (const [file, { contentNote }] of [[`dist/${path}/index.html`, UI.id], [`dist/en/${path}/index.html`, UI.en]] as const) {
-    expect(readFileSync(file, 'utf8'), file).toContain(contentNote);
+it.each([
+  ['reference/content', 'contentNote'],
+  ['reference/content-examples', 'contentNote'],
+  ['reference/auth', 'authNote'],
+  ['reference/auth-examples', 'authNote'],
+] as const)('says in both languages whose API %s is', (path, note) => {
+  for (const [file, t] of [[`dist/${path}/index.html`, UI.id], [`dist/en/${path}/index.html`, UI.en]] as const) {
+    expect(readFileSync(file, 'utf8'), file).toContain(t[note]);
   }
 });

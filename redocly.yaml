@@ -8,3 +8,5 @@ rules:
   info-license: off
   no-server-example.com: off
   operation-4xx-response: off
+  # auth answers some calls with a redirect only.
+  operation-2xx-response: off

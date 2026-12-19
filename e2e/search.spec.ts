@@ -1,16 +1,22 @@
 import { expect, test } from '@playwright/test';
+import { loadGrpc } from '../src/contracts/grpc.ts';
 import { loadContracts } from '../src/contracts/load.ts';
 import { listMessages, listOperations, operationAnchor } from '../src/contracts/model.ts';
 import { REST_APIS } from '../src/contracts/rest-apis.ts';
 
 const contracts = loadContracts();
 const operations = REST_APIS.flatMap(({ slug, doc }) => listOperations(contracts[doc]).map((o) => ({ ...o, slug })));
-const messages = listMessages(contracts.asyncapi, contracts.openapi);
+const messages = [
+  ...listMessages(contracts.asyncapi, contracts.openapi).map((m) => ({ ...m, page: 'stream' })),
+  ...listMessages(contracts.authEvents, contracts.auth).map((m) => ({ ...m, page: 'auth-events' })),
+];
+const calls = loadGrpc().services.flatMap((s) => s.calls);
 
-test('every message and operation has a search result at its own anchor', async ({ page }) => {
+test('every message, operation and gRPC call has a search result at its own anchor', async ({ page }) => {
   await page.goto('/en/');
   const wanted = [
-    ...messages.map((m) => ({ query: m.title, url: `/en/reference/stream/#msg-${m.key}` })),
+    ...messages.map((m) => ({ query: m.title, url: `/en/reference/${m.page}/#msg-${m.key}` })),
+    ...calls.map((c) => ({ query: c.name, url: `/en/reference/auth-grpc/#call-${c.name}` })),
     ...operations.flatMap((o) => [
       { query: o.summary, url: `/en/reference/${o.slug}/#${operationAnchor(o)}` },
       { query: `${o.method} ${o.path}`, url: `/en/reference/${o.slug}/#${operationAnchor(o)}` },

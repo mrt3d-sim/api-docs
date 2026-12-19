@@ -24,7 +24,7 @@ describe.skipIf(!present)('lint toolchain drift vs ../platform', () => {
     expect(pkg(platform).devDependencies['@asyncapi/cli']).toBeUndefined();
   });
 
-  for (const dep of ['@redocly/cli', '@asyncapi/parser', '@asyncapi/openapi-schema-parser', 'ajv', 'ajv-formats']) {
+  for (const dep of ['@bufbuild/buf', '@redocly/cli', '@asyncapi/parser', '@asyncapi/openapi-schema-parser', 'ajv', 'ajv-formats']) {
     it(`${dep} version matches`, () => {
       expect(pkg('.').devDependencies[dep]).toBe(pkg(platform).devDependencies[dep]);
     });

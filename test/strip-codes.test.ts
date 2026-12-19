@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { INTERNAL_CODE, stripCodes } from '../src/contracts/format.ts';
+import { loadGrpc } from '../src/contracts/grpc.ts';
 import { loadContracts } from '../src/contracts/load.ts';
 
 const strings = (v: unknown): string[] =>
   typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
 const words = (text: string): string[] => text.match(/[^\s()|,.;:]+/g) ?? [];
 
-const { openapi, asyncapi, cms } = loadContracts();
-const before = strings([openapi, asyncapi, cms]);
-const after = strings(stripCodes([openapi, asyncapi, cms]));
+const { dir: _, ...docs } = loadContracts();
+const before = strings(docs);
+const after = strings(stripCodes(docs));
 const changed = before.flatMap((text, i) => (text === after[i] ? [] : [[text, after[i]!] as const]));
 
 describe('stripCodes', () => {
@@ -23,6 +24,10 @@ describe('stripCodes', () => {
     expect(words(to)).toEqual(words(withoutCodes));
     const gaps = (text: string) => text.match(/\(\s*[,)]|,\s*[).;]|\s[,.;)]|\S {2,}\S/g);
     expect(gaps(to)).toEqual(gaps(from));
+  });
+
+  it('leaves no internal code in the gRPC contract', () => {
+    expect(strings(loadGrpc()).filter((t) => INTERNAL_CODE.test(t))).toEqual([]);
   });
 
   it('keeps text that only looks like a code', () => {

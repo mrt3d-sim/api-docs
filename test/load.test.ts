@@ -24,11 +24,11 @@ describe('contracts loader', () => {
     }
   });
 
-  it('parses the three documents', () => {
-    const { openapi, asyncapi, cms, dir } = loadContracts();
+  it('parses every document', () => {
+    const { openapi, asyncapi, cms, auth, authEvents, dir } = loadContracts();
     expect(String(openapi.openapi)).toMatch(/^3\.1/);
-    expect(String(asyncapi.asyncapi)).toMatch(/^3\./);
-    expect(String(cms.openapi)).toMatch(/^3\.1/);
+    for (const doc of [cms, auth]) expect(String(doc.openapi)).toMatch(/^3\.1/);
+    for (const doc of [asyncapi, authEvents]) expect(String(doc.asyncapi)).toMatch(/^3\./);
     expect(dir).toBe(contractsDir());
   });
 

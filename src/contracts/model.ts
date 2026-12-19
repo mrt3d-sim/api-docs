@@ -2,7 +2,7 @@ import type { AsyncApiDoc, OpenApiDoc } from './load.ts';
 
 export type Example = { name: string; summary?: string; value: unknown };
 
-export type RestParameter = { name: string; in: 'path' | 'query'; required: boolean; description: string; value: string };
+export type RestParameter = { name: string; in: 'path' | 'query' | 'header'; required: boolean; description: string; value: string };
 
 export type RestOperation = {
   method: string;
@@ -15,6 +15,8 @@ export type RestOperation = {
   /** Accepts a bearer key. */
   bearer: boolean;
   requestExamples: Example[];
+  /** The examples are the fields of a form, not a JSON body. */
+  form: boolean;
   responses: { status: string; description: string; examples: Example[] }[];
 };
 
@@ -47,7 +49,7 @@ export type Obj = Record<string, unknown>;
 export const obj = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {});
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 export const refName = (ref: string): string => ref.split('/').pop() ?? '';
-export const modelHref = (name: string, base = ''): string => `${base}/reference/rest/#models/${name}`;
+export const modelHref = (name: string, base = '', api = 'rest'): string => `${base}/reference/${api}/#models/${name}`;
 export const operationAnchor = (o: Pick<RestOperation, 'tag' | 'method' | 'path'>): string => `tag/${o.tag}/${o.method}${o.path}`;
 
 const resolveLocal = (doc: Obj, ref: string): Obj => {
@@ -70,8 +72,9 @@ const mediaExamples = (doc: Obj, media: Obj): Example[] => {
   });
 };
 
-const jsonExamples = (doc: Obj, container: Obj): Example[] =>
-  mediaExamples(doc, obj(obj(deref(doc, container).content)['application/json']));
+const FORM = 'application/x-www-form-urlencoded';
+const examplesOf = (doc: Obj, container: Obj, type = 'application/json'): Example[] =>
+  mediaExamples(doc, obj(obj(deref(doc, container).content)[type]));
 
 const listParameters = (doc: Obj, params: unknown): RestParameter[] =>
   (Array.isArray(params) ? params : []).map((ref) => {
@@ -95,6 +98,7 @@ export const listOperations = (openapi: OpenApiDoc): RestOperation[] => {
     for (const method of METHODS) {
       const op = obj(obj(item)[method]);
       if (!Object.keys(op).length) continue;
+      const form = FORM in obj(deref(openapi, op.requestBody).content);
       const tags = Array.isArray(op.tags) ? op.tags : [];
       out.push({
         method: method.toUpperCase(),
@@ -107,16 +111,23 @@ export const listOperations = (openapi: OpenApiDoc): RestOperation[] => {
         bearer: (Array.isArray(op.security) ? op.security : [])
           .flatMap((s) => Object.keys(obj(s)))
           .some((name) => obj(schemes[name]).scheme === 'bearer'),
-        requestExamples: jsonExamples(openapi, obj(op.requestBody)),
+        requestExamples: examplesOf(openapi, obj(op.requestBody), form ? FORM : undefined),
+        form,
         responses: Object.entries(obj(op.responses)).map(([status, r]) => {
           const resp = deref(openapi, r);
-          return { status, description: str(resp.description), examples: jsonExamples(openapi, resp) };
+          return { status, description: str(resp.description), examples: examplesOf(openapi, resp) };
         }),
       });
     }
   }
   return out;
 };
+
+/** Text that names an operation id, which no page or collection shows, gets its method and path instead. */
+export const nameOperations = (openapi: OpenApiDoc): OpenApiDoc =>
+  JSON.parse(
+    listOperations(openapi).reduce((json, o) => json.replaceAll(`\`${o.operationId}\``, `\`${o.method} ${o.path}\``), JSON.stringify(openapi)),
+  ) as OpenApiDoc;
 
 const channelUrl = (asyncapi: Obj, channel: Obj): string | null => {
   const server = deref(asyncapi, Array.isArray(channel.servers) ? channel.servers[0] : undefined);

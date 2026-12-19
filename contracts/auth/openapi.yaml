@@ -1,0 +1,459 @@
+openapi: 3.1.0
+info:
+  title: MRT3D Sim — auth API
+  version: 0.1.0
+  description: |-
+    Concept/demo — not an official MRT Jakarta product; data simulated.
+
+    Browser and service contract of `auth` (Rust, ADR 0014): who is signed in, the life of a session, and the
+    public keys that verify its tokens. Served on the local machine only.
+
+    **Signing in.** An app sends the browser to `GET /sign-in?return_to=<its own URL>`. The page, and every other
+    page on which a person types something (accept an invitation, choose new credentials, account), belongs to
+    `auth`; their forms post to `auth` itself and are not part of this contract, because no other program calls
+    them. `auth` sends the browser back to `return_to` with the cookies set. There is no sign-up, as a page or as an
+    endpoint: an account is made on the command line, by a person with `users.create`, or by an invitation.
+
+    **The access token** is a signed JWT (ES256, type `at+jwt`, 10 minutes) in the cookie `mrt3d_access`. A service
+    verifies it with `GET /.well-known/jwks.json` and reads `sub`, `login`, `ver` and `perms` (permissions as
+    `<module>.<action>`). Scripts may send the same token as `Authorization: Bearer`;
+    `auth token mint --login <name>` prints one.
+
+    **Accounts, roles, invitations and the audit log** are managed over gRPC (`proto/mrt3d/auth/v1/auth.proto`), never
+    over REST.
+
+    Every `POST` needs an `Origin` header from the configured allowlist. Error responses share the `ErrorBody`
+    schema; `reason` is a stable key, `message` is developer-facing English and is never shown in a UI.
+
+    Every response carries `X-Request-ID`: the value of the request when it is 1 to 64 characters of
+    `A-Z a-z 0-9 . _ -`, otherwise a new one. The service writes it to its logs as `request_id`.
+servers:
+  - url: http://localhost:8083
+    description: Local auth (docker-compose)
+tags:
+  - name: health
+    description: Liveness and readiness probes.
+  - name: session
+    description: Who is signed in, and the life of a session.
+  - name: keys
+    description: Public keys for services that verify access tokens.
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Service is alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: ok
+  /readyz:
+    get:
+      tags: [health]
+      operationId: getReadiness
+      summary: Readiness probe
+      description: Ready when the database answers.
+      responses:
+        "200":
+          description: Service is ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+              example:
+                status: ready
+                checks:
+                  postgres: ok
+        "503":
+          description: Service is not ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+              example:
+                status: not_ready
+                checks:
+                  postgres: fail
+  /.well-known/jwks.json:
+    get:
+      tags: [keys]
+      operationId: getKeySet
+      summary: Public keys (JWKS, RFC 7517)
+      description: >-
+        One key, or two while a key is being replaced. Cache it; fetch it again, at most once a minute, when a token
+        names an unknown `kid`.
+      responses:
+        "200":
+          description: The key set
+          headers:
+            Cache-Control:
+              description: "`public, max-age=300`"
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeySet"
+              example:
+                keys:
+                  - kty: EC
+                    crv: P-256
+                    use: sig
+                    alg: ES256
+                    kid: 4p0JxF0lSgk1H8Yw4o1yqkq6u2Wc0oQ9m6oW0w1r2aE
+                    x: f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU
+                    y: x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0
+  /sign-in:
+    get:
+      tags: [session]
+      operationId: openSignIn
+      summary: The sign-in page
+      description: >-
+        Where every app sends a person to sign in. Someone who is signed in already goes straight back.
+      parameters:
+        - $ref: "#/components/parameters/ReturnTo"
+      responses:
+        "200":
+          description: The sign-in page
+          content:
+            text/html:
+              schema:
+                type: string
+        "303":
+          $ref: "#/components/responses/Back"
+  /v1/session:
+    get:
+      tags: [session]
+      operationId: getSession
+      summary: Who is signed in
+      description: >-
+        Answers 200 for everyone, so that a visitor is not an error. `expired` means the access token has run out and
+        a refresh will probably succeed: call `refreshSession`, then ask again. Roles and permissions are read from the
+        database, not from the token.
+      responses:
+        "200":
+          description: The state of this browser
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              examples:
+                signedIn:
+                  summary: Signed in as an operator
+                  value:
+                    state: signed_in
+                    user:
+                      id: 019bd3a1-6f0e-7c3a-9d2b-5a1c0e7f4b22
+                      login: operator.one
+                      display_name: Operator One
+                      permissions: [sim.control]
+                      admin_url: null
+                      expires_at: "2026-12-19T09:10:00Z"
+                signedInAdmin:
+                  summary: Signed in as an editor, who may open the admin
+                  value:
+                    state: signed_in
+                    user:
+                      id: 019bd3a1-6f0e-7c3a-9d2b-5a1c0e7f4b23
+                      login: editor.one
+                      display_name: Editor One
+                      permissions:
+                        [content.update, content.view, releases.view, revisions.view, station_facts.update, station_facts.view]
+                      admin_url: http://localhost:8082/admin
+                      expires_at: "2026-12-19T09:10:00Z"
+                signedOut:
+                  summary: A visitor
+                  value:
+                    state: signed_out
+                    user: null
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/session/refresh:
+    post:
+      tags: [session]
+      operationId: refreshSession
+      summary: Exchange the refresh cookie for new cookies
+      description: >-
+        Each refresh cookie works once. One that comes back more than 10 seconds after it was used ends the session.
+        A session ends after 12 hours without a refresh and 7 days after sign-in.
+      parameters:
+        - $ref: "#/components/parameters/Origin"
+      responses:
+        "204":
+          description: New cookies are set
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/SessionCookies"
+        "401":
+          description: The session has ended; the cookies are cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              example:
+                reason: session_ended
+                message: the session has ended
+        "403":
+          $ref: "#/components/responses/ForeignOrigin"
+        "429":
+          $ref: "#/components/responses/Limited"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /v1/session/resume:
+    get:
+      tags: [session]
+      operationId: resumeSession
+      summary: Refresh on the way, for server-rendered apps
+      description: >-
+        For an app that cannot refresh from a script, such as the admin: redirect the browser here. It comes back with
+        new cookies, or lands on the sign-in page and comes back from there.
+      parameters:
+        - $ref: "#/components/parameters/ReturnTo"
+      responses:
+        "303":
+          $ref: "#/components/responses/Back"
+  /v1/session/sign-out:
+    post:
+      tags: [session]
+      operationId: signOut
+      summary: End the session
+      description: >-
+        For a form in the header of every app. Ends the session, clears the cookies and shows the signed-out page with a
+        link back to `return_to`. Signing out twice is not an error.
+      parameters:
+        - $ref: "#/components/parameters/Origin"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                return_to:
+                  $ref: "#/components/schemas/ReturnUrl"
+            example:
+              return_to: http://localhost:5173/
+      responses:
+        "303":
+          description: To the signed-out page
+          headers:
+            Location:
+              description: The signed-out page of `auth`
+              schema:
+                type: string
+                format: uri-reference
+        "403":
+          $ref: "#/components/responses/ForeignOrigin"
+components:
+  parameters:
+    ReturnTo:
+      name: return_to
+      in: query
+      description: >-
+        Absolute URL to come back to. Its origin must be in the allowlist of app origins; anything else is replaced by
+        the default page.
+      schema:
+        $ref: "#/components/schemas/ReturnUrl"
+      example: http://localhost:5173/
+    Origin:
+      name: Origin
+      in: header
+      required: true
+      description: A browser sends it by itself. Must be in the allowlist of app origins.
+      schema:
+        type: string
+        format: uri
+      example: http://localhost:5173
+  headers:
+    SessionCookies:
+      description: >-
+        `mrt3d_access` (path `/`, the access token) and `mrt3d_refresh` (path `/v1/session`). Both `HttpOnly` and
+        `SameSite=Lax`; `Secure` when the service is served over https.
+      schema:
+        type: string
+  responses:
+    Back:
+      description: To `return_to`, or to the sign-in page when there is no session to resume
+      headers:
+        Location:
+          description: Where the browser goes next
+          schema:
+            type: string
+            format: uri-reference
+    ForeignOrigin:
+      description: The `Origin` header is missing or not in the allowlist
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+          example:
+            reason: origin
+            message: this origin may not call auth
+    Limited:
+      description: Too many requests; try again shortly
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+          example:
+            reason: limit
+            message: too many requests
+    Unavailable:
+      description: The database does not answer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+          example:
+            reason: unavailable
+            message: the database does not answer
+  schemas:
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    Readiness:
+      type: object
+      additionalProperties: false
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+        checks:
+          type: object
+          additionalProperties: false
+          required: [postgres]
+          properties:
+            postgres:
+              type: string
+              enum: [ok, fail]
+    ReturnUrl:
+      type: string
+      format: uri
+      maxLength: 2048
+    Permission:
+      type: string
+      description: "`<module>.<action>`"
+      pattern: "^[a-z][a-z_]{1,31}\\.[a-z][a-z_]{1,31}$"
+      examples: [sim.control]
+    Session:
+      type: object
+      additionalProperties: false
+      required: [state, user]
+      properties:
+        state:
+          type: string
+          enum: [signed_in, expired, signed_out]
+        user:
+          description: Set only when `state` is `signed_in`
+          oneOf:
+            - $ref: "#/components/schemas/SessionUser"
+            - type: "null"
+    SessionUser:
+      type: object
+      additionalProperties: false
+      required: [id, login, display_name, permissions, admin_url, expires_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        login:
+          type: string
+          pattern: "^[a-z0-9._-]{1,64}$"
+        display_name:
+          type: string
+          maxLength: 80
+        permissions:
+          type: array
+          description: Sorted
+          items:
+            $ref: "#/components/schemas/Permission"
+        admin_url:
+          type: ["string", "null"]
+          format: uri
+          description: The admin, for a person who holds any permission used there; otherwise null
+        expires_at:
+          type: string
+          format: date-time
+          description: When the access token runs out; refresh before or after
+    KeySet:
+      type: object
+      additionalProperties: false
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            type: object
+            additionalProperties: false
+            required: [kty, crv, use, alg, kid, x, y]
+            properties:
+              kty:
+                type: string
+                enum: [EC]
+              crv:
+                type: string
+                enum: [P-256]
+              use:
+                type: string
+                enum: [sig]
+              alg:
+                type: string
+                enum: [ES256]
+              kid:
+                type: string
+                description: RFC 7638 thumbprint
+              x:
+                type: string
+              y:
+                type: string
+    UserEvent:
+      type: object
+      description: >-
+        Payload of every event in `asyncapi.yaml`. It carries no name, address or role: a consumer needs an id and a
+        number.
+      additionalProperties: false
+      required: [event_id, type, occurred_at, user_id, security_version, request_id]
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [user.disabled, user.roles_changed, user.deleted]
+        occurred_at:
+          type: string
+          format: date-time
+        user_id:
+          type: string
+          format: uuid
+        security_version:
+          type: integer
+          minimum: 1
+          description: Access tokens of this account with a lower `ver` no longer count
+        request_id:
+          type: string
+          pattern: "^[A-Za-z0-9._-]{1,64}$"
+    ErrorBody:
+      type: object
+      additionalProperties: false
+      required: [reason, message]
+      properties:
+        reason:
+          type: string
+          pattern: "^[a-z][a-z0-9_]*$"
+        message:
+          type: string

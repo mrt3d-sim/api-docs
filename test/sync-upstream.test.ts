@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -29,12 +29,14 @@ describe('sync-upstream', () => {
     expect(run(app, '--check').status).toBe(0);
 
     appendFileSync(join(app, 'src/styles/tokens.css'), '/* local edit */\n');
-    for (const file of ['openapi.yaml', 'asyncapi.yaml', 'cms/openapi.yaml']) appendFileSync(join(app, 'contracts', file), '# local edit\n');
+    const contracts = readdirSync('contracts', { recursive: true, withFileTypes: true }).flatMap((e) =>
+      e.isFile() ? [join(e.parentPath, e.name)] : [],
+    );
+    expect(contracts).toContain('contracts/auth/proto/mrt3d/auth/v1/auth.proto');
+    for (const file of contracts) appendFileSync(join(app, file), '\n');
     const drift = run(app, '--check');
     expect(drift.status).toBe(1);
-    for (const file of ['tokens.css', 'contracts/openapi.yaml', 'asyncapi.yaml', 'cms/openapi.yaml']) {
-      expect(drift.stderr).toMatch(new RegExp(`drift .*${file}`));
-    }
+    for (const file of ['src/styles/tokens.css', ...contracts]) expect(drift.stderr).toContain(`${file}; run`);
 
     const sync = run(app);
     expect(sync.status).toBe(0);
@@ -43,5 +45,5 @@ describe('sync-upstream', () => {
 
     rmSync(join(org, 'platform'), { recursive: true });
     expect(run(app, '--check').status).toBe(1);
-  });
+  }, 60_000);
 });
