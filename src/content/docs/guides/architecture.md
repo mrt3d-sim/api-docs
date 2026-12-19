@@ -93,7 +93,7 @@ dashboard, cms  -sign in, in the browser->  auth
 ```
 
 - Dashboard dan admin mengirim browser ke halaman masuk milik auth, lalu browser kembali dalam keadaan sudah masuk.
-  Viewer, halaman landing, dan situs ini tidak punya tombol masuk, karena tidak ada yang bisa diubah di sana. Tidak ada layanan lain yang melihat kredensialnya.
+  Viewer, halaman landing, dan situs ini tidak punya tombol masuk, karena dibuat untuk dilihat dan dibaca. Tidak ada layanan lain yang melihat kredensialnya.
 - Token akses ditandatangani dan berlaku 10 menit. Browser mengirimnya sebagai cookie; skrip mengirimnya ke
   api di header. Api dan cms memeriksanya sendiri dengan kunci publik auth.
 - Admin cms mengelola pengguna, peran, undangan, dan log audit lewat gRPC. Auth memutuskan setiap panggilan dari

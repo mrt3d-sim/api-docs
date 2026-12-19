@@ -91,7 +91,7 @@ dashboard, cms  -sign in, in the browser->  auth
 ```
 
 - The dashboard and the admin send the browser to the sign-in page of auth and get it back signed in. The viewer, the landing
-  page and this site have no sign-in button, because nothing can be changed there. No other service sees the credentials.
+  page and this site have no sign-in button, because they are for watching and reading. No other service sees the credentials.
 - The access token is signed and counts for 10 minutes. A browser sends it as a cookie; a script sends it to the
   api in a header. The api and the cms check it themselves, with the public keys of auth.
 - The admin of the cms manages users, roles, invitations and the audit log over gRPC. The auth service decides
