@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
-  title: MRT Jakarta 3D Station Simulation Events
-  version: 0.2.0
+  title: MRT3D Sim — 3D station simulation events
+  version: 0.2.1
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -68,7 +68,8 @@ channels:
     title: Simulator commands
     description: >-
       Durable queue of simulator commands. Each message sets the AMQP basic properties
-      `correlation_id` and `reply_to`; the body is a `Command`.
+      `correlation_id` and `reply_to`; the body is a `Command`. The header `X-Request-ID` carries the
+      id of the REST call, for the logs only; a command without it is valid.
     servers:
       - $ref: "#/servers/rabbitmq"
     messages:
