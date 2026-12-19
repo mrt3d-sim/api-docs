@@ -18,6 +18,7 @@ pnpm install        # install dependencies
 pnpm dev            # development server on :4322
 pnpm lint-contracts # validate $CONTRACTS_DIR (default contracts/), non-zero on invalid (DOCS-04)
 pnpm sync:upstream  # copy contracts and design tokens (../platform) and the project mark (../assets); --check compares (CI)
+pnpm gen:collections # write collections/ (Bruno, Postman) from the contracts; run after a contract changed
 pnpm build          # runs lint-contracts first, then static build
 pnpm typecheck      # astro check
 pnpm test           # unit tests
