@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { ContractsNotFoundError, contractsDir, loadContracts } from '../src/contracts/load.ts';
 
 describe('contracts loader', () => {
-  it('defaults to ../platform/contracts as an absolute path', () => {
+  it('defaults to the committed copies in contracts/ as an absolute path', () => {
     const saved = process.env.CONTRACTS_DIR;
     delete process.env.CONTRACTS_DIR;
     try {
-      expect(contractsDir()).toBe(resolve(process.cwd(), '../platform/contracts'));
+      expect(contractsDir()).toBe(resolve(process.cwd(), 'contracts'));
     } finally {
       if (saved !== undefined) process.env.CONTRACTS_DIR = saved;
     }

@@ -4,7 +4,7 @@ import { basename, join, resolve } from 'node:path';
 import { Ajv } from 'ajv';
 import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
-import { contractsDir, loadContracts } from '../src/contracts/load.ts';
+import { loadContracts } from '../src/contracts/load.ts';
 import { listOperations } from '../src/contracts/model.ts';
 
 const GUIDES = ['getting-started', 'architecture', 'mock-modes', 'demo-controls'];
@@ -12,8 +12,9 @@ const PORTS = new Set([8080, 8081, 4321, 4322, 5173, 5174, 5672, 15672, 5432]);
 // English is the source (decision 147); the Indonesian pages at the root must keep every command unchanged.
 const guidesDir = join(process.cwd(), 'src/content/docs/en/guides');
 const idGuidesDir = join(process.cwd(), 'src/content/docs/guides');
-const makefile = join(contractsDir(), '..', 'Makefile');
-const hasPlatform = existsSync(makefile) && existsSync(join(contractsDir(), 'openapi.yaml'));
+const platform = resolve('../platform');
+const makefile = join(platform, 'Makefile');
+const hasPlatform = existsSync(makefile);
 if (!hasPlatform) console.warn('guides.test: ../platform not found, skipping platform-dependent checks');
 
 const source = (name: string): string => readFileSync(join(guidesDir, `${name}.md`), 'utf8');
@@ -145,7 +146,7 @@ describe('guides', () => {
     expect(count).toBeGreaterThan(0);
   });
 
-  platformIt('matches every curl to a contract path and method, with valid bodies', () => {
+  it('matches every curl to a contract path and method, with valid bodies', () => {
     const { openapi } = loadContracts();
     const ops = listOperations(openapi);
     const ajv = new Ajv({ strict: false, allErrors: true });
@@ -206,7 +207,7 @@ describe('guides', () => {
     expect(section).not.toMatch(/see the viewer README/i);
   });
 
-  platformIt('covers every control endpoint in demo-controls', () => {
+  it('covers every control endpoint in demo-controls', () => {
     const { openapi } = loadContracts();
     const controls = listOperations(openapi).filter((o) => o.path.startsWith('/api/v1/control/'));
     const lines = shLines(source('demo-controls'));
@@ -223,14 +224,14 @@ describe('guides', () => {
         return [ids, type, level];
       });
     const guide = rows(source('demo-controls'));
-    expect(guide).toEqual(rows(readFileSync(join(contractsDir(), 'README.md'), 'utf8')));
+    expect(guide).toEqual(rows(readFileSync(join(platform, 'contracts', 'README.md'), 'utf8')));
 
-    const [first = ''] = readFileSync(join(contractsDir(), 'fixtures/bhi-weekday-am-peak.ndjson'), 'utf8').split('\n', 1);
+    const [first = ''] = readFileSync(join(platform, 'contracts', 'fixtures/bhi-weekday-am-peak.ndjson'), 'utf8').split('\n', 1);
     const { facilities } = JSON.parse(first) as { facilities: { id: string }[] };
     expect(guide.flatMap(([ids = '']) => ids.split(', ')).sort()).toEqual(facilities.map((f) => f.id).sort());
   });
 
-  platformIt('uses request bodies that equal a contract example', () => {
+  it('uses request bodies that equal a contract example', () => {
     const { openapi } = loadContracts();
     const examples = listOperations(openapi).flatMap((o) => o.requestExamples.map((e) => JSON.stringify(e.value)));
     for (const line of shLines(source('demo-controls'))) {

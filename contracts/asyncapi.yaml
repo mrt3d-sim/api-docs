@@ -1,0 +1,615 @@
+asyncapi: 3.0.0
+info:
+  title: MRT Jakarta 3D Station Simulation Events
+  version: 0.2.0
+  description: |-
+    Concept/demo — not an official MRT Jakarta product; data simulated.
+
+    Event and command contract of the simulation (Phase 1, station Bundaran HI, `BHI`).
+    All values are produced by a simulator; nothing here reflects live operations.
+
+    - The simulator publishes a `snapshot` every 5 s wall-clock and a `delta` every tick
+      (SIM-20, SIM-21) to the RabbitMQ topic exchange `mrt3d.events`.
+    - The api relays them to WebSocket clients on `/api/v1/stream`.
+    - The api forwards REST control calls as commands to the queue `mrt3d.commands`; the simulator
+      answers each with a `commandAck` or `commandReject` on the reply queue named in `reply_to`.
+
+    Every payload schema lives in `openapi.yaml` (single schema source, ADR 0010).
+servers:
+  api-ws:
+    host: localhost:8080
+    protocol: ws
+    description: Local api WebSocket endpoint (docker-compose).
+  rabbitmq:
+    host: localhost:5672
+    protocol: amqp
+    description: Local RabbitMQ broker (docker-compose).
+channels:
+  stream:
+    address: /api/v1/stream
+    title: Station state stream
+    description: >-
+      WebSocket stream of simulated station state. The first message is always a `snapshot`, sent
+      within 1 s of connecting (API-02, NFR-04); after it come `delta` messages in increasing
+      `seq`. The client drops any delta whose `seq` is less than or equal to the snapshot `seq`
+      and, on a gap in `seq`, reconnects to resync from a new snapshot (ADR 0005).
+    servers:
+      - $ref: "#/servers/api-ws"
+    messages:
+      snapshot:
+        $ref: "#/components/messages/snapshot"
+      delta:
+        $ref: "#/components/messages/delta"
+  events:
+    address: mrt3d.events
+    title: Simulation events
+    description: >-
+      Topic exchange carrying simulated state. Routing key `snapshot` for a full snapshot (every
+      5 s wall-clock, SIM-21) and `delta` for each tick (SIM-20).
+    servers:
+      - $ref: "#/servers/rabbitmq"
+    messages:
+      snapshot:
+        $ref: "#/components/messages/snapshot"
+      delta:
+        $ref: "#/components/messages/delta"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: mrt3d.events
+          type: topic
+          durable: true
+          autoDelete: false
+          vhost: /
+        bindingVersion: 0.3.0
+  commands:
+    address: mrt3d.commands
+    title: Simulator commands
+    description: >-
+      Durable queue of simulator commands. Each message sets the AMQP basic properties
+      `correlation_id` and `reply_to`; the body is a `Command`.
+    servers:
+      - $ref: "#/servers/rabbitmq"
+    messages:
+      setSpeed:
+        $ref: "#/components/messages/setSpeed"
+      pause:
+        $ref: "#/components/messages/pause"
+      resume:
+        $ref: "#/components/messages/resume"
+      jump:
+        $ref: "#/components/messages/jump"
+      setDayType:
+        $ref: "#/components/messages/setDayType"
+      injectIncident:
+        $ref: "#/components/messages/injectIncident"
+      clearIncident:
+        $ref: "#/components/messages/clearIncident"
+      reset:
+        $ref: "#/components/messages/reset"
+      returnToRealtime:
+        $ref: "#/components/messages/returnToRealtime"
+    bindings:
+      amqp:
+        is: queue
+        queue:
+          name: mrt3d.commands
+          durable: true
+          exclusive: false
+          autoDelete: false
+          vhost: /
+        bindingVersion: 0.3.0
+  commandReplies:
+    address: null
+    title: Command replies
+    description: >-
+      Server-named exclusive reply queue from `reply_to`. The api declares it and matches each
+      reply to its command by `correlation_id`.
+    servers:
+      - $ref: "#/servers/rabbitmq"
+    messages:
+      commandAck:
+        $ref: "#/components/messages/commandAck"
+      commandReject:
+        $ref: "#/components/messages/commandReject"
+operations:
+  sendStream:
+    action: send
+    channel:
+      $ref: "#/channels/stream"
+    title: Stream station state
+    summary: Producer api, consumers dashboard and viewer.
+    description: >-
+      Producer: api. Consumers: dashboard and viewer. The api sends its cached latest `snapshot`
+      first, then relays every `delta` from `mrt3d.events` in increasing `seq`.
+    messages:
+      - $ref: "#/channels/stream/messages/snapshot"
+      - $ref: "#/channels/stream/messages/delta"
+  publishEvents:
+    action: send
+    channel:
+      $ref: "#/channels/events"
+    title: Publish simulation events
+    summary: Producer simulator, consumer api.
+    description: >-
+      Producer: simulator. Consumer: api. A `snapshot` is published with routing key `snapshot`
+      every 5 s wall-clock (SIM-21); a `delta` with routing key `delta` every tick (SIM-20).
+    messages:
+      - $ref: "#/channels/events/messages/snapshot"
+      - $ref: "#/channels/events/messages/delta"
+  handleCommand:
+    action: receive
+    channel:
+      $ref: "#/channels/commands"
+    title: Handle simulator command
+    summary: Producer api, consumer simulator.
+    description: >-
+      Producer: api (one command per REST control call). Consumer: simulator, which answers on the
+      `reply_to` queue with `commandAck` or `commandReject` carrying the same `correlation_id`.
+      The api times out after 2 s (API-07).
+    messages:
+      - $ref: "#/channels/commands/messages/setSpeed"
+      - $ref: "#/channels/commands/messages/pause"
+      - $ref: "#/channels/commands/messages/resume"
+      - $ref: "#/channels/commands/messages/jump"
+      - $ref: "#/channels/commands/messages/setDayType"
+      - $ref: "#/channels/commands/messages/injectIncident"
+      - $ref: "#/channels/commands/messages/clearIncident"
+      - $ref: "#/channels/commands/messages/reset"
+      - $ref: "#/channels/commands/messages/returnToRealtime"
+    reply:
+      address:
+        location: $message.header#/reply_to
+        description: Server-named exclusive reply queue from the command's `reply_to`.
+      channel:
+        $ref: "#/channels/commandReplies"
+      messages:
+        - $ref: "#/channels/commandReplies/messages/commandAck"
+        - $ref: "#/channels/commandReplies/messages/commandReject"
+components:
+  schemas:
+    AmqpCommandProperties:
+      type: object
+      description: >-
+        AMQP basic properties set on every command message. `correlation_id` must equal the
+        payload `correlation_id`.
+      required: [correlation_id, reply_to]
+      properties:
+        correlation_id:
+          type: string
+          format: uuid
+        reply_to:
+          type: string
+          description: Server-named exclusive reply queue declared by the api.
+  correlationIds:
+    commandCorrelation:
+      description: Links a command to its reply; equals the AMQP `correlation_id` property.
+      location: $message.payload#/correlation_id
+  messages:
+    snapshot:
+      name: snapshot
+      title: Snapshot
+      summary: Full simulated station state.
+      description: >-
+        Always the first stream message (API-02, NFR-04); published every 5 s wall-clock (SIM-21).
+      contentType: application/json
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/Snapshot"
+      examples:
+        - name: bundaranHiMorning
+          summary: Bundaran HI, weekday 07:29, ESC-P2 out of service
+          payload:
+            type: snapshot
+            seq: 1042
+            station_id: BHI
+            sim_time: "07:29:05"
+            emitted_at: "2026-11-20T02:14:31Z"
+            clock:
+              day_type: weekday
+              multiplier: 1
+              paused: false
+              seed: 42
+              mode: simulated
+            trains:
+              - id: TS-07
+                state: doors_closed
+                track: 1
+                load: 0.62
+                delay_s: 0
+                position_m: 150
+                scheduled_departure: "07:29:10"
+              - id: TS-08
+                state: approaching
+                track: 2
+                load: 0.18
+                delay_s: 0
+                position_m: 420
+                scheduled_departure: "07:34:10"
+            platforms:
+              - track: 1
+                waiting: 136
+                occupancy: 0.68
+                crowd_level: busy
+                next_departure: "07:29:10"
+              - track: 2
+                waiting: 31
+                occupancy: 0.16
+                crowd_level: normal
+                next_departure: "07:34:10"
+            facilities:
+              - id: ESC-P1
+                status: in_service
+              - id: ESC-P2
+                status: out_of_service
+                incident_id: inc-0001
+              - id: LFT-1
+                status: in_service
+            alerts:
+              - id: alr-0001
+                key: alert.facility_out_of_service
+                params:
+                  facility_id: ESC-P2
+                severity: warning
+                subject:
+                  kind: facility
+                  id: ESC-P2
+                raised_at: "07:20:00"
+                incident_id: inc-0001
+            incidents:
+              - id: inc-0001
+                type: facility_out_of_service
+                facility_id: ESC-P2
+                started_at: "07:20:00"
+            recent_departures:
+              - train_id: TS-05
+                track: 1
+                scheduled: "07:19:10"
+                actual: "07:19:14"
+              - train_id: TS-06
+                track: 2
+                scheduled: "07:24:10"
+                actual: "07:24:10"
+    delta:
+      name: delta
+      title: Delta
+      summary: Incremental change since the previous message.
+      description: >-
+        Published every tick (SIM-20). Arrays are upserts; drop any delta whose `seq` is less than
+        or equal to the snapshot `seq`, and resync on a gap (ADR 0005).
+      contentType: application/json
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/Delta"
+      examples:
+        - name: escalatorOutOfService
+          summary: ESC-P2 goes out of service after inject_incident, alert raised
+          payload:
+            type: delta
+            seq: 497
+            station_id: BHI
+            sim_time: "07:20:00"
+            emitted_at: "2026-11-20T02:05:14Z"
+            facilities:
+              - id: ESC-P2
+                status: out_of_service
+                incident_id: inc-0001
+            alerts:
+              - id: alr-0001
+                key: alert.facility_out_of_service
+                params:
+                  facility_id: ESC-P2
+                severity: warning
+                subject:
+                  kind: facility
+                  id: ESC-P2
+                raised_at: "07:20:00"
+                incident_id: inc-0001
+            incidents:
+              - id: inc-0001
+                type: facility_out_of_service
+                facility_id: ESC-P2
+                started_at: "07:20:00"
+        - name: trainDeparts
+          summary: TS-07 departs track 1 at 07:29:10
+          payload:
+            type: delta
+            seq: 1047
+            station_id: BHI
+            sim_time: "07:29:10"
+            emitted_at: "2026-11-20T02:14:36Z"
+            trains:
+              - id: TS-07
+                state: departing
+                track: 1
+                load: 0.71
+                delay_s: 0
+                position_m: 165
+                scheduled_departure: "07:29:10"
+            platforms:
+              - track: 1
+                waiting: 12
+                occupancy: 0.06
+                crowd_level: normal
+                next_departure: "07:34:10"
+            departures:
+              - train_id: TS-07
+                track: 1
+                scheduled: "07:29:10"
+                actual: "07:29:10"
+    setSpeed:
+      name: setSpeed
+      title: Set speed
+      summary: Set the simulation speed multiplier (SIM-02).
+      contentType: application/json
+      headers:
+        $ref: "#/components/schemas/AmqpCommandProperties"
+      correlationId:
+        $ref: "#/components/correlationIds/commandCorrelation"
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/SetSpeedCommand"
+      examples:
+        - name: tenTimes
+          summary: Run at 10x
+          headers:
+            correlation_id: 3f6b2a1c-8d4e-4f0a-9b7c-1e2d3c4b5a60
+            reply_to: amq.gen-Xa2kQ8vR3mT1pL9wZ4yB6c
+          payload:
+            correlation_id: 3f6b2a1c-8d4e-4f0a-9b7c-1e2d3c4b5a60
+            command: set_speed
+            multiplier: 10
+    pause:
+      name: pause
+      title: Pause
+      summary: Pause the simulated clock.
+      contentType: application/json
+      headers:
+        $ref: "#/components/schemas/AmqpCommandProperties"
+      correlationId:
+        $ref: "#/components/correlationIds/commandCorrelation"
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/PauseCommand"
+      examples:
+        - name: pause
+          summary: Pause the simulation
+          headers:
+            correlation_id: 0c9d8e7f-6a5b-4c3d-8e2f-1a0b9c8d7e61
+            reply_to: amq.gen-Xa2kQ8vR3mT1pL9wZ4yB6c
+          payload:
+            correlation_id: 0c9d8e7f-6a5b-4c3d-8e2f-1a0b9c8d7e61
+            command: pause
+    resume:
+      name: resume
+      title: Resume
+      summary: Resume the simulated clock.
+      contentType: application/json
+      headers:
+        $ref: "#/components/schemas/AmqpCommandProperties"
+      correlationId:
+        $ref: "#/components/correlationIds/commandCorrelation"
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/ResumeCommand"
+      examples:
+        - name: resume
+          summary: Resume the simulation
+          headers:
+            correlation_id: 5e4d3c2b-1a09-4f8e-a7d6-c5b4a3928170
+            reply_to: amq.gen-Xa2kQ8vR3mT1pL9wZ4yB6c
+          payload:
+            correlation_id: 5e4d3c2b-1a09-4f8e-a7d6-c5b4a3928170
+            command: resume
+    jump:
+      name: jump
+      title: Jump
+      summary: Jump the simulated clock to a time (SIM-04).
+      contentType: application/json
+      headers:
+        $ref: "#/components/schemas/AmqpCommandProperties"
+      correlationId:
+        $ref: "#/components/correlationIds/commandCorrelation"
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/JumpCommand"
+      examples:
+        - name: eveningPeak
+          summary: Jump to 17:30
+          headers:
+            correlation_id: 9a8b7c6d-5e4f-4a3b-9c2d-1e0f2a3b4c5d
+            reply_to: amq.gen-Xa2kQ8vR3mT1pL9wZ4yB6c
+          payload:
+            correlation_id: 9a8b7c6d-5e4f-4a3b-9c2d-1e0f2a3b4c5d
+            command: jump
+            time: "17:30:00"
+    setDayType:
+      name: setDayType
+      title: Set day type
+      summary: Switch between weekday and weekend/holiday timetables (SIM-05).
+      contentType: application/json
+      headers:
+        $ref: "#/components/schemas/AmqpCommandProperties"
+      correlationId:
+        $ref: "#/components/correlationIds/commandCorrelation"
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/SetDayTypeCommand"
+      examples:
+        - name: weekend
+          summary: Switch to the weekend/holiday timetable
+          headers:
+            correlation_id: 2b3c4d5e-6f70-4a81-b92c-a3b4c5d6e7f8
+            reply_to: amq.gen-Xa2kQ8vR3mT1pL9wZ4yB6c
+          payload:
+            correlation_id: 2b3c4d5e-6f70-4a81-b92c-a3b4c5d6e7f8
+            command: set_day_type
+            day_type: weekend_holiday
+    injectIncident:
+      name: injectIncident
+      title: Inject incident
+      summary: Inject a simulated facility outage or train delay (SIM-16, SIM-17).
+      contentType: application/json
+      headers:
+        $ref: "#/components/schemas/AmqpCommandProperties"
+      correlationId:
+        $ref: "#/components/correlationIds/commandCorrelation"
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/InjectIncidentCommand"
+      examples:
+        - name: facilityOutage
+          summary: Platform escalator ESC-P2 out of service
+          headers:
+            correlation_id: 7d6c5b4a-3928-4170-8e6f-5d4c3b2a1908
+            reply_to: amq.gen-Xa2kQ8vR3mT1pL9wZ4yB6c
+          payload:
+            correlation_id: 7d6c5b4a-3928-4170-8e6f-5d4c3b2a1908
+            command: inject_incident
+            incident:
+              type: facility_out_of_service
+              facility_id: ESC-P2
+        - name: trainDelay
+          summary: Next departure delayed 5 minutes
+          headers:
+            correlation_id: 6f7a8b9c-0d1e-4f2a-9b3c-5d6e7f8a9b0c
+            reply_to: amq.gen-Xa2kQ8vR3mT1pL9wZ4yB6c
+          payload:
+            correlation_id: 6f7a8b9c-0d1e-4f2a-9b3c-5d6e7f8a9b0c
+            command: inject_incident
+            incident:
+              type: train_delay
+              delay_minutes: 5
+        - name: facilityOutageRepeat
+          summary: Second ESC-P2 outage while inc-0001 is active (rejected)
+          headers:
+            correlation_id: 4c5d6e7f-8091-4a2b-8c3d-4e5f60718293
+            reply_to: amq.gen-Xa2kQ8vR3mT1pL9wZ4yB6c
+          payload:
+            correlation_id: 4c5d6e7f-8091-4a2b-8c3d-4e5f60718293
+            command: inject_incident
+            incident:
+              type: facility_out_of_service
+              facility_id: ESC-P2
+    clearIncident:
+      name: clearIncident
+      title: Clear incident
+      summary: Clear an active incident and its alert (SIM-18).
+      contentType: application/json
+      headers:
+        $ref: "#/components/schemas/AmqpCommandProperties"
+      correlationId:
+        $ref: "#/components/correlationIds/commandCorrelation"
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/ClearIncidentCommand"
+      examples:
+        - name: clearEscalator
+          summary: Clear the ESC-P2 outage
+          headers:
+            correlation_id: 1a2b3c4d-5e6f-4789-8abc-def012345678
+            reply_to: amq.gen-Xa2kQ8vR3mT1pL9wZ4yB6c
+          payload:
+            correlation_id: 1a2b3c4d-5e6f-4789-8abc-def012345678
+            command: clear_incident
+            incident_id: inc-0001
+    reset:
+      name: reset
+      title: Reset
+      summary: Rebuild the simulated world from a seed at a time (PLAT-07).
+      contentType: application/json
+      headers:
+        $ref: "#/components/schemas/AmqpCommandProperties"
+      correlationId:
+        $ref: "#/components/correlationIds/commandCorrelation"
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/ResetCommand"
+      examples:
+        - name: demoStart
+          summary: Demo start state, seed 42, weekday 07:35:00, 1x
+          headers:
+            correlation_id: 8e9f0a1b-2c3d-4e5f-a6b7-c8d9e0f1a2b3
+            reply_to: amq.gen-Xa2kQ8vR3mT1pL9wZ4yB6c
+          payload:
+            correlation_id: 8e9f0a1b-2c3d-4e5f-a6b7-c8d9e0f1a2b3
+            command: reset
+            seed: 42
+            day_type: weekday
+            time: "07:35:00"
+            multiplier: 1
+    returnToRealtime:
+      name: returnToRealtime
+      title: Return to real time
+      summary: Leave every demo mode and follow the current WIB time again (decision 111).
+      contentType: application/json
+      headers:
+        $ref: "#/components/schemas/AmqpCommandProperties"
+      correlationId:
+        $ref: "#/components/correlationIds/commandCorrelation"
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/ReturnToRealtimeCommand"
+      examples:
+        - name: returnToRealtime
+          summary: Back to real time after a demo run
+          headers:
+            correlation_id: 4d5e6f70-8192-4a3b-8c4d-5e6f708192a3
+            reply_to: amq.gen-Xa2kQ8vR3mT1pL9wZ4yB6c
+          payload:
+            correlation_id: 4d5e6f70-8192-4a3b-8c4d-5e6f708192a3
+            command: return_to_realtime
+    commandAck:
+      name: commandAck
+      title: Command ack
+      summary: Simulator accepted the command.
+      description: >-
+        `incident_id` is set on `inject_incident`; `seq` is the first delta that reflects the
+        command.
+      contentType: application/json
+      correlationId:
+        $ref: "#/components/correlationIds/commandCorrelation"
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/CommandAck"
+      examples:
+        - name: incidentInjected
+          summary: ESC-P2 outage accepted as inc-0001
+          payload:
+            correlation_id: 7d6c5b4a-3928-4170-8e6f-5d4c3b2a1908
+            status: ack
+            command: inject_incident
+            incident_id: inc-0001
+            seq: 497
+    commandReject:
+      name: commandReject
+      title: Command reject
+      summary: Simulator refused the command; `reason` is a stable key (API-07).
+      contentType: application/json
+      correlationId:
+        $ref: "#/components/correlationIds/commandCorrelation"
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/CommandReject"
+      examples:
+        - name: incidentAlreadyActive
+          summary: Second ESC-P2 outage refused, inc-0001 is still active
+          payload:
+            correlation_id: 4c5d6e7f-8091-4a2b-8c3d-4e5f60718293
+            status: reject
+            command: inject_incident
+            reason: incident_already_active

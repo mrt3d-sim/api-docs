@@ -4,8 +4,6 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
-COPY --from=contracts . /contracts
-ENV CONTRACTS_DIR=/contracts
 RUN pnpm build
 
 FROM alpine:3.23.3

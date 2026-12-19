@@ -15,14 +15,14 @@ export class ContractsNotFoundError extends Error {
   readonly path: string;
 
   constructor(path: string) {
-    super(`contracts not found: ${path} (set CONTRACTS_DIR or check out ../platform)`);
+    super(`contracts not found: ${path} (CONTRACTS_DIR, default ./contracts)`);
     this.name = 'ContractsNotFoundError';
     this.path = path;
   }
 }
 
 export const contractsDir = (base: string = process.cwd()): string =>
-  resolve(base, process.env.CONTRACTS_DIR ?? '../platform/contracts');
+  resolve(base, process.env.CONTRACTS_DIR ?? 'contracts');
 
 const readYaml = (path: string): Record<string, unknown> => {
   if (!existsSync(path)) throw new ContractsNotFoundError(path);
