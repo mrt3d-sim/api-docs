@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — auth API
-  version: 0.1.1
+  version: 0.2.0
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -16,7 +16,8 @@ info:
 
     **The access token** is a signed JWT (ES256, type `at+jwt`, 10 minutes) in the cookie `mrt3d_access`. A service
     verifies it with `GET /.well-known/jwks.json` and reads `sub`, `login`, `ver` and `perms` (permissions as
-    `<module>.<action>`). Scripts may send the same token as `Authorization: Bearer` to the `api` and to the gRPC calls;
+    `<module>.<action>`). `name` (the display name) and `roles` (role codes) are there for a page that shows who is
+    signed in; a service must work without them and never decides anything from them. Scripts may send the same token as `Authorization: Bearer` to the `api` and to the gRPC calls;
     the endpoints below read only the cookies. `auth token mint --login <name>` prints one.
 
     **Accounts, roles, invitations and the audit log** are managed over gRPC (`proto/mrt3d/auth/v1/auth.proto`), never
@@ -153,6 +154,7 @@ paths:
                       id: 019bd3a1-6f0e-7c3a-9d2b-5a1c0e7f4b22
                       login: operator.one
                       display_name: Operator One
+                      roles: [operator]
                       permissions: [sim.control]
                       admin_url: null
                       expires_at: "2026-12-19T09:10:00Z"
@@ -164,6 +166,7 @@ paths:
                       id: 019bd3a1-6f0e-7c3a-9d2b-5a1c0e7f4b23
                       login: editor.one
                       display_name: Editor One
+                      roles: [editor]
                       permissions:
                         [content.update, content.view, releases.view, revisions.view, station_facts.update, station_facts.view]
                       admin_url: http://localhost:8082/admin
@@ -366,7 +369,7 @@ components:
     SessionUser:
       type: object
       additionalProperties: false
-      required: [id, login, display_name, permissions, admin_url, expires_at]
+      required: [id, login, display_name, roles, permissions, admin_url, expires_at]
       properties:
         id:
           type: string
@@ -377,6 +380,12 @@ components:
         display_name:
           type: string
           maxLength: 80
+        roles:
+          type: array
+          description: Role codes, sorted; for display only. What a person may do stands in `permissions`
+          items:
+            type: string
+            pattern: "^[a-z][a-z0-9_]{1,31}$"
         permissions:
           type: array
           description: Sorted
@@ -436,7 +445,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [user.disabled, user.roles_changed, user.deleted]
+          enum: [user.disabled, user.roles_changed, user.deleted, user.credentials_changed]
         occurred_at:
           type: string
           format: date-time

@@ -21,7 +21,8 @@ docs:
 
     **The access token** is a signed JWT (ES256, type `at+jwt`, 10 minutes) in the cookie `mrt3d_access`. A service
     verifies it with `GET /.well-known/jwks.json` and reads `sub`, `login`, `ver` and `perms` (permissions as
-    `<module>.<action>`). Scripts may send the same token as `Authorization: Bearer` to the `api` and to the gRPC calls;
+    `<module>.<action>`). `name` (the display name) and `roles` (role codes) are there for a page that shows who is
+    signed in; a service must work without them and never decides anything from them. Scripts may send the same token as `Authorization: Bearer` to the `api` and to the gRPC calls;
     the endpoints below read only the cookies. `auth token mint --login <name>` prints one.
 
     **Accounts, roles, invitations and the audit log** are managed over gRPC (`proto/mrt3d/auth/v1/auth.proto`), never

@@ -26,7 +26,7 @@ Every request of the simulation API (\`api\`), the content API (\`cms\`) and the
 
 Two variables are empty here. Never commit or share a real value.
 
-- \`bearer\`, for the control requests: an access token of an account with the permission \`sim.control\`. It counts for 10 minutes. In the folder of \`platform\`, \`docker compose exec -T auth /auth token mint --login <username>\` prints one, when \`AUTH_SIGNING_KEY\` is set in its \`.env\`.
+- \`bearer\`, for the control requests: an access token of an account with the permission \`sim.control\`. It counts for 10 minutes. In the folder of \`platform\`, \`docker compose exec -T auth /auth token mint --login <username>\` prints one.
 - \`previewKey\`, for "Draft bundle": the value of \`CMS_PREVIEW_KEY\` of your own \`cms\`.
 
 The \`POST\` requests of the auth API send the variable \`origin\` as the \`Origin\` header; it must be an origin that \`auth\` allows. Requests that answer with a redirect do not follow it, so you see the cookies and the target.`;

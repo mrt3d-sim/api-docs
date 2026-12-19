@@ -20,7 +20,7 @@ describe('stripCodes', () => {
   });
 
   it.each(changed)('keeps every other word of: %s', (from, to) => {
-    const withoutCodes = from.replace(/\b(?:[A-Z]{3,}-\d{2}|ADR \d{4}|decision \d+)\b/g, '');
+    const withoutCodes = from.replace(/\b(?:[A-Z]{3,}-\d{2}|ADR \d{4}|decisions? \d+(?: and \d+)?)\b/g, '');
     expect(words(to)).toEqual(words(withoutCodes));
     const gaps = (text: string) => text.match(/\(\s*[,)]|,\s*[).;]|\s[,.;)]|\S {2,}\S/g);
     expect(gaps(to)).toEqual(gaps(from));
@@ -28,6 +28,10 @@ describe('stripCodes', () => {
 
   it('leaves no internal code in the gRPC contract', () => {
     expect(strings(loadGrpc()).filter((t) => INTERNAL_CODE.test(t))).toEqual([]);
+  });
+
+  it('drops a citation of two decisions', () => {
+    expect(stripCodes('Not content (decisions 176 and 257). Local only (decision 256).')).toBe('Not content. Local only.');
   });
 
   it('keeps text that only looks like a code', () => {

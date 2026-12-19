@@ -109,7 +109,7 @@ describe('listMessages', () => {
 describe('account events', () => {
   it('all have an example, the payload of auth/openapi.yaml and one channel', () => {
     const events = listMessages(authEvents, auth);
-    expect(events.map((m) => m.name)).toEqual(['user.disabled', 'user.roles_changed', 'user.deleted']);
+    expect(events.map((m) => m.name)).toEqual(['user.disabled', 'user.roles_changed', 'user.deleted', 'user.credentials_changed']);
     for (const m of events) {
       expect(m).toMatchObject({ schemaName: 'UserEvent', channels: [{ id: 'userEvents', address: 'mrt3d.auth', protocol: 'amqp' }] });
       expect(m.examples.length, m.key).toBeGreaterThan(0);

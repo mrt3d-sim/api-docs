@@ -1,18 +1,22 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — content API
-  version: 0.2.3
+  version: 0.3.0
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
-    Delivery contract of `cms` (Rust, ADR 0011): the texts and station facts of the landing page
-    (`web`). Served on the local machine only.
+    Delivery contract of `cms` (Rust, ADR 0011): the texts, navigation, footer and station facts of the
+    landing page (`web`). Served on the local machine only.
 
     `web` does not call this API when it builds or runs. Publishing commits the `Bundle` to the `web`
     repo (decision 175); `pnpm content:pull` in `web` can fetch a bundle by hand.
 
     The admin operations (save, publish, restore) are forms of the admin pages inside `cms` and are not part
     of this contract, because no other repo calls them. People sign in at `auth` (`auth/openapi.yaml`).
+
+    **Versions of the bundle.** `schema_version` 2 added the navigation, the app cards, the order of the story and the
+    footer, and moved some texts. A release never changes, so one that was published before keeps version 1
+    (`EarlierBundle`); read `schema_version` first.
 
     Error responses share the `ErrorBody` schema; `reason` is a stable key, `message` is
     developer-facing English and is never shown in a UI.
@@ -187,7 +191,9 @@ components:
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Bundle"
+            oneOf:
+              - $ref: "#/components/schemas/Bundle"
+              - $ref: "#/components/schemas/EarlierBundle"
           examples:
             landingPage:
               $ref: "#/components/examples/LandingPage"
@@ -259,26 +265,154 @@ components:
         Everything the landing page takes from the cms. It carries no release number or date, so
         publishing unchanged content gives an identical file.
       additionalProperties: false
-      required: [schema_version, texts, facts]
+      required: [schema_version, texts, navbar, story_order, app_links, footer, facts]
       properties:
         schema_version:
           type: integer
-          enum: [1]
+          enum: [2]
         texts:
           $ref: "#/components/schemas/SiteTexts"
+        navbar:
+          type: array
+          description: Links in the header, in this order. At least one is visible.
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: "#/components/schemas/NavLink"
+        story_order:
+          type: array
+          description: The chapters of the story, each once, in this order.
+          minItems: 4
+          maxItems: 4
+          uniqueItems: true
+          items:
+            type: string
+            enum: [view, clock, incident, dashboard]
+        app_links:
+          type: array
+          description: The cards of the section "Open the apps", in this order; the first visible one stands out.
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: "#/components/schemas/AppLink"
+        footer:
+          $ref: "#/components/schemas/Footer"
         facts:
           type: array
           description: One entry per station. Today only `BHI`.
           minItems: 1
           items:
             $ref: "#/components/schemas/StationFacts"
+    EarlierBundle:
+      type: object
+      description: A release from before version 2, with the bytes it was published with. The admin can restore it; `web` does not read it.
+      required: [schema_version, texts, facts]
+      properties:
+        schema_version:
+          type: integer
+          enum: [1]
+        texts:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/LocalizedText"
+        facts:
+          type: array
+          items:
+            $ref: "#/components/schemas/StationFacts"
+    LinkTarget:
+      description: Where a link goes.
+      oneOf:
+        - type: object
+          title: App
+          description: One of the apps. `web` takes its address from its build settings.
+          additionalProperties: false
+          required: [app]
+          properties:
+            app:
+              type: string
+              enum: [viewer, dashboard, api-docs, cms]
+        - type: object
+          title: Address
+          description: An https address, or a path on this site such as `/#facts`.
+          additionalProperties: false
+          required: [href]
+          properties:
+            href:
+              type: string
+              maxLength: 300
+              pattern: '^(https://[^\s\\]+|/([^\s/\\][^\s\\]*)?)$'
+    NavLink:
+      type: object
+      additionalProperties: false
+      required: [key, label, target, visible]
+      properties:
+        key:
+          description: Unique in its list.
+          $ref: "#/components/schemas/FactKey"
+        label:
+          $ref: "#/components/schemas/LocalizedText"
+        target:
+          $ref: "#/components/schemas/LinkTarget"
+        visible:
+          type: boolean
+          description: A hidden link stays in the bundle and is not shown.
+    AppLink:
+      type: object
+      additionalProperties: false
+      required: [key, label, description, target, visible]
+      properties:
+        key:
+          description: Unique in its list.
+          $ref: "#/components/schemas/FactKey"
+        label:
+          $ref: "#/components/schemas/LocalizedText"
+        description:
+          $ref: "#/components/schemas/LocalizedText"
+        target:
+          $ref: "#/components/schemas/LinkTarget"
+        visible:
+          type: boolean
+    Footer:
+      type: object
+      additionalProperties: false
+      required: [note, groups]
+      properties:
+        note:
+          $ref: "#/components/schemas/LocalizedText"
+        groups:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/FooterGroup"
+    FooterGroup:
+      type: object
+      additionalProperties: false
+      required: [key, title, links, visible]
+      properties:
+        key:
+          description: Unique in the footer.
+          $ref: "#/components/schemas/FactKey"
+        title:
+          description: Names the group for assistive technology; not drawn.
+          $ref: "#/components/schemas/LocalizedText"
+        links:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/NavLink"
+        visible:
+          type: boolean
     SiteTexts:
       type: object
       description: >-
-        Texts by the message key `web` uses. Architecture, recording data, disclaimer and interface
-        text are not content and stay in code (decision 176).
+        Texts by the message key `web` uses. The disclaimer, interface text, the architecture diagram and the recording
+        graph are not content and stay in code (decisions 176 and 257). `hero.local`, `links.note` and `links.localHint`
+        are shown only when the apps run on the local machine (decision 256).
       additionalProperties: false
       required:
+        - meta.title
         - meta.description
         - meta.ogAlt
         - hero.lede
@@ -326,22 +460,23 @@ components:
         - why.body
         - how.title
         - how.body
+        - jump.label
+        - jump.about
+        - jump.facts
+        - jump.links
+        - architecture.title
+        - architecture.intro
         - facts.title
         - facts.intro
         - links.title
-        - links.dashboard.name
-        - links.dashboard.desc
-        - links.viewer.name
-        - links.viewer.desc
-        - links.apiDocs.name
-        - links.apiDocs.desc
         - links.howToRun
         - links.note
+        - links.localHint
         - notFound.title
         - notFound.body
         - notFound.home
-        - footer.note
       properties:
+        meta.title: { $ref: "#/components/schemas/LocalizedText" }
         meta.description: { $ref: "#/components/schemas/LocalizedText" }
         meta.ogAlt: { $ref: "#/components/schemas/LocalizedText" }
         hero.lede: { $ref: "#/components/schemas/LocalizedText" }
@@ -389,21 +524,21 @@ components:
         why.body: { $ref: "#/components/schemas/LocalizedText" }
         how.title: { $ref: "#/components/schemas/LocalizedText" }
         how.body: { $ref: "#/components/schemas/LocalizedText" }
+        jump.label: { $ref: "#/components/schemas/LocalizedText" }
+        jump.about: { $ref: "#/components/schemas/LocalizedText" }
+        jump.facts: { $ref: "#/components/schemas/LocalizedText" }
+        jump.links: { $ref: "#/components/schemas/LocalizedText" }
+        architecture.title: { $ref: "#/components/schemas/LocalizedText" }
+        architecture.intro: { $ref: "#/components/schemas/LocalizedText" }
         facts.title: { $ref: "#/components/schemas/LocalizedText" }
         facts.intro: { $ref: "#/components/schemas/LocalizedText" }
         links.title: { $ref: "#/components/schemas/LocalizedText" }
-        links.dashboard.name: { $ref: "#/components/schemas/LocalizedText" }
-        links.dashboard.desc: { $ref: "#/components/schemas/LocalizedText" }
-        links.viewer.name: { $ref: "#/components/schemas/LocalizedText" }
-        links.viewer.desc: { $ref: "#/components/schemas/LocalizedText" }
-        links.apiDocs.name: { $ref: "#/components/schemas/LocalizedText" }
-        links.apiDocs.desc: { $ref: "#/components/schemas/LocalizedText" }
         links.howToRun: { $ref: "#/components/schemas/LocalizedText" }
         links.note: { $ref: "#/components/schemas/LocalizedText" }
+        links.localHint: { $ref: "#/components/schemas/LocalizedText" }
         notFound.title: { $ref: "#/components/schemas/LocalizedText" }
         notFound.body: { $ref: "#/components/schemas/LocalizedText" }
         notFound.home: { $ref: "#/components/schemas/LocalizedText" }
-        footer.note: { $ref: "#/components/schemas/LocalizedText" }
     StationFacts:
       type: object
       additionalProperties: false
@@ -474,10 +609,11 @@ components:
           $ref: "#/components/schemas/LocalizedText"
   examples:
     LandingPage:
-      summary: Landing page, 2026-12-19 (facts shortened)
+      summary: Landing page (facts shortened)
       value:
-        schema_version: 1
+        schema_version: 2
         texts:
+          meta.title: { id: "Simulasi Stasiun 3D", en: "3D Station Simulation" }
           meta.description: { id: "Simulasi 3D stasiun MRT Jakarta Bundaran HI: apa, mengapa, dan bagaimana. Konsep/demo dengan data simulasi.", en: "3D simulation of Bundaran HI, an underground MRT Jakarta station: what, why and how. Concept/demo with simulated data." }
           meta.ogAlt: { id: "Simulasi Stasiun 3D: grafik okupansi jalur dari simulasi stasiun Bundaran HI. Konsep/demo, data disimulasikan.", en: "3D Station Simulation: the track-occupancy graph from the Bundaran HI station simulation. Concept/demo, data simulated." }
           hero.lede: { id: "Stasiun bawah tanah Bundaran HI di peramban. Satu simulasi di server menggerakkan kereta, kepadatan penumpang, dan gangguan; lihat dalam 3D atau dari dasbor operasi.", en: "The Bundaran HI underground station in your browser. One server-side simulation drives the trains, the crowds and the faults; watch it in 3D or from the operations dashboard." }
@@ -524,33 +660,131 @@ components:
           why.title: { id: "Mengapa dibuat", en: "Why it exists" }
           why.body: { id: "Proyek ini adalah konsep untuk memperlihatkan bagaimana sistem tingkat stasiun dapat dirancang: simulator, broker pesan, API, serta klien 3D dan 2D. Semua kondisi di layar dihasilkan simulator, dan proyek ini bukan alat untuk menjalankan stasiun sungguhan.", en: "This is a concept that shows how a station-level system could be designed: a simulator, a message broker, an API, and 3D and 2D clients. Every state on screen comes from the simulator, and it is not a tool for running a real station." }
           how.title: { id: "Cara kerjanya", en: "How it works" }
-          how.body: { id: "Simulator Go menerbitkan kejadian ke RabbitMQ. API Go + Gin meneruskannya lewat WebSocket ke dasbor dan tampilan 3D. Kontrak ditulis dalam OpenAPI dan AsyncAPI, dan semuanya berjalan lokal di satu laptop dengan docker compose.", en: "A Go simulator publishes events to RabbitMQ. A Go + Gin API relays them over WebSocket to the dashboard and the 3D view. Contracts are written in OpenAPI and AsyncAPI, and everything runs locally on one laptop with docker compose." }
+          how.body: { id: "Simulator Go menerbitkan kejadian ke RabbitMQ. API Go + Gin meneruskannya lewat WebSocket ke dasbor dan tampilan 3D. Kontrak ditulis dalam OpenAPI dan AsyncAPI, dan semuanya bisa dijalankan di satu laptop dengan docker compose.", en: "A Go simulator publishes events to RabbitMQ. A Go + Gin API relays them over WebSocket to the dashboard and the 3D view. Contracts are written in OpenAPI and AsyncAPI, and everything can run on one laptop with docker compose." }
+          jump.label: { id: "Di halaman ini", en: "On this page" }
+          jump.about: { id: "Mengapa dan cara kerja", en: "Why and how" }
+          jump.facts: { id: "Fakta stasiun", en: "Station facts" }
+          jump.links: { id: "Aplikasi", en: "Apps" }
+          architecture.title: { id: "Arsitektur", en: "Architecture" }
+          architecture.intro: { id: "Simulator menerbitkan kejadian ke broker, API meneruskannya ke klien lewat WebSocket, dan perintah mengalir kembali ke simulator. Terpisah dari itu, layanan konten menerbitkan teks dan fakta stasiun di halaman ini sebagai komit. Satu layanan masuk memberi tahu setiap aplikasi siapa yang boleh mengendalikan simulasi atau mengubah konten.", en: "The simulator publishes events to a broker, the API relays them to clients over WebSocket, and commands flow back to the simulator. Separately, a content service publishes the texts and station facts of this page as a commit. One sign-in service tells every app who may control the simulation or edit content." }
           facts.title: { id: "Fakta stasiun Bundaran HI", en: "Bundaran HI station facts" }
           facts.intro: { id: "Dari situs publik MRT Jakarta; tiap baris menautkan sumbernya dan tanggal aksesnya.", en: "From public MRT Jakarta sites; each row links its source and the date it was accessed." }
           links.title: { id: "Buka aplikasi", en: "Open the apps" }
-          links.dashboard.name: { id: "Dasbor", en: "Dashboard" }
-          links.dashboard.desc: { id: "Panel operasi 2D: grafik okupansi jalur, kepadatan peron, fasilitas, peringatan, dan kontrol simulasi.", en: "2D operations panel: the track-occupancy graph, platform crowding, facilities, alerts and simulation controls." }
-          links.viewer.name: { id: "Tampilan 3D", en: "3D view" }
-          links.viewer.desc: { id: "Stasiun, kereta, dan kepadatan penumpang dalam 3D.", en: "The station, trains and crowd density in 3D." }
-          links.apiDocs.name: { id: "Dokumentasi API", en: "API docs" }
-          links.apiDocs.desc: { id: "Referensi OpenAPI dan AsyncAPI beserta panduan.", en: "OpenAPI and AsyncAPI reference with guides." }
           links.howToRun: { id: "cara menjalankan", en: "how to run them" }
-          links.note: { id: "Ketiganya berjalan di komputer lokal. Kalau aplikasi tidak terbuka, jalankan dulu:", en: "All three run on the local machine. If an app does not open, start it first:" }
+          links.note: { id: "Semua aplikasi berjalan di komputer lokal. Kalau aplikasi tidak terbuka, jalankan dulu:", en: "All of them run on the local machine. If an app does not open, start it first:" }
+          links.localHint: { id: "Aplikasi lokal; jalankan dulu", en: "Local app; start it first" }
           notFound.title: { id: "Halaman tidak ditemukan", en: "Page not found" }
           notFound.body: { id: "Alamat ini tidak ada di situs ini. Simulasi, arsitektur, dan fakta stasiun semuanya ada di beranda.", en: "This address does not exist on this site. The simulation, the architecture and the station facts are all on the home page." }
           notFound.home: { id: "Ke beranda", en: "Go to the home page" }
-          footer.note: { id: "Simulasi Stasiun 3D", en: "3D Station Simulation" }
+        navbar:
+          - key: viewer
+            label: { id: "Tampilan 3D", en: "3D view" }
+            target: { app: viewer }
+            visible: true
+          - key: dashboard
+            label: { id: "Dasbor", en: "Dashboard" }
+            target: { app: dashboard }
+            visible: true
+          - key: api-docs
+            label: { id: "Dokumentasi API", en: "API docs" }
+            target: { app: api-docs }
+            visible: true
+          - key: cms
+            label: { id: "CMS", en: "CMS" }
+            target: { app: cms }
+            visible: true
+        story_order: [view, clock, incident, dashboard]
+        app_links:
+          - key: viewer
+            label: { id: "Tampilan 3D", en: "3D view" }
+            description: { id: "Stasiun, kereta, dan kepadatan penumpang dalam 3D.", en: "The station, trains and crowd density in 3D." }
+            target: { app: viewer }
+            visible: true
+          - key: dashboard
+            label: { id: "Dasbor", en: "Dashboard" }
+            description: { id: "Panel operasi 2D: grafik okupansi jalur, kepadatan peron, fasilitas, peringatan, dan kontrol simulasi.", en: "2D operations panel: the track-occupancy graph, platform crowding, facilities, alerts and simulation controls." }
+            target: { app: dashboard }
+            visible: true
+          - key: api-docs
+            label: { id: "Dokumentasi API", en: "API docs" }
+            description: { id: "Referensi OpenAPI dan AsyncAPI beserta panduan.", en: "OpenAPI and AsyncAPI reference with guides." }
+            target: { app: api-docs }
+            visible: true
+          - key: cms
+            label: { id: "CMS", en: "CMS" }
+            description: { id: "Kelola teks dan fakta halaman ini, pengguna, dan perannya. Perlu masuk.", en: "Manage the texts and facts of this page, its users and their roles. Needs sign-in." }
+            target: { app: cms }
+            visible: true
+        footer:
+          note: { id: "Simulasi Stasiun 3D", en: "3D Station Simulation" }
+          groups:
+            - key: page
+              title: { id: "Di halaman ini", en: "On this page" }
+              visible: true
+              links:
+                - key: about
+                  label: { id: "Mengapa dan cara kerja", en: "Why and how" }
+                  target: { href: "/#why" }
+                  visible: true
+                - key: architecture
+                  label: { id: "Arsitektur", en: "Architecture" }
+                  target: { href: "/#architecture" }
+                  visible: true
+                - key: facts
+                  label: { id: "Fakta stasiun", en: "Station facts" }
+                  target: { href: "/#facts" }
+                  visible: true
+                - key: apps
+                  label: { id: "Aplikasi", en: "Apps" }
+                  target: { href: "/#links" }
+                  visible: true
+            - key: apps
+              title: { id: "Aplikasi dan kode", en: "Apps and code" }
+              visible: true
+              links:
+                - key: viewer
+                  label: { id: "Tampilan 3D", en: "3D view" }
+                  target: { app: viewer }
+                  visible: true
+                - key: dashboard
+                  label: { id: "Dasbor", en: "Dashboard" }
+                  target: { app: dashboard }
+                  visible: true
+                - key: api-docs
+                  label: { id: "Dokumentasi API", en: "API docs" }
+                  target: { app: api-docs }
+                  visible: true
+                - key: cms
+                  label: { id: "CMS", en: "CMS" }
+                  target: { app: cms }
+                  visible: true
+                - key: source
+                  label: { id: "Kode sumber", en: "Source code" }
+                  target: { href: "https://github.com/mrt3d-sim/web" }
+                  visible: true
+                - key: licence
+                  label: { id: "Lisensi: MIT (kode), CC BY 4.0 (dokumen)", en: "Licence: MIT (code), CC BY 4.0 (docs)" }
+                  target: { href: "https://github.com/mrt3d-sim/web/blob/main/README.md#licence" }
+                  visible: true
+            - key: credit
+              title: { id: "Pembuat", en: "Author" }
+              visible: true
+              links:
+                - key: author
+                  label: { id: "Dibuat oleh Dida Patria · github.com/didapatria", en: "Built by Dida Patria · github.com/didapatria" }
+                  target: { href: "https://github.com/didapatria" }
+                  visible: true
         facts:
           - station_id: BHI
             sources:
               - key: station
                 label: { id: "Halaman stasiun", en: "Station page" }
                 url: https://www.jakartamrt.co.id/layanan-pelanggan/stasiun/bundaran-hi-bank-jakarta
-                accessed: "2026-12-17"
+                accessed: "2026-11-19"
               - key: business
                 label: { id: "Situs bisnis", en: "Business site" }
                 url: https://bisnis.jakartamrt.co.id/location/details/12
-                accessed: "2026-12-17"
+                accessed: "2026-12-07"
             groups:
               - key: structure
                 title: { id: "Bangunan", en: "Structure" }

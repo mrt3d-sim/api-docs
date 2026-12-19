@@ -5,7 +5,7 @@ export const esc = (t: string): string =>
 
 export const capitalize = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
-const CODE = '(?:(?:API|ASSET|DASH|DOCS|NFR|PLAT|SIM|VIEW|WEB)-\\d+|ADR \\d+|decision \\d+)';
+const CODE = '(?:(?:API|ASSET|DASH|DOCS|NFR|PLAT|SIM|VIEW|WEB)-\\d+|ADR \\d+|decisions? \\d+(?: and \\d+)?)';
 export const INTERNAL_CODE = new RegExp(`\\b(?:${CODE}|PRD)\\b`);
 const CITATION = new RegExp(`\\s*\\(${CODE}(?:,\\s+${CODE})*\\)|,\\s+${CODE}`, 'g');
 
