@@ -41,7 +41,7 @@ for (const path of routes()) {
     };
     await scan();
     // Scalar renders operations as they scroll into view.
-    for (let i = 0; i < 80 && path === '/reference/rest/'; i++) {
+    for (let i = 0; i < 80 && ['/reference/rest/', '/reference/content/'].includes(path); i++) {
       const moved = await page.locator('#scalar-root').evaluate((root) => {
         const scroller = [root, ...root.querySelectorAll('*')].find((n) => n.scrollHeight > n.clientHeight + 50 && getComputedStyle(n).overflowY !== 'visible')!;
         const before = scroller.scrollTop;
@@ -55,7 +55,7 @@ for (const path of routes()) {
   });
 }
 
-for (const path of ['/reference/rest-examples/', '/reference/stream/']) {
+for (const path of ['/reference/rest-examples/', '/reference/stream/', '/reference/content-examples/']) {
   test(`example payloads wrap, so none needs scrolling on ${path}`, async ({ page }) => {
     await page.goto(path);
     const blocks = await page.locator('.example-block pre').evaluateAll((pres) => pres.map((p) => p.scrollWidth - p.clientWidth));

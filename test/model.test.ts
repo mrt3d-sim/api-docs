@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContracts } from '../src/contracts/load.ts';
 import { listChannels, listMessages, listOperations, modelHref, obj, refName } from '../src/contracts/model.ts';
 
-const { openapi, asyncapi } = loadContracts();
+const { openapi, asyncapi, cms } = loadContracts();
 const operations = listOperations(openapi);
 const messages = listMessages(asyncapi, openapi);
 
@@ -32,7 +32,7 @@ describe('listOperations', () => {
   });
 
   it('gives every response at least one example', () => {
-    for (const op of operations) {
+    for (const op of [...operations, ...listOperations(cms)]) {
       expect(op.responses.length, op.operationId).toBeGreaterThan(0);
       for (const r of op.responses) {
         expect(r.examples.length, `${op.operationId} ${r.status}`).toBeGreaterThanOrEqual(1);

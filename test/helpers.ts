@@ -8,7 +8,7 @@ export const realContracts = (): string => contractsDir();
 
 export const copyContracts = (): string => {
   const dir = mkdtempSync(join(tmpdir(), 'api-docs-contracts-'));
-  for (const file of ['openapi.yaml', 'asyncapi.yaml']) {
+  for (const file of ['openapi.yaml', 'asyncapi.yaml', 'cms/openapi.yaml']) {
     cpSync(join(realContracts(), file), join(dir, file));
   }
   return dir;

@@ -17,6 +17,8 @@ export const SIDEBAR = [
       { label: 'Referensi REST API', translations: { en: 'REST API reference' }, link: '/reference/rest/' },
       { label: 'Contoh REST', translations: { en: 'REST examples' }, link: '/reference/rest-examples/' },
       { label: 'Stream, event, dan perintah', translations: { en: 'Stream, events and commands' }, link: '/reference/stream/' },
+      { label: 'Referensi API konten', translations: { en: 'Content API reference' }, link: '/reference/content/' },
+      { label: 'Contoh API konten', translations: { en: 'Content API examples' }, link: '/reference/content-examples/' },
     ],
   },
 ];

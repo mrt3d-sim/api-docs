@@ -44,6 +44,15 @@ describe('lintContracts', () => {
     expect(res.stderr.length).toBeGreaterThan(0);
   }, SLOW);
 
+  it('rejects a content API example that does not match its schema', async () => {
+    const dir = copyContracts();
+    mutateYaml(dir, 'cms/openapi.yaml', (d) => {
+      delete d.components.examples.LandingPage.value.texts['hero.title'].en;
+    });
+    const problems = await lintContracts(dir);
+    expect(problems.some((p) => /^redocly lint failed[^]*cms\/openapi\.yaml/.test(p))).toBe(true);
+  }, SLOW);
+
   it('rejects an AsyncAPI delta example missing a required field', async () => {
     const dir = copyContracts();
     const openapi = parse(readFileSync(join(dir, 'openapi.yaml'), 'utf8'));

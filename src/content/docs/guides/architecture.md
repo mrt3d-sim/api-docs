@@ -53,4 +53,5 @@ panggilan dan pemetaan status.
 
 - [Stream, event, dan perintah](/reference/stream/): setiap pesan WebSocket dan RabbitMQ beserta contohnya
 - [Referensi REST API](/reference/rest/): setiap operasi REST
+- [Referensi API konten](/reference/content/): teks dan fakta stasiun di halaman landing, dari layanan yang terpisah dari simulasi
 - [Mode mock](/guides/mock-modes/): menjalankan satu bagian tanpa bagian lain

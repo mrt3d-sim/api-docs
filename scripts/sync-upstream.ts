@@ -8,6 +8,7 @@ const FILES = [
   { from: '../platform/design/tokens.css', to: 'src/styles/tokens.css', required: true },
   { from: '../platform/contracts/openapi.yaml', to: 'contracts/openapi.yaml', required: true },
   { from: '../platform/contracts/asyncapi.yaml', to: 'contracts/asyncapi.yaml', required: true },
+  { from: '../platform/contracts/cms/openapi.yaml', to: 'contracts/cms/openapi.yaml', required: true },
   // ../assets is not checked out in CI, so the marks are only compared where it exists.
   { from: '../assets/dist/brand/logo-light.svg', to: 'src/assets/brand/logo-light.svg', required: false },
   { from: '../assets/dist/brand/logo-dark.svg', to: 'src/assets/brand/logo-dark.svg', required: false },

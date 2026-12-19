@@ -29,10 +29,10 @@ describe('sync-upstream', () => {
     expect(run(app, '--check').status).toBe(0);
 
     appendFileSync(join(app, 'src/styles/tokens.css'), '/* local edit */\n');
-    for (const file of ['openapi.yaml', 'asyncapi.yaml']) appendFileSync(join(app, 'contracts', file), '# local edit\n');
+    for (const file of ['openapi.yaml', 'asyncapi.yaml', 'cms/openapi.yaml']) appendFileSync(join(app, 'contracts', file), '# local edit\n');
     const drift = run(app, '--check');
     expect(drift.status).toBe(1);
-    for (const file of ['tokens.css', 'openapi.yaml', 'asyncapi.yaml']) {
+    for (const file of ['tokens.css', 'contracts/openapi.yaml', 'asyncapi.yaml', 'cms/openapi.yaml']) {
       expect(drift.stderr).toMatch(new RegExp(`drift .*${file}`));
     }
 

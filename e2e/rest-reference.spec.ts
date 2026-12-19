@@ -1,69 +1,73 @@
 import { expect, test } from '@playwright/test';
 import { loadContracts } from '../src/contracts/load.ts';
 import { listOperations } from '../src/contracts/model.ts';
+import { REST_APIS } from '../src/contracts/rest-apis.ts';
+import { UI } from '../src/i18n.ts';
 import { expectDisclaimerAboveFold, viewports } from './helpers.ts';
 import { containsPath } from './paths.ts';
 
 const SPEED = '#tag/control/POST/api/v1/control/speed';
-const { openapi } = loadContracts();
-const paths = [...new Set(listOperations(openapi).map((o) => o.path))];
+const contracts = loadContracts();
 
 for (const viewport of viewports) {
   test.describe(`REST reference at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
 
-    test('scalar mounts, disclaimer stays above the fold, paths render, no external requests', async ({
-      page,
-    }) => {
-      const hosts = new Set<string>();
-      page.on('request', (req) => {
-        const url = new URL(req.url());
-        if (url.protocol === 'http:' || url.protocol === 'https:') hosts.add(url.hostname);
-      });
-      const errors: string[] = [];
-      page.on('pageerror', (e) => errors.push(e.message));
+    for (const { slug, doc } of REST_APIS) {
+      test(`${slug}: scalar mounts, disclaimer stays above the fold, paths render, no external requests`, async ({
+        page,
+      }) => {
+        const paths = [...new Set(listOperations(contracts[doc]).map((o) => o.path))];
+        const hosts = new Set<string>();
+        page.on('request', (req) => {
+          const url = new URL(req.url());
+          if (url.protocol === 'http:' || url.protocol === 'https:') hosts.add(url.hostname);
+        });
+        const errors: string[] = [];
+        page.on('pageerror', (e) => errors.push(e.message));
 
-      await page.goto('/en/reference/rest/');
-      await page.locator('.scalar-app').first().waitFor({ state: 'attached' });
-      await expect(page.locator('#scalar-root .scalar-app')).toBeVisible();
-      await expectDisclaimerAboveFold(page);
+        await page.goto(`/en/reference/${slug}/`);
+        await page.locator('.scalar-app').first().waitFor({ state: 'attached' });
+        await expect(page.locator('#scalar-root .scalar-app')).toBeVisible();
+        await expectDisclaimerAboveFold(page);
 
-      // Scalar renders operations lazily as they scroll into view; scroll its container to the end
-      // while collecting rendered text, then require every contract path to have been seen.
-      const seen = new Set<string>();
-      const root = page.locator('#scalar-root');
-      const scrollers = await root.evaluateHandle((el) =>
-        [el, ...el.querySelectorAll('*')].filter(
-          (n) => n instanceof HTMLElement && n.scrollHeight > n.clientHeight + 50,
-        ),
-      );
-      const count = await scrollers.evaluate((a) => a.length);
-      for (let step = 0; step < 200 && seen.size < paths.length; step++) {
-        const text = await root.innerText();
-        for (const p of paths) if (containsPath(text, p)) seen.add(p);
-        const moved = await scrollers.evaluate(
-          (a, n) => {
-            let m = false;
-            for (const el of a as HTMLElement[]) {
-              const before = el.scrollTop;
-              el.scrollTop += 600;
-              if (el.scrollTop !== before) m = true;
-            }
-            return n >= 0 && m;
-          },
-          count,
+        // Scalar renders operations lazily as they scroll into view; scroll its container to the end
+        // while collecting rendered text, then require every contract path to have been seen.
+        const seen = new Set<string>();
+        const root = page.locator('#scalar-root');
+        const scrollers = await root.evaluateHandle((el) =>
+          [el, ...el.querySelectorAll('*')].filter(
+            (n) => n instanceof HTMLElement && n.scrollHeight > n.clientHeight + 50,
+          ),
         );
-        if (!moved) break;
-        await page.waitForTimeout(50);
-      }
-      expect(paths.filter((p) => !seen.has(p))).toEqual([]);
-      await expect(page.getByText('Ask AI')).toHaveCount(0);
+        const count = await scrollers.evaluate((a) => a.length);
+        for (let step = 0; step < 200 && seen.size < paths.length; step++) {
+          const text = await root.innerText();
+          for (const p of paths) if (containsPath(text, p)) seen.add(p);
+          const moved = await scrollers.evaluate(
+            (a, n) => {
+              let m = false;
+              for (const el of a as HTMLElement[]) {
+                const before = el.scrollTop;
+                el.scrollTop += 600;
+                if (el.scrollTop !== before) m = true;
+              }
+              return n >= 0 && m;
+            },
+            count,
+          );
+          if (!moved) break;
+          await page.waitForTimeout(50);
+        }
+        expect(paths.filter((p) => !seen.has(p))).toEqual([]);
+        await expect(page.getByText('Ask AI')).toHaveCount(0);
 
-      await page.waitForLoadState('networkidle');
-      expect(errors).toEqual([]);
-      expect([...hosts].filter((h) => h !== 'localhost' && h !== '127.0.0.1')).toEqual([]);
-      await expectDisclaimerAboveFold(page);
-    });
+        await page.waitForLoadState('networkidle');
+        expect(errors).toEqual([]);
+        expect([...hosts].filter((h) => h !== 'localhost' && h !== '127.0.0.1')).toEqual([]);
+        await expectDisclaimerAboveFold(page);
+      });
+    }
 
     test('a sidebar operation opens in Scalar without scrolling the window', async ({ page }) => {
       await page.goto('/en/reference/rest/');
@@ -135,10 +139,25 @@ for (const viewport of viewports) {
   });
 }
 
-test('the REST page has the contract title', async ({ page }) => {
-  await page.goto('/en/reference/rest/');
-  await expect(page.locator('#scalar-root h1')).toHaveText((openapi.info as { title: string }).title);
-});
+for (const { slug, doc } of REST_APIS) {
+  test(`the ${slug} page has the contract title`, async ({ page }) => {
+    await page.goto(`/en/reference/${slug}/`);
+    await expect(page.locator('#scalar-root h1')).toHaveText((contracts[doc].info as { title: string }).title);
+  });
+}
+
+for (const [prefix, { contentNote }] of [['', UI.id], ['/en', UI.en]] as const) {
+  test(`${prefix}/reference/content/ says that the service is separate, and its links stay on its own contract`, async ({ page }) => {
+    await page.goto(`${prefix}/reference/content/`);
+    await expect(page.locator('#scalar-root').getByText(contentNote)).toBeVisible();
+    await expect(page.locator('#scalar-root').getByRole('link', { name: 'YAML' })).toHaveAttribute('href', '/cms/openapi.yaml');
+    const operation = page.locator('#starlight__sidebar a[href*="#tag/content/GET/api/v1/preview"]');
+    await operation.click();
+    await expect(page).toHaveURL(new RegExp(`${prefix}/reference/content/#tag/content/GET/api/v1/preview$`));
+    await expect(operation).toHaveAttribute('aria-current', 'location');
+    await expect(page.locator('[id$="tag/content/GET/api/v1/preview"]').first()).toBeInViewport();
+  });
+}
 
 test('a model link leaves space between the disclaimer and the model', async ({ page }) => {
   await page.goto('/en/reference/rest/#models/Delta');
@@ -152,7 +171,7 @@ test('a model link leaves space between the disclaimer and the model', async ({ 
 test('the REST page says that it is loading, and the line goes away', async ({ page }) => {
   let release = (): void => {};
   const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route('**/_astro/rest*.js', async (route) => {
+  await page.route('**/_astro/_api_*.js', async (route) => {
     await held;
     await route.continue();
   });
@@ -164,7 +183,7 @@ test('the REST page says that it is loading, and the line goes away', async ({ p
 });
 
 test('the REST page offers the examples and the YAML when its script does not load', async ({ page }) => {
-  await page.route('**/_astro/rest*.js', (route) => route.abort());
+  await page.route('**/_astro/_api_*.js', (route) => route.abort());
   await page.goto('/en/reference/rest/');
   const failed = page.getByRole('alert');
   await expect(failed).toContainText('did not load');

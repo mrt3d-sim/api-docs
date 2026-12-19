@@ -52,4 +52,5 @@ calls and the status mapping.
 
 - [Stream, events and commands](/en/reference/stream/): every WebSocket and RabbitMQ message with an example
 - [REST API reference](/en/reference/rest/): every REST operation
+- [Content API reference](/en/reference/content/): texts and station facts of the landing page, from a service separate from the simulation
 - [Mock modes](/en/guides/mock-modes/): running a part without the rest

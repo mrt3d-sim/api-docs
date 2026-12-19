@@ -27,11 +27,11 @@ const run = (label: string, cmd: string, args: string[], env: NodeJS.ProcessEnv 
 
 export const lintContracts = async (dir: string): Promise<string[]> => {
   const abs = resolve(dir);
-  const openapi = join(abs, 'openapi.yaml');
+  const openapi = ['openapi.yaml', 'cms/openapi.yaml'].map((file) => join(abs, file));
   const asyncapi = join(abs, 'asyncapi.yaml');
 
   const problems = [
-    ...(await run('redocly lint', bin('redocly'), ['lint', openapi, '--config', join(root, 'redocly.yaml')], redoclyEnv)),
+    ...(await run('redocly lint', bin('redocly'), ['lint', ...openapi, '--config', join(root, 'redocly.yaml')], redoclyEnv)),
   ];
   try {
     const found = await validateAsyncapi(asyncapi);

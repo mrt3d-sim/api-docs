@@ -6,9 +6,9 @@ const strings = (v: unknown): string[] =>
   typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
 const words = (text: string): string[] => text.match(/[^\s()|,.;:]+/g) ?? [];
 
-const { openapi, asyncapi } = loadContracts();
-const before = strings([openapi, asyncapi]);
-const after = strings(stripCodes([openapi, asyncapi]));
+const { openapi, asyncapi, cms } = loadContracts();
+const before = strings([openapi, asyncapi, cms]);
+const after = strings(stripCodes([openapi, asyncapi, cms]));
 const changed = before.flatMap((text, i) => (text === after[i] ? [] : [[text, after[i]!] as const]));
 
 describe('stripCodes', () => {

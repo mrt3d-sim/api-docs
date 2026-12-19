@@ -4,17 +4,22 @@ import { Aside } from '@astrojs/starlight/components';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { loadContracts } from '../../../contracts/load.ts';
 import { listOperations, operationAnchor } from '../../../contracts/model.ts';
+import { restPaths, type RestApi } from '../../../contracts/rest-apis.ts';
 import { capitalize, esc, exampleLabel, md, stripCodes } from '../../../contracts/format.ts';
 import ExampleBlock from '../../../components/ExampleBlock.astro';
 import { UI, base, type Lang } from '../../../i18n.ts';
 
-export const getStaticPaths = () => [{ params: { locale: undefined } }, { params: { locale: 'en' } }];
+export const getStaticPaths = restPaths;
+interface Props {
+  api: RestApi;
+}
+const { api } = Astro.props;
 // Decision 147: the reference is generated from the English contracts; the Indonesian page adds a note.
 const lang: Lang = Astro.params.locale === 'en' ? 'en' : 'id';
 const t = UI[lang];
 const b = base(lang);
 
-const operations = listOperations(stripCodes(loadContracts()).openapi);
+const operations = listOperations(stripCodes(loadContracts())[api.doc]);
 const tags = [...new Set(operations.map((o) => o.tag))];
 const tagSlug = (tag: string) => `tag-${tag.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 const headings = tags.flatMap((tag) => [
@@ -25,10 +30,11 @@ const headings = tags.flatMap((tag) => [
 ]);
 ---
 
-<StarlightPage frontmatter={{ title: t.examplesTitle, description: t.examplesDescription }} headings={headings}>
+<StarlightPage frontmatter={{ title: t[`${api.slug}ExamplesTitle`], description: t[`${api.slug}ExamplesDescription`] }} headings={headings}>
   {t.englishNote && <Aside>{t.englishNote}</Aside>}
+  {t[`${api.slug}Note`] && <Aside>{t[`${api.slug}Note`]}</Aside>}
   <div lang="en">
-  <p>Every request and response example from the OpenAPI contract; all values are simulated.</p>
+  <p>Every request and response example from the OpenAPI contract{api.slug === 'rest' && '; all values are simulated'}.</p>
   {
     tags.map((tag) => (
       <>
@@ -42,7 +48,7 @@ const headings = tags.flatMap((tag) => [
                 <code set:html={`${op.method} ${esc(op.path).replaceAll('/', '/<wbr>')}`} />
               </p>
               <p>
-                <a href={`${b}/reference/rest/#${operationAnchor(op)}`}>Open in the REST API reference</a>
+                <a href={`${b}/reference/${api.slug}/#${operationAnchor(op)}`}>Open in the {UI.en[`${api.slug}Title`]}</a>
               </p>
               {op.requestExamples.length > 0 && <h4>Request</h4>}
               {op.requestExamples.map((e) => (

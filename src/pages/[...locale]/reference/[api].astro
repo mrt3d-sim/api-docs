@@ -3,17 +3,26 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { loadContracts } from '../../../contracts/load.ts';
 import { capitalize, stripCodes } from '../../../contracts/format.ts';
 import { listOperations, operationAnchor } from '../../../contracts/model.ts';
+import { restPaths, type RestApi } from '../../../contracts/rest-apis.ts';
 import { DISCLAIMER } from '../../../disclaimer.ts';
 import { SIDEBAR } from '../../../sidebar.ts';
 import { UI, base, type Lang } from '../../../i18n.ts';
 
-export const getStaticPaths = () => [{ params: { locale: undefined } }, { params: { locale: 'en' } }];
+export const getStaticPaths = restPaths;
+interface Props {
+  api: RestApi;
+}
+const { api } = Astro.props;
 // Decision 147: the reference is generated from the English contracts; the Indonesian page adds a note.
 const lang: Lang = Astro.params.locale === 'en' ? 'en' : 'id';
 const t = UI[lang];
 const b = base(lang);
+const page = `/reference/${api.slug}/`;
+const examples = { href: `${b}/reference/${api.slug}-examples/`, title: t[`${api.slug}ExamplesTitle`] };
+const download = `${api.dir ? `/${api.dir}` : ''}/openapi`;
+const notes = [t.englishNote, t[`${api.slug}Note`]].filter(Boolean).map((note) => `*${note}*\n\n`);
 
-const { openapi } = stripCodes(loadContracts());
+const openapi = stripCodes(loadContracts())[api.doc];
 const operations = listOperations(openapi);
 
 // The site banner already shows the disclaimer (DESIGN: once per page), so the rendered copy drops it.
@@ -26,7 +35,7 @@ const content = {
   ...openapi,
   info: {
     ...info,
-    description: `${t.englishNote ? `*${t.englishNote}*\n\n` : ''}Download the OpenAPI document: [YAML](/openapi.yaml) or [JSON](/openapi.json)\n\n${info.description.replace(DISCLAIMER, '').trim()}`,
+    description: `${notes.join('')}Download the OpenAPI document: [YAML](${download}.yaml) or [JSON](${download}.json)\n\n${info.description.replace(DISCLAIMER, '').trim()}`,
   },
   tags: tags.map((t) => ({ ...t, 'x-displayName': capitalize(t.name) })),
 };
@@ -42,31 +51,31 @@ const operationGroups = [...new Set(operations.map((o) => o.tag))].map((tag) => 
     .filter((o) => o.tag === tag)
     .map((o) => ({
       label: o.summary,
-      link: `/reference/rest/#${operationAnchor(o)}`,
+      link: `${page}#${operationAnchor(o)}`,
       badge: { text: o.method, variant: BADGE[o.method] ?? 'note' },
     })),
 }));
 const sidebar = [
   ...SIDEBAR,
-  { label: t.operations, items: [...operationGroups, { label: t.models, link: `/reference/rest/#models` }] },
+  { label: t.operations, items: [...operationGroups, { label: t.models, link: `${page}#models` }] },
 ];
 ---
 
 <StarlightPage frontmatter={{
-    title: t.restTitle,
-    description: t.restDescription,
+    title: t[`${api.slug}Title`],
+    description: t[`${api.slug}Description`],
     tableOfContents: false,
   }} sidebar={sidebar}>
   <div id="scalar-root" class="scalar-host" tabindex="-1">
     <div class="scalar-status" data-pagefind-ignore>
       <p id="scalar-loading" role="status">{t.restLoading}</p>
       <p id="scalar-failed" role="alert" hidden>
-        {t.restFailed} <a href={`${b}/reference/rest-examples/`}>{t.examplesTitle}</a> {t.or} <a href="/openapi.yaml">OpenAPI YAML</a>.
+        {t.restFailed} <a href={examples.href}>{examples.title}</a> {t.or} <a href={`${download}.yaml`}>OpenAPI YAML</a>.
       </p>
       <noscript>
         <style>#scalar-loading { display: none; }</style>
         <p>
-          {t.restNoScript} <a href={`${b}/reference/rest-examples/`}>{t.examplesTitle}</a> {t.or} <a href="/openapi.yaml">OpenAPI YAML</a>.
+          {t.restNoScript} <a href={examples.href}>{examples.title}</a> {t.or} <a href={`${download}.yaml`}>OpenAPI YAML</a>.
         </p>
       </noscript>
     </div>

@@ -1,19 +1,20 @@
 import { expect, test } from '@playwright/test';
 import { loadContracts } from '../src/contracts/load.ts';
 import { listMessages, listOperations, operationAnchor } from '../src/contracts/model.ts';
+import { REST_APIS } from '../src/contracts/rest-apis.ts';
 
-const { openapi, asyncapi } = loadContracts();
-const operations = listOperations(openapi);
-const messages = listMessages(asyncapi, openapi);
+const contracts = loadContracts();
+const operations = REST_APIS.flatMap(({ slug, doc }) => listOperations(contracts[doc]).map((o) => ({ ...o, slug })));
+const messages = listMessages(contracts.asyncapi, contracts.openapi);
 
 test('every message and operation has a search result at its own anchor', async ({ page }) => {
   await page.goto('/en/');
   const wanted = [
     ...messages.map((m) => ({ query: m.title, url: `/en/reference/stream/#msg-${m.key}` })),
     ...operations.flatMap((o) => [
-      { query: o.summary, url: `/en/reference/rest/#${operationAnchor(o)}` },
-      { query: `${o.method} ${o.path}`, url: `/en/reference/rest/#${operationAnchor(o)}` },
-      { query: o.summary, url: `/en/reference/rest-examples/#op-${o.operationId}` },
+      { query: o.summary, url: `/en/reference/${o.slug}/#${operationAnchor(o)}` },
+      { query: `${o.method} ${o.path}`, url: `/en/reference/${o.slug}/#${operationAnchor(o)}` },
+      { query: o.summary, url: `/en/reference/${o.slug}-examples/#op-${o.operationId}` },
     ]),
   ];
   const missing = await page.evaluate(async (list) => {

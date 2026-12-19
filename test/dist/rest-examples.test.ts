@@ -3,11 +3,12 @@ import { parse } from 'node-html-parser';
 import { describe, expect, it } from 'vitest';
 import { loadContracts } from '../../src/contracts/load.ts';
 import { listOperations } from '../../src/contracts/model.ts';
+import { REST_APIS } from '../../src/contracts/rest-apis.ts';
 
-const html = parse(readFileSync('dist/reference/rest-examples/index.html', 'utf8'));
-const operations = listOperations(loadContracts().openapi);
+describe.each(REST_APIS)('dist/reference/$slug-examples', ({ slug, doc }) => {
+  const html = parse(readFileSync(`dist/reference/${slug}-examples/index.html`, 'utf8'));
+  const operations = listOperations(loadContracts()[doc]);
 
-describe('dist/reference/rest-examples', () => {
   it('lists every operation in the on-this-page nav', () => {
     const hrefs = html.querySelectorAll('starlight-toc a').map((a) => a.getAttribute('href'));
     for (const op of operations) expect(hrefs).toContain(`#op-${op.operationId}`);

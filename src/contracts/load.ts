@@ -8,6 +8,8 @@ export type AsyncApiDoc = Record<string, unknown>;
 export interface Contracts {
   openapi: OpenApiDoc;
   asyncapi: AsyncApiDoc;
+  /** The content API of `cms`, a service separate from the simulation. */
+  cms: OpenApiDoc;
   dir: string;
 }
 
@@ -35,6 +37,7 @@ export const loadContracts = (dir: string = contractsDir()): Contracts => {
   return {
     openapi: readYaml(join(abs, 'openapi.yaml')),
     asyncapi: readYaml(join(abs, 'asyncapi.yaml')),
+    cms: readYaml(join(abs, 'cms/openapi.yaml')),
     dir: abs,
   };
 };

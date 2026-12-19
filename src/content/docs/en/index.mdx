@@ -9,14 +9,16 @@ description: Contracts for the REST API, WebSocket stream, events and commands o
 These pages document the interfaces of a 3D simulation of an MRT Jakarta station: the REST API, the
 WebSocket stream, and the events and commands that move between the simulation and its clients.
 
-Every value on this site is simulated. Example payloads use made-up numbers and are not measurements
-of any station or train.
+Every value from the simulation on this site is made up. Its example payloads use invented numbers and are not
+measurements of any station or train. Only the content API examples carry station facts, from public MRT
+Jakarta pages.
 
 ## Where to start
 
 - [REST API reference](/en/reference/rest/) rendered with Scalar
 - [REST examples](/en/reference/rest-examples/) with every request and response payload
 - [Stream, events and commands](/en/reference/stream/) with every WebSocket and RabbitMQ message and example
+- [Content API reference](/en/reference/content/) and its [examples](/en/reference/content-examples/): the contract of a separate service for the landing page's texts and station facts
 - [Getting started](/en/guides/getting-started/) with `make up`
 - [Architecture](/en/guides/architecture/) of the simulator, broker, api and clients
 - [Mock modes](/en/guides/mock-modes/) for running each part alone

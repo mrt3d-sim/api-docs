@@ -1,0 +1,563 @@
+openapi: 3.1.0
+info:
+  title: MRT3D Sim — content API
+  version: 0.2.0
+  description: |-
+    Concept/demo — not an official MRT Jakarta product; data simulated.
+
+    Delivery contract of `cms` (Rust, ADR 0011): the texts and station facts of the landing page
+    (`web`). Served on the local machine only.
+
+    `web` does not call this API when it builds or runs. Publishing commits the `Bundle` to the `web`
+    repo (decision 175); `pnpm content:pull` in `web` can fetch a bundle by hand.
+
+    The admin operations (save, publish, restore, sign in) are server functions inside `cms` and are
+    not part of this contract, because no other repo calls them.
+
+    Error responses share the `ErrorBody` schema; `reason` is a stable key, `message` is
+    developer-facing English and is never shown in a UI.
+
+    Every response carries `X-Request-ID`: the value of the request when it is 1 to 64 characters of
+    `A-Z a-z 0-9 . _ -`, otherwise a new one. The service writes it to its logs as `request_id`.
+servers:
+  - url: http://localhost:8082
+    description: Local cms (docker-compose)
+tags:
+  - name: health
+    description: Liveness and readiness probes.
+  - name: content
+    description: Published and draft content.
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Service is alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: ok
+  /readyz:
+    get:
+      tags: [health]
+      operationId: getReadiness
+      summary: Readiness probe
+      description: Ready when the database answers.
+      responses:
+        "200":
+          description: Service is ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+              example:
+                status: ready
+                checks:
+                  postgres: ok
+        "503":
+          description: Service is not ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+              example:
+                status: not_ready
+                checks:
+                  postgres: fail
+  /api/v1/releases/latest:
+    get:
+      tags: [content]
+      operationId: getLatestRelease
+      summary: Latest published bundle
+      responses:
+        "200":
+          $ref: "#/components/responses/ReleasedBundle"
+        "404":
+          description: Nothing has been published yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              example:
+                reason: no_release
+                message: nothing has been published yet
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/releases/{release_id}:
+    get:
+      tags: [content]
+      operationId: getRelease
+      summary: One published bundle
+      description: A release never changes after it is published.
+      parameters:
+        - name: release_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ReleaseId"
+      responses:
+        "200":
+          $ref: "#/components/responses/ReleasedBundle"
+        "404":
+          description: Unknown release
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              example:
+                reason: not_found
+                message: release 99 does not exist
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/v1/preview:
+    get:
+      tags: [content]
+      operationId: getPreview
+      summary: Draft bundle
+      description: >-
+        The current drafts in the published shape. Answers 409 while a draft is incomplete, so a
+        client always receives a valid bundle.
+      security:
+        - session: []
+        - preview: []
+      responses:
+        "200":
+          description: The drafts as one bundle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bundle"
+              examples:
+                landingPage:
+                  $ref: "#/components/examples/LandingPage"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              example:
+                reason: unauthorized
+                message: sign in or send a preview key
+        "409":
+          description: At least one draft does not pass validation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              example:
+                reason: draft_invalid
+                message: "hero.title: en is empty"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: cms_session
+      description: Session cookie of a signed-in user.
+    preview:
+      type: http
+      scheme: bearer
+      description: Preview key for local builds.
+  responses:
+    ReleasedBundle:
+      description: A published bundle
+      headers:
+        Release-Id:
+          description: Number of the release.
+          required: true
+          schema:
+            $ref: "#/components/schemas/ReleaseId"
+        ETag:
+          description: Quoted sha256 of the bundle. Two releases with the same content have the same value.
+          required: true
+          schema:
+            type: string
+            pattern: '^"[0-9a-f]{64}"$'
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Bundle"
+          examples:
+            landingPage:
+              $ref: "#/components/examples/LandingPage"
+    Unavailable:
+      description: The database does not answer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+          example:
+            reason: unavailable
+            message: the database does not answer
+  schemas:
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    ReadinessCheck:
+      type: string
+      enum: [ok, fail]
+    Readiness:
+      type: object
+      additionalProperties: false
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+        checks:
+          type: object
+          additionalProperties: false
+          required: [postgres]
+          properties:
+            postgres:
+              $ref: "#/components/schemas/ReadinessCheck"
+    ErrorBody:
+      type: object
+      additionalProperties: false
+      required: [reason, message]
+      properties:
+        reason:
+          type: string
+          enum: [no_release, not_found, unauthorized, draft_invalid, unavailable]
+        message:
+          type: string
+          description: English, developer-facing; never shown in a UI.
+    ReleaseId:
+      type: integer
+      minimum: 1
+    LocalizedText:
+      type: object
+      description: Plain text in both languages (NFR-09). No HTML.
+      additionalProperties: false
+      required: [id, en]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        en:
+          type: string
+          minLength: 1
+    Bundle:
+      type: object
+      description: >-
+        Everything the landing page takes from the cms. It carries no release number or date, so
+        publishing unchanged content gives an identical file.
+      additionalProperties: false
+      required: [schema_version, texts, facts]
+      properties:
+        schema_version:
+          type: integer
+          enum: [1]
+        texts:
+          $ref: "#/components/schemas/SiteTexts"
+        facts:
+          type: array
+          description: One entry per station. Today only `BHI`.
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/StationFacts"
+    SiteTexts:
+      type: object
+      description: >-
+        Texts by the message key `web` uses. Architecture, recording data, disclaimer and interface
+        text are not content and stay in code (decision 176).
+      additionalProperties: false
+      required:
+        - meta.description
+        - meta.ogAlt
+        - hero.lede
+        - hero.title
+        - hero.primary
+        - hero.secondary
+        - hero.local
+        - hero.chip
+        - hero.caption
+        - hero.still.alt
+        - hero.pause
+        - hero.play
+        - hero.runGuide
+        - hero.and
+        - hero.source
+        - hero.onGithub
+        - story.view.title
+        - story.view.body
+        - story.view.alt
+        - story.clock.title
+        - story.clock.body
+        - story.clock.now
+        - story.clock.modes
+        - story.clock.chip.sim
+        - story.clock.chip.paused
+        - story.clock.chip.recording
+        - story.incident.title
+        - story.incident.body
+        - story.incident.alt
+        - story.dashboard.title
+        - story.dashboard.body
+        - story.dashboard.alt
+        - story.clock.daylight
+        - story.clock.dawn
+        - story.clock.noon
+        - story.clock.dusk
+        - story.clock.night
+        - story.dashboard.altPhone
+        - story.incident.altPhone
+        - story.shot.view
+        - story.shot.dash
+        - what.title
+        - what.body
+        - why.title
+        - why.body
+        - how.title
+        - how.body
+        - facts.title
+        - facts.intro
+        - links.title
+        - links.dashboard.name
+        - links.dashboard.desc
+        - links.viewer.name
+        - links.viewer.desc
+        - links.apiDocs.name
+        - links.apiDocs.desc
+        - links.howToRun
+        - links.note
+        - notFound.title
+        - notFound.body
+        - notFound.home
+        - footer.note
+      properties:
+        meta.description: { $ref: "#/components/schemas/LocalizedText" }
+        meta.ogAlt: { $ref: "#/components/schemas/LocalizedText" }
+        hero.lede: { $ref: "#/components/schemas/LocalizedText" }
+        hero.title: { $ref: "#/components/schemas/LocalizedText" }
+        hero.primary: { $ref: "#/components/schemas/LocalizedText" }
+        hero.secondary: { $ref: "#/components/schemas/LocalizedText" }
+        hero.local: { $ref: "#/components/schemas/LocalizedText" }
+        hero.chip: { $ref: "#/components/schemas/LocalizedText" }
+        hero.caption: { $ref: "#/components/schemas/LocalizedText" }
+        hero.still.alt: { $ref: "#/components/schemas/LocalizedText" }
+        hero.pause: { $ref: "#/components/schemas/LocalizedText" }
+        hero.play: { $ref: "#/components/schemas/LocalizedText" }
+        hero.runGuide: { $ref: "#/components/schemas/LocalizedText" }
+        hero.and: { $ref: "#/components/schemas/LocalizedText" }
+        hero.source: { $ref: "#/components/schemas/LocalizedText" }
+        hero.onGithub: { $ref: "#/components/schemas/LocalizedText" }
+        story.view.title: { $ref: "#/components/schemas/LocalizedText" }
+        story.view.body: { $ref: "#/components/schemas/LocalizedText" }
+        story.view.alt: { $ref: "#/components/schemas/LocalizedText" }
+        story.clock.title: { $ref: "#/components/schemas/LocalizedText" }
+        story.clock.body: { $ref: "#/components/schemas/LocalizedText" }
+        story.clock.now: { $ref: "#/components/schemas/LocalizedText" }
+        story.clock.modes: { $ref: "#/components/schemas/LocalizedText" }
+        story.clock.chip.sim: { $ref: "#/components/schemas/LocalizedText" }
+        story.clock.chip.paused: { $ref: "#/components/schemas/LocalizedText" }
+        story.clock.chip.recording: { $ref: "#/components/schemas/LocalizedText" }
+        story.incident.title: { $ref: "#/components/schemas/LocalizedText" }
+        story.incident.body: { $ref: "#/components/schemas/LocalizedText" }
+        story.incident.alt: { $ref: "#/components/schemas/LocalizedText" }
+        story.dashboard.title: { $ref: "#/components/schemas/LocalizedText" }
+        story.dashboard.body: { $ref: "#/components/schemas/LocalizedText" }
+        story.dashboard.alt: { $ref: "#/components/schemas/LocalizedText" }
+        story.clock.daylight: { $ref: "#/components/schemas/LocalizedText" }
+        story.clock.dawn: { $ref: "#/components/schemas/LocalizedText" }
+        story.clock.noon: { $ref: "#/components/schemas/LocalizedText" }
+        story.clock.dusk: { $ref: "#/components/schemas/LocalizedText" }
+        story.clock.night: { $ref: "#/components/schemas/LocalizedText" }
+        story.dashboard.altPhone: { $ref: "#/components/schemas/LocalizedText" }
+        story.incident.altPhone: { $ref: "#/components/schemas/LocalizedText" }
+        story.shot.view: { $ref: "#/components/schemas/LocalizedText" }
+        story.shot.dash: { $ref: "#/components/schemas/LocalizedText" }
+        what.title: { $ref: "#/components/schemas/LocalizedText" }
+        what.body: { $ref: "#/components/schemas/LocalizedText" }
+        why.title: { $ref: "#/components/schemas/LocalizedText" }
+        why.body: { $ref: "#/components/schemas/LocalizedText" }
+        how.title: { $ref: "#/components/schemas/LocalizedText" }
+        how.body: { $ref: "#/components/schemas/LocalizedText" }
+        facts.title: { $ref: "#/components/schemas/LocalizedText" }
+        facts.intro: { $ref: "#/components/schemas/LocalizedText" }
+        links.title: { $ref: "#/components/schemas/LocalizedText" }
+        links.dashboard.name: { $ref: "#/components/schemas/LocalizedText" }
+        links.dashboard.desc: { $ref: "#/components/schemas/LocalizedText" }
+        links.viewer.name: { $ref: "#/components/schemas/LocalizedText" }
+        links.viewer.desc: { $ref: "#/components/schemas/LocalizedText" }
+        links.apiDocs.name: { $ref: "#/components/schemas/LocalizedText" }
+        links.apiDocs.desc: { $ref: "#/components/schemas/LocalizedText" }
+        links.howToRun: { $ref: "#/components/schemas/LocalizedText" }
+        links.note: { $ref: "#/components/schemas/LocalizedText" }
+        notFound.title: { $ref: "#/components/schemas/LocalizedText" }
+        notFound.body: { $ref: "#/components/schemas/LocalizedText" }
+        notFound.home: { $ref: "#/components/schemas/LocalizedText" }
+        footer.note: { $ref: "#/components/schemas/LocalizedText" }
+    StationFacts:
+      type: object
+      additionalProperties: false
+      required: [station_id, sources, groups]
+      properties:
+        station_id:
+          type: string
+          pattern: "^[A-Z]{3}$"
+        sources:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/FactSource"
+        groups:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/FactGroup"
+    FactKey:
+      type: string
+      pattern: "^[a-z][a-z0-9-]*$"
+    FactSource:
+      type: object
+      description: A public page (NFR-12, decision 127).
+      additionalProperties: false
+      required: [key, label, url, accessed]
+      properties:
+        key:
+          $ref: "#/components/schemas/FactKey"
+        label:
+          $ref: "#/components/schemas/LocalizedText"
+        url:
+          type: string
+          pattern: '^https://(www|bisnis)\.jakartamrt\.co\.id/'
+        accessed:
+          type: string
+          format: date
+    FactGroup:
+      type: object
+      additionalProperties: false
+      required: [key, title, facts]
+      properties:
+        key:
+          $ref: "#/components/schemas/FactKey"
+        title:
+          $ref: "#/components/schemas/LocalizedText"
+        facts:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Fact"
+    Fact:
+      type: object
+      additionalProperties: false
+      required: [key, label, value, source]
+      properties:
+        key:
+          $ref: "#/components/schemas/FactKey"
+        label:
+          $ref: "#/components/schemas/LocalizedText"
+        value:
+          $ref: "#/components/schemas/LocalizedText"
+        source:
+          description: "`key` of an entry in `sources`."
+          $ref: "#/components/schemas/FactKey"
+        note:
+          description: What in the value is ours and not the source's, for example an assumption.
+          $ref: "#/components/schemas/LocalizedText"
+  examples:
+    LandingPage:
+      summary: Landing page, 2026-12-19 (facts shortened)
+      value:
+        schema_version: 1
+        texts:
+          meta.description: { id: "Simulasi 3D stasiun MRT Jakarta Bundaran HI: apa, mengapa, dan bagaimana. Konsep/demo dengan data simulasi.", en: "3D simulation of Bundaran HI, an underground MRT Jakarta station: what, why and how. Concept/demo with simulated data." }
+          meta.ogAlt: { id: "Simulasi Stasiun 3D: grafik okupansi jalur dari simulasi stasiun Bundaran HI. Konsep/demo, data disimulasikan.", en: "3D Station Simulation: the track-occupancy graph from the Bundaran HI station simulation. Concept/demo, data simulated." }
+          hero.lede: { id: "Stasiun bawah tanah Bundaran HI di peramban. Satu simulasi di server menggerakkan kereta, kepadatan penumpang, dan gangguan; lihat dalam 3D atau dari dasbor operasi.", en: "The Bundaran HI underground station in your browser. One server-side simulation drives the trains, the crowds and the faults; watch it in 3D or from the operations dashboard." }
+          hero.title: { id: "Stasiun Bundaran HI, disimulasikan dalam 3D", en: "Bundaran HI station, simulated in 3D" }
+          hero.primary: { id: "Buka tampilan 3D", en: "Open the 3D view" }
+          hero.secondary: { id: "Buka dasbor", en: "Open the dashboard" }
+          hero.local: { id: "Aplikasinya berjalan di komputer lokal; jalankan dulu sebelum memakai tombol di bawah.", en: "The apps run on a local machine; start them before you use the buttons below." }
+          hero.chip: { id: "Rekaman simulasi", en: "Simulation recording" }
+          hero.caption: { id: "Rekaman tampilan 3D: detik-detik awal rekaman hari kerja sore, mulai pukul 16.28. Grafik di bawah menampilkan rekaman yang sama; gangguan eskalatornya mulai pukul 16.30, setelah klip ini. Kereta, penumpang, dan waktu berasal dari simulasi, bukan dari stasiun sungguhan.", en: "Recorded from the 3D view: the first seconds of a weekday-afternoon recording, from 16:28. The graph below shows the same recording; its escalator outage starts at 16:30, after this clip. Trains, passengers and time come from the simulation, not from the real station." }
+          hero.still.alt: { id: "Tampilan 3D stasiun Bundaran HI dalam potongan, di bawah langit sesuai jam simulasi: concourse di atas, peron dan rel di bawah, dengan eskalator, tangga, dua kereta, dan penumpang.", en: "The 3D view of Bundaran HI station in cutaway, under the sky of the simulated time of day: the concourse above, platforms and tracks below, with escalators, stairs, two trains and passengers." }
+          hero.pause: { id: "Jeda video", en: "Pause video" }
+          hero.play: { id: "Putar video", en: "Play video" }
+          hero.runGuide: { id: "Cara menjalankannya", en: "How to run them" }
+          hero.and: { id: "dan", en: "and" }
+          hero.source: { id: "kode sumbernya", en: "the source code" }
+          hero.onGithub: { id: "ada di GitHub.", en: "are on GitHub." }
+          story.view.title: { id: "Tampilan 3D", en: "The 3D view" }
+          story.view.body: { id: "Concourse (lantai tiket), peron, eskalator, tangga, dan kereta Bundaran HI dalam satu adegan. Klik kereta, peron, atau fasilitas untuk melihat angkanya; peron diberi warna dan kata menurut kepadatannya.", en: "The concourse (ticket hall), platforms, escalators, stairs and trains of Bundaran HI in one scene. Click a train, a platform or a facility to see its figures; each platform carries a colour and a word for its crowd level." }
+          story.view.alt: { id: "Peron di tampilan 3D: kereta berhenti di jalur, eskalator dan tangga turun dari concourse, penumpang di kedua lantai.", en: "A platform in the 3D view: a train stands at the track, escalators and stairs come down from the concourse, passengers on both levels." }
+          story.clock.title: { id: "Satu waktu acuan", en: "One clock" }
+          story.clock.body: { id: "Simulasi mengikuti waktu nyata di Jakarta (WIB), apa pun zona waktu perangkatnya, jadi di luar jam operasi stasiunnya tutup. Untuk demo, jam yang sama bisa dipercepat, dijeda, atau diganti rekaman, dan sebuah penanda selalu menyebut modenya.", en: "The simulation follows real time in Jakarta (WIB), whatever the device's time zone, so outside operating hours the station is closed. For a demo the same clock can run faster, pause or play a recording, and a tag always names the mode." }
+          story.clock.now: { id: "Sekarang di Jakarta, dari jam perangkat ini", en: "Now in Jakarta, from this device's clock" }
+          story.clock.modes: { id: "Penanda menyebut mode; tombol Kembali ke waktu nyata mengakhirinya.", en: "A tag names the mode; the Return to real time button ends it." }
+          story.clock.chip.sim: { id: "Simulasi 10×", en: "Simulation 10×" }
+          story.clock.chip.paused: { id: "Dijeda", en: "Paused" }
+          story.clock.chip.recording: { id: "Rekaman", en: "Recording" }
+          story.incident.title: { id: "Insiden", en: "Incidents" }
+          story.incident.body: { id: "Matikan fasilitas atau tunda kereta dari dasbor. Peringatannya muncul di kedua aplikasi, tampilan 3D menandai fasilitas itu, dan Lihat di 3D menerbangkan kamera ke sana.", en: "Switch a facility off or delay a train from the dashboard. The alert appears in both apps, the 3D view marks the facility, and Show in 3D flies the camera to it." }
+          story.incident.alt: { id: "Dasbor langsung saat gangguan, dalam waktu nyata: fasilitas beroperasi 19 dari 20 dengan Eskalator 2 mati; grafik okupansi jalur menandai insiden itu, dan pusat peringatan memuat \"Eskalator 2, peron tidak beroperasi\" dengan tombol Lihat di 3D.", en: "The live dashboard during an incident, in real time: 19 of 20 facilities in service with Escalator 2 down; the track-occupancy graph marks the incident, and the alerts panel lists \"Escalator 2, platform out of service\" with a Show in 3D button." }
+          story.dashboard.title: { id: "Dasbor", en: "Dashboard" }
+          story.dashboard.body: { id: "Panel operasi 2D: grafik okupansi jalur, kepadatan peron, fasilitas, peringatan, dan kontrol simulasi. Datanya sama dengan tampilan 3D, dari aliran data yang sama.", en: "A 2D operations panel: the track-occupancy graph, platform crowding, facilities, alerts and the simulation controls. The same data as the 3D view, from the same data stream." }
+          story.dashboard.alt: { id: "Dasbor langsung dalam waktu nyata: tabel peron dengan kepadatan, selang antar keberangkatan kedua jalur, dan kontrol simulasi: jeda, kecepatan, lompat ke waktu, jenis hari, dan membuat insiden.", en: "The live dashboard in real time: the platform table with crowding, the headway of both tracks and the simulation controls: pause, speed, jump to a time, day type and creating an incident." }
+          story.clock.daylight: { id: "Pintu masuk A di tampilan 3D: langit dan lampu mengikuti jam simulasi.", en: "Entrance A in the 3D view: the sky and the lights follow the simulation clock." }
+          story.clock.dawn: { id: "Fajar", en: "Dawn" }
+          story.clock.noon: { id: "Siang", en: "Noon" }
+          story.clock.dusk: { id: "Senja", en: "Dusk" }
+          story.clock.night: { id: "Malam", en: "Night" }
+          story.dashboard.altPhone: { id: "Layar Stasiun di dasbor pada ponsel, dalam waktu nyata: penumpang menunggu, keberangkatan, ketepatan waktu, dan fasilitas beroperasi, lalu grafik okupansi jalur.", en: "The dashboard's Station screen on a phone, in real time: people waiting, departures, on-time share and facilities in service, then the track-occupancy graph." }
+          story.incident.altPhone: { id: "Layar Insiden di dasbor pada ponsel: peringatan \"Eskalator 2, peron tidak beroperasi\" dengan Lihat di 3D dan Hapus insiden, serta formulir untuk membuat insiden.", en: "The dashboard's Incidents screen on a phone: the alert \"Escalator 2, platform out of service\" with Show in 3D and Clear incident, and the form to create an incident." }
+          story.shot.view: { id: "Cuplikan tampilan 3D", en: "3D view screenshot" }
+          story.shot.dash: { id: "Cuplikan dasbor", en: "Dashboard screenshot" }
+          what.title: { id: "Apa yang dikerjakan sistem", en: "What the system does" }
+          what.body: { id: "Satu simulasi berjalan di server; setiap layar di bawah ini membaca keadaan yang sama.", en: "One simulation runs on the server; every screen below reads the same state." }
+          why.title: { id: "Mengapa dibuat", en: "Why it exists" }
+          why.body: { id: "Proyek ini adalah konsep untuk memperlihatkan bagaimana sistem tingkat stasiun dapat dirancang: simulator, broker pesan, API, serta klien 3D dan 2D. Semua kondisi di layar dihasilkan simulator, dan proyek ini bukan alat untuk menjalankan stasiun sungguhan.", en: "This is a concept that shows how a station-level system could be designed: a simulator, a message broker, an API, and 3D and 2D clients. Every state on screen comes from the simulator, and it is not a tool for running a real station." }
+          how.title: { id: "Cara kerjanya", en: "How it works" }
+          how.body: { id: "Simulator Go menerbitkan kejadian ke RabbitMQ. API Go + Gin meneruskannya lewat WebSocket ke dasbor dan tampilan 3D. Kontrak ditulis dalam OpenAPI dan AsyncAPI, dan semuanya berjalan lokal di satu laptop dengan docker compose.", en: "A Go simulator publishes events to RabbitMQ. A Go + Gin API relays them over WebSocket to the dashboard and the 3D view. Contracts are written in OpenAPI and AsyncAPI, and everything runs locally on one laptop with docker compose." }
+          facts.title: { id: "Fakta stasiun Bundaran HI", en: "Bundaran HI station facts" }
+          facts.intro: { id: "Dari situs publik MRT Jakarta; tiap baris menautkan sumbernya dan tanggal aksesnya.", en: "From public MRT Jakarta sites; each row links its source and the date it was accessed." }
+          links.title: { id: "Buka aplikasi", en: "Open the apps" }
+          links.dashboard.name: { id: "Dasbor", en: "Dashboard" }
+          links.dashboard.desc: { id: "Panel operasi 2D: grafik okupansi jalur, kepadatan peron, fasilitas, peringatan, dan kontrol simulasi.", en: "2D operations panel: the track-occupancy graph, platform crowding, facilities, alerts and simulation controls." }
+          links.viewer.name: { id: "Tampilan 3D", en: "3D view" }
+          links.viewer.desc: { id: "Stasiun, kereta, dan kepadatan penumpang dalam 3D.", en: "The station, trains and crowd density in 3D." }
+          links.apiDocs.name: { id: "Dokumentasi API", en: "API docs" }
+          links.apiDocs.desc: { id: "Referensi OpenAPI dan AsyncAPI beserta panduan.", en: "OpenAPI and AsyncAPI reference with guides." }
+          links.howToRun: { id: "cara menjalankan", en: "how to run them" }
+          links.note: { id: "Ketiganya berjalan di komputer lokal. Kalau aplikasi tidak terbuka, jalankan dulu:", en: "All three run on the local machine. If an app does not open, start it first:" }
+          notFound.title: { id: "Halaman tidak ditemukan", en: "Page not found" }
+          notFound.body: { id: "Alamat ini tidak ada di situs ini. Simulasi, arsitektur, dan fakta stasiun semuanya ada di beranda.", en: "This address does not exist on this site. The simulation, the architecture and the station facts are all on the home page." }
+          notFound.home: { id: "Ke beranda", en: "Go to the home page" }
+          footer.note: { id: "Simulasi Stasiun 3D", en: "3D Station Simulation" }
+        facts:
+          - station_id: BHI
+            sources:
+              - key: station
+                label: { id: "Halaman stasiun", en: "Station page" }
+                url: https://www.jakartamrt.co.id/layanan-pelanggan/stasiun/bundaran-hi-bank-jakarta
+                accessed: "2026-12-17"
+              - key: business
+                label: { id: "Situs bisnis", en: "Business site" }
+                url: https://bisnis.jakartamrt.co.id/location/details/12
+                accessed: "2026-12-17"
+            groups:
+              - key: structure
+                title: { id: "Bangunan", en: "Structure" }
+                facts:
+                  - key: name
+                    label: { id: "Nama stasiun", en: "Station name" }
+                    value: { id: Bundaran HI, en: Bundaran HI }
+                    source: station
+                  - key: platform-depth
+                    label: { id: "Kedalaman peron", en: "Platform depth" }
+                    value: { id: Sekitar 18 m di bawah jalan, en: About 18 m below street level }
+                    source: business
+                    note: { id: "Asumsi: dari data stasiun yang dimuat halaman situs bisnis, tidak tampil di halamannya; dibaca sebagai ukuran sampai permukaan lantai jadi.", en: "Assumption: from the station data the business page loads, not shown on the page; read as measured to the finished floor." }
