@@ -26,4 +26,4 @@ settings:
   maxRedirects: 5
   forwardAuthorizationHeader: false
 
-docs: For a form in the header of every app. Ends the session, clears the cookies and shows the signed-out page with a link back to `return_to`. Signing out twice is not an error.
+docs: For a form in the account menu. Ends the session, clears the cookies and shows the signed-out page with a link back to `return_to`. Signing out twice is not an error.

@@ -274,7 +274,7 @@ components:
           $ref: "#/components/schemas/SiteTexts"
         navbar:
           type: array
-          description: Links in the header, in this order. At least one is visible.
+          description: Links in the header, in this order. At least one is visible; the visible labels together have at most 60 characters per language, so that they fit.
           minItems: 1
           maxItems: 8
           items:
@@ -290,7 +290,7 @@ components:
             enum: [view, clock, incident, dashboard]
         app_links:
           type: array
-          description: The cards of the section "Open the apps", in this order; the first visible one stands out.
+          description: The cards of the section "Open the apps", in this order; the first visible one stands out. At least one is visible.
           minItems: 1
           maxItems: 8
           items:
