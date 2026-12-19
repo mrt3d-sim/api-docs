@@ -3,12 +3,12 @@
 ## Purpose
 
 Static documentation site for the MRT Jakarta 3D station simulation: renders the OpenAPI 3.1 and
-AsyncAPI contracts from `../platform/contracts`, plus guides and example payloads. Concept/demo — not an official MRT Jakarta product; data simulated.
+AsyncAPI contracts (synced from `../platform/contracts`), plus guides and example payloads. Concept/demo — not an official MRT Jakarta product; data simulated.
 
 ## Stack
 
 - **Astro Starlight** (the one main framework) with the **Scalar** component for the OpenAPI reference.
-- TypeScript strict, pnpm, Node LTS. Static build; no backend, no Go (NFR-16).
+- TypeScript strict, pnpm, Node 24 or newer (`.nvmrc` pins 26). Static build; no backend, no Go (NFR-16).
 - Port 4322 in the local stack (ARCHITECTURE port map).
 
 ## Commands
@@ -16,8 +16,8 @@ AsyncAPI contracts from `../platform/contracts`, plus guides and example payload
 ```bash
 pnpm install        # install dependencies
 pnpm dev            # development server on :4322
-pnpm lint-contracts # validate $CONTRACTS_DIR (default ../platform/contracts), non-zero on invalid (DOCS-04)
-pnpm sync:upstream  # copy design tokens (../platform) and the project mark (../assets); --check compares (CI)
+pnpm lint-contracts # validate $CONTRACTS_DIR (default contracts/), non-zero on invalid (DOCS-04)
+pnpm sync:upstream  # copy contracts and design tokens (../platform) and the project mark (../assets); --check compares (CI)
 pnpm build          # runs lint-contracts first, then static build
 pnpm typecheck      # astro check
 pnpm test           # unit tests
@@ -30,7 +30,8 @@ bash ../platform/scripts/check-secrets.sh .   # run before every commit, with di
 
 - Source of truth: `../platform/contracts` in the private companion repo `platform` (members only;
   single OpenAPI 3.1 + AsyncAPI documents, PLAT-04; ADR 0010).
-  Never copy or edit contract files here; change them in `platform` first.
+  `contracts/` holds synced public copies (decision 166), so the site builds without `platform`. Never edit
+  them here: change them in `platform` first, then `pnpm sync:upstream`; CI fails on drift (sha256).
 - Mock / standalone mode: static build, no backend needed (ARCHITECTURE standalone table, `proposed`).
 - Docs: [PRD](../platform/docs/PRD.md), [ARCHITECTURE](../platform/docs/ARCHITECTURE.md),
   [DESIGN](../platform/docs/DESIGN.md) (api-docs banner, DOCS-06),
@@ -52,7 +53,7 @@ bash ../platform/scripts/check-secrets.sh .   # run before every commit, with di
 - Data only from public https://www.jakartamrt.co.id, https://bisnis.jakartamrt.co.id or cited public sources.
 - Disclaimer "Concept/demo — not an official MRT Jakarta product; data simulated." on every page in a fixed one-line bar at the bottom of the viewport (Starlight `Banner` override; DOCS-06, NFR-10, decisions 131 and 142): once per page, one line in the page language only (ID "Konsep/demo — bukan produk resmi MRT Jakarta; data disimulasikan.", decision 147), 32 px high and never wrapped or truncated down to 360 px, visible without scrolling at 1280x800, 1440x900 and 390x844.
 - No official-product impression (NFR-23): nothing implies operational use or real data.
-- One framework only (Astro Starlight); Go never in frontend. Docs in English.
+- One framework only (Astro Starlight); Go never in frontend. Docs in Indonesian and English (decision 147).
 - Conventional Commits, one logical change per commit, no `Co-Authored-By`.
 - Run `bash ../platform/scripts/check-secrets.sh .` before every commit; push to `main` after each.
 - Public repo; no deploy, no hosting. `platform` is the private companion repo (members only).
@@ -61,7 +62,7 @@ bash ../platform/scripts/check-secrets.sh .   # run before every commit, with di
 
 Owned (PRD "API docs"):
 
-- DOCS-01 Render OpenAPI 3.1 reference (Scalar) from `../platform/contracts`.
+- DOCS-01 Render OpenAPI 3.1 reference (Scalar) from the synced contracts.
 - DOCS-02 Render AsyncAPI reference for WebSocket messages, events, commands.
 - DOCS-03 Guides: getting started (`make up`), architecture, mock modes, demo controls.
 - DOCS-04 Build fails if a contract is invalid.
