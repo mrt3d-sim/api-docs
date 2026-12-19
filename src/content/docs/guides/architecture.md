@@ -72,8 +72,8 @@ dashboard, viewer, cms  -sign in, in the browser->  auth
 
 - Setiap aplikasi mengirim browser ke halaman masuk milik auth, lalu browser kembali dalam keadaan sudah masuk.
   Tidak ada layanan lain yang melihat kredensialnya.
-- Token akses adalah cookie bertanda tangan yang berlaku 10 menit. Api dan cms memeriksanya sendiri dengan kunci
-  publik auth.
+- Token akses ditandatangani dan berlaku 10 menit. Browser mengirimnya sebagai cookie; skrip mengirimnya ke
+  api di header. Api dan cms memeriksanya sendiri dengan kunci publik auth.
 - Admin cms mengelola pengguna, peran, undangan, dan log audit lewat gRPC. Auth memutuskan setiap panggilan dari
   basis datanya sendiri.
 - Saat hak sebuah akun berubah, auth menerbitkan event, lalu api dan cms menolak token yang lebih lama.

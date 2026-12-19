@@ -9,5 +9,5 @@ export const getStaticPaths = () => [{ params: { locale: undefined } }, { params
   api="auth"
   title="authEventsTitle"
   description="authEventsDescription"
-  intro="The RabbitMQ events that auth publishes when the rights of an account change. A consumer then refuses access tokens that were issued before."
+  intro="The RabbitMQ events that auth publishes when the rights of an account change. A consumer then refuses access tokens that were issued before. New credentials, an ended session and an account that is enabled again send no event."
 />

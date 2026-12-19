@@ -6,7 +6,7 @@ import GrpcTable from '../../../components/GrpcTable.astro';
 import { md } from '../../../contracts/format.ts';
 import { loadGrpc } from '../../../contracts/grpc.ts';
 import { DISCLAIMER } from '../../../disclaimer.ts';
-import { UI, type Lang } from '../../../i18n.ts';
+import { UI, base, type Lang } from '../../../i18n.ts';
 
 export const getStaticPaths = () => [{ params: { locale: undefined } }, { params: { locale: 'en' } }];
 // Decision 147: the reference is generated from the English contracts; the Indonesian page adds a note.
@@ -42,8 +42,12 @@ const headings = [
   <div lang="en">
   {intro.map((p) => <p set:html={md(p)} />)}
   <p>
-    Package <code>{grpc.package}</code>, without TLS on <code>localhost:9083</code>. Only other services of this machine call it.{' '}
+    Package <code>{grpc.package}</code>, without TLS on <code>localhost:9083</code>. Only other services and scripts of this machine call it.{' '}
     <a href="/auth/auth.proto" download>Download auth.proto</a>
+  </p>
+  <p>
+    A token of <code>auth token mint</code> works for every call that its account may make;{' '}
+    <a href={`${base(lang)}/guides/sign-in/`}>Sign-in and permissions</a> has an example.
   </p>
 
   <AnchorHeading level="2" id="calls">Calls and permissions</AnchorHeading>
@@ -67,6 +71,10 @@ const headings = [
   </div>
 
   <AnchorHeading level="2" id="rules">Rules for every call</AnchorHeading>
+  <p>
+    A refusal by one of these rules has the trailer <code>x-reason</code>. A failure has none, such as <code>UNAVAILABLE</code>{' '}
+    when the database does not answer within 2 seconds.
+  </p>
   {
     grpc.sections.map((s) => (
       <section>

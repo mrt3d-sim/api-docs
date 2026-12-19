@@ -70,8 +70,8 @@ dashboard, viewer, cms  -sign in, in the browser->  auth
 
 - Every app sends the browser to the sign-in page of auth and gets it back signed in. No other service sees the
   credentials.
-- The access token is a signed cookie that lives 10 minutes. The api and the cms check it themselves, with the
-  public keys of auth.
+- The access token is signed and counts for 10 minutes. A browser sends it as a cookie; a script sends it to the
+  api in a header. The api and the cms check it themselves, with the public keys of auth.
 - The admin of the cms manages users, roles, invitations and the audit log over gRPC. The auth service decides
   each call from its own database.
 - When the rights of an account change, auth publishes an event, and the api and the cms refuse the older tokens.

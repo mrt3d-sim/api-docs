@@ -99,7 +99,12 @@ Perintah itu menanyakan kredensial dua kali dan tidak menampilkan apa pun saat A
 Orang lain mendapat akun dari Anda, lewat undangan di admin. Surelnya tetap di mesin ini; baca di
 http://localhost:8025. Lihat [Masuk dan izin](/guides/sign-in/).
 
-Token untuk skrip, misalnya untuk `make demo-reset`, juga memerlukan kunci penanda tangan milik Anda sendiri. Cetak satu:
+### Kunci penanda tangan
+
+`auth` menandatangani setiap token, juga yang untuk skrip. Tanpa pengaturan, `auth` membuat kunci saat mulai dan
+menyimpannya di dalam container-nya, jadi langkah ini boleh dilewati. Container baru, misalnya setelah `make up` membangun
+versi baru, membuat kunci baru: token skrip dari sebelumnya tidak berlaku lagi, dan browser memperbarui sendiri. Untuk
+memakai satu kunci tetap, cetak kuncinya:
 
 ```sh
 cd ../platform
@@ -119,7 +124,7 @@ Semua port hanya dibuka di `127.0.0.1`.
 |---|---|---|
 | api | 8080 | REST `/api/v1/*`, WebSocket, `/healthz`, `/readyz` |
 | simulator | 8081 | hanya endpoint health |
-| auth | 8083 / 9083 | http://localhost:8083/sign-in, http://localhost:8083/account, `/v1/session`, `/healthz`, `/readyz` / gRPC, hanya untuk layanan lain |
+| auth | 8083 / 9083 | http://localhost:8083/sign-in, http://localhost:8083/account, `/v1/session`, `/healthz`, `/readyz` / gRPC, untuk layanan lain dan skrip |
 | cms | 8082 | admin di http://localhost:8082, API konten `/api/v1/*`, `/healthz`, `/readyz` |
 | web | 4321 | http://localhost:4321 |
 | api-docs | 4322 | http://localhost:4322 |

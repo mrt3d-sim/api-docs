@@ -112,8 +112,7 @@ the contracts' examples. Responses are on the three example pages.
 | `previewKey` | empty | The `CMS_PREVIEW_KEY` of your own `cms`, only for "Draft bundle". A secret in Bruno; the Postman format cannot mark one. Never commit a real value |
 
 The control requests change the running simulation: send "Reset the simulation" first. They answer 401 without `bearer`, and 409
-while `api` replays a recording. This prints a token that counts for 10 minutes, in the folder of `platform`, when
-`AUTH_SIGNING_KEY` is set in its `.env`:
+while `api` replays a recording. This prints a token that counts for 10 minutes, in the folder of `platform`:
 
 ```bash
 docker compose exec -T auth /auth token mint --login <username>
@@ -123,8 +122,8 @@ Requests that answer with a redirect do not follow it, so the cookies and the ta
 
 **gRPC.** The collections have no gRPC requests. Both apps make them from the proto: new gRPC request, server `localhost:9083`
 without TLS, import `contracts/auth/proto/mrt3d/auth/v1/auth.proto`, choose the call, and add the metadata `authorization` with
-the value `Bearer <token>`. The token must belong to a session: copy the cookie `mrt3d_access` of a browser that is signed in. One
-from `token mint` does not count here. The page `/reference/auth-grpc/` says which permission each call needs.
+the value `Bearer <token>`, with a token of the command above. The page `/reference/auth-grpc/` says which permission each call
+needs, and `/guides/sign-in/` has a call for the command line.
 
 Both collections are generated: never edit them here, run `pnpm gen:collections` after a contract changed. `pnpm test` fails
 when a file differs, is missing or is left over.

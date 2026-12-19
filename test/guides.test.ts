@@ -4,11 +4,12 @@ import { basename, join, resolve } from 'node:path';
 import { Ajv } from 'ajv';
 import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
+import { loadGrpc } from '../src/contracts/grpc.ts';
 import { loadContracts } from '../src/contracts/load.ts';
 import { listOperations } from '../src/contracts/model.ts';
 
 const GUIDES = ['getting-started', 'architecture', 'mock-modes', 'demo-controls', 'sign-in'];
-const PORTS = new Set([8080, 8081, 8082, 8083, 8025, 4321, 4322, 5173, 5174, 5672, 15672, 5432]);
+const PORTS = new Set([8080, 8081, 8082, 8083, 9083, 8025, 4321, 4322, 5173, 5174, 5672, 15672, 5432]);
 // English is the source (decision 147); the Indonesian pages at the root must keep every command unchanged.
 const guidesDir = join(process.cwd(), 'src/content/docs/en/guides');
 const idGuidesDir = join(process.cwd(), 'src/content/docs/guides');
@@ -186,6 +187,14 @@ describe('guides', () => {
         expect(body, `${line} has no request body in the contract`).toBeUndefined();
       }
     }
+  });
+
+  it('matches every gRPC call to the proto', () => {
+    const { package: pkg, services } = loadGrpc();
+    const known = services.flatMap((s) => s.calls.map((c) => `${pkg}.${s.name}/${c.name}`));
+    const used = allSh().flatMap((l) => /buf curl .*localhost:9083\/(\S+)/.exec(l)?.[1] ?? []);
+    expect(used.length).toBeGreaterThan(0);
+    for (const call of used) expect(known).toContain(call);
   });
 
   it('gives the viewer mock-mode command, URL and fixture', () => {

@@ -13,8 +13,7 @@ Each call goes to the simulator as a command. The api answers once the simulator
 ## Access
 
 Every call below needs the access token of an account with the permission `sim.control` (role `owner` or
-`operator`). Put one in `BEARER` first, with your username instead of `me`; it counts for 10 minutes.
-The command needs the signing key from [Getting started](/en/guides/getting-started/#make-the-first-account):
+`operator`). Put one in `BEARER` first, with your username instead of `me`; it counts for 10 minutes:
 
 ```sh
 cd ../platform

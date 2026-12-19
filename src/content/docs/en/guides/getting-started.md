@@ -97,7 +97,11 @@ in every address, not `127.0.0.1`: the sign-in belongs to the name.
 Other people get an account from you, as an invitation in the admin. The mail stays on this machine; read it at
 http://localhost:8025. See [Sign-in and permissions](/en/guides/sign-in/).
 
-Tokens for scripts, such as the one for `make demo-reset`, also need a signing key of your own. Print one:
+### The signing key
+
+`auth` signs every token, also the ones for scripts. Without a setting it makes a key at its start and keeps it inside its
+container, so you can skip this step. A new container, for example after `make up` built a new version, makes a new key:
+tokens for scripts from before stop counting, and browsers refresh by themselves. To keep one key, print it:
 
 ```sh
 cd ../platform
@@ -116,7 +120,7 @@ All ports are published on `127.0.0.1` only.
 |---|---|---|
 | api | 8080 | REST `/api/v1/*`, WebSocket, `/healthz`, `/readyz` |
 | simulator | 8081 | health endpoint only |
-| auth | 8083 / 9083 | http://localhost:8083/sign-in, http://localhost:8083/account, `/v1/session`, `/healthz`, `/readyz` / gRPC, only for other services |
+| auth | 8083 / 9083 | http://localhost:8083/sign-in, http://localhost:8083/account, `/v1/session`, `/healthz`, `/readyz` / gRPC, for other services and scripts |
 | cms | 8082 | admin at http://localhost:8082, content API `/api/v1/*`, `/healthz`, `/readyz` |
 | web | 4321 | http://localhost:4321 |
 | api-docs | 4322 | http://localhost:4322 |

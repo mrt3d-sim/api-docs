@@ -13,8 +13,7 @@ Setiap panggilan diteruskan ke simulator sebagai perintah. Api menjawab setelah 
 ## Akses
 
 Setiap panggilan di bawah memerlukan token akses dari akun dengan izin `sim.control` (peran `owner` atau
-`operator`). Isi `BEARER` terlebih dahulu, dengan nama pengguna Anda sebagai ganti `me`; token berlaku 10 menit.
-Perintah ini memerlukan kunci penanda tangan dari [Memulai](/guides/getting-started/#membuat-akun-pertama):
+`operator`). Isi `BEARER` terlebih dahulu, dengan nama pengguna Anda sebagai ganti `me`; token berlaku 10 menit:
 
 ```sh
 cd ../platform

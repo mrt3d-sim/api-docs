@@ -14,11 +14,37 @@ membuka admin.
 3. `auth` mengembalikan browser ke `return_to` dengan dua cookie yang sudah dipasang.
 
 Setelah itu aplikasi memanggil `GET /v1/session` untuk mengetahui siapa yang masuk dan apa yang boleh dilakukannya.
-`return_to` di luar aplikasi yang diizinkan diganti dengan halaman bawaan.
+`return_to` di luar aplikasi yang diizinkan diganti dengan halaman awal: admin untuk orang yang boleh melakukan lebih dari
+mengendalikan simulasi, dashboard untuk yang lain.
 
 Tidak ada halaman pendaftaran. Akun dibuat lewat baris perintah (lihat
-[Memulai](/guides/getting-started/#membuat-akun-pertama)), oleh orang dengan izin `users.create`, atau lewat
-undangan.
+[Memulai](/guides/getting-started/#membuat-akun-pertama)), oleh orang dengan izin `users.create` dan
+`users.assign_roles`, atau lewat undangan.
+
+## Tautan dan halaman akun
+
+Tidak ada yang memilih kredensial untuk orang lain. `auth` membuat tautan, lalu pemilik akunnya membuka tautan itu,
+memilih kredensial, dan langsung masuk.
+
+<div class="table-scroll" role="region" aria-label="Tautan" tabindex="0">
+
+| Tautan | Dibuat oleh | Berlaku |
+|---|---|---|
+| Undangan, untuk akun baru | orang dengan `invitations.invite` | 72 jam |
+| Tautan kredensial, untuk akun yang sudah ada | admin, untuk setiap akun yang dibuat di sana; setelahnya orang dengan `users.update` | 72 jam |
+| Tautan kredensial lewat surel | pemilik akun, di http://localhost:8083/forgot | 1 jam |
+
+</div>
+
+Sebuah tautan hanya bisa dipakai sekali, dan tautan sejenis yang lebih baru untuk orang yang sama mengakhirinya. Memakai tautan
+kredensial juga mengakhiri semua sesi lama akun itu. Jika `auth` tidak punya server surel, orang yang membuat tautan
+menyerahkannya sendiri, dan `/forgot` tidak mengirim apa pun.
+
+Jawaban `/forgot` sama untuk setiap nama, sehingga tidak memberi tahu akun mana yang ada. Hanya akun aktif dengan alamat
+surel yang mendapat pesan.
+
+Setiap orang yang sudah masuk punya halaman http://localhost:8083/account: nama tampilan, kredensial, dan sesi yang
+terbuka. Kredensial baru mengakhiri semua sesi lain.
 
 ## Cookie
 
@@ -32,10 +58,14 @@ undangan.
 </div>
 
 Keduanya `HttpOnly`, sehingga skrip di halaman tidak bisa membacanya, dan `SameSite=Lax`. Keduanya `Secure` jika
-`auth` disajikan lewat https.
+`auth` disajikan lewat https. Browser menghapusnya saat ditutup.
+
+Dua cookie lain tidak membuat siapa pun masuk: `mrt3d_device` menandai browser yang pernah dipakai masuk, sehingga
+percobaan yang salah dari tempat lain tidak menghalangi penggunanya, dan `lang` menyimpan bahasa halaman `auth`.
 
 Saat sebuah panggilan menjawab 401, aplikasi mengirim `POST /v1/session/refresh` satu kali, lalu mengulang
-panggilannya. Jika pembaruan itu juga menjawab 401, sesinya sudah berakhir dan orangnya perlu masuk lagi.
+panggilannya. Jika pembaruan itu juga menjawab 401, sesinya sudah berakhir dan orangnya perlu masuk lagi. Cookie
+pembaruan yang datang lagi lebih dari 10 detik setelah dipakai mengakhiri sesi, karena berarti ada salinannya.
 
 Cookie terikat pada nama host dan mengabaikan port, jadi di satu mesin semua aplikasi berbagi cookie yang sama. Buka
 setiap aplikasi di `localhost`, jangan di `127.0.0.1`.
@@ -43,13 +73,16 @@ setiap aplikasi di `localhost`, jangan di `127.0.0.1`.
 ## Token akses
 
 Token ini adalah JWT yang ditandatangani dengan ES256. Sebuah layanan memeriksa tanda tangannya dengan kunci publik di
-http://localhost:8083/.well-known/jwks.json serta memeriksa penerbit, audiens, dan masa berlakunya. Lalu layanan itu
+http://localhost:8083/.well-known/jwks.json serta memeriksa tipe, penerbit, audiens, dan masa berlakunya. Lalu layanan itu
 membaca id akun (`sub`), nama pengguna (`login`), versi keamanan (`ver`), dan izin (`perms`), tanpa perlu bertanya ke
 `auth`.
 
-Saat hak sebuah akun berubah, versi keamanannya naik dan `auth` menerbitkan [event akun](/reference/auth-events/).
-Sekitar satu detik kemudian api dan cms menolak token yang lebih lama. Tanpa RabbitMQ, event itu hilang dan token lama
-tetap berlaku sampai 10 menitnya habis.
+Saat hak sebuah akun berubah, atau akun itu dinonaktifkan atau dihapus, versi keamanannya naik dan `auth` menerbitkan
+[event akun](/reference/auth-events/). Sekitar satu detik kemudian api dan cms menolak token yang lebih lama. Tanpa
+RabbitMQ, event itu hilang dan token lama tetap berlaku sampai 10 menitnya habis.
+
+Kredensial baru dan sesi yang diakhiri tidak mengirim event. `auth` langsung menolak tokennya; api dan cms menerima token
+yang masih beredar sampai 10 menitnya habis.
 
 ## Izin yang diperlukan setiap panggilan
 
@@ -62,9 +95,9 @@ Izin ditulis sebagai `<module>.<action>`. Panggilan simulasi yang hanya membaca 
 | Permintaan `GET` dan WebSocket api | tidak ada | |
 | `/api/v1/control/*` di api | `sim.control` | api, di token |
 | Konten terbit di cms | tidak ada | |
-| `GET /api/v1/preview` di cms | `content.view`, atau kunci pratinjau | cms, di token |
+| `GET /api/v1/preview` di cms | `content.view` di cookie, atau kunci pratinjau di header | cms |
 | Satu halaman admin | izin `view` halaman itu, misalnya `content.view` | cms, di token |
-| Menyimpan draf | `content.update` atau `station_facts.update` | cms, di token |
+| Menyimpan draf | `content.view` dan `content.update`, atau dua izin yang sama dari `station_facts` | cms, di token |
 | Menerbitkan atau memulihkan rilis | `releases.publish` atau `releases.restore` | cms, yang bertanya ke `auth` saat itu juga |
 | Pengguna, peran, undangan, log audit | per panggilan, lihat [gRPC autentikasi](/reference/auth-grpc/#calls) | `auth`, di basis datanya |
 
@@ -97,13 +130,39 @@ BEARER=$(docker compose exec -T auth /auth token mint --login me)
 curl -sS -X POST http://localhost:8080/api/v1/control/pause -H "Authorization: Bearer $BEARER"
 ```
 
-Perintah itu memerlukan `AUTH_SIGNING_KEY` di `platform/.env`, lihat
-[Memulai](/guides/getting-started/#membuat-akun-pertama). Api dan cms menerima token seperti ini; `auth` tidak, karena
-tidak ada sesi yang memilikinya.
+Perintah itu berjalan tanpa pengaturan apa pun, lihat
+[kunci penanda tangan](/guides/getting-started/#kunci-penanda-tangan).
+
+Panggilan kontrol api dan panggilan gRPC `auth` membaca token dari header. Cms dan `/v1/session` hanya membaca cookie:
+tanpa cookie, `/v1/session` menjawab `signed_out`.
+
+Perintah itu membuka sesi 10 menit untuk tokennya. Sesi ini ada di daftar halaman akun bersama sesi lain. Jika sesi itu
+diakhiri lebih awal, `auth` langsung menolak tokennya.
 
 Token berlaku 10 menit, jadi buat yang baru setiap kali skrip dijalankan dan jangan disimpan. Di
 [koleksi Bruno dan Postman](https://github.com/mrt3d-sim/api-docs/tree/main/collections), token itu diisikan ke
 variabel `bearer`. `make demo-reset DEMO_LOGIN=me` membuat tokennya sendiri.
+
+## Panggilan gRPC dari skrip
+
+Dengan `BEARER` yang sama, perintah ini bertanya ke `auth` apakah akun itu saat ini boleh mengendalikan simulasi. Setiap
+akun boleh bertanya tentang dirinya sendiri. Jalankan `pnpm install` di `api-docs` sekali; `buf` ikut terpasang:
+
+```sh
+cd ../api-docs
+pnpm exec buf curl --schema contracts/auth --protocol grpc --http2-prior-knowledge -H "Authorization: Bearer $BEARER" -d '{"permission":"sim.control"}' http://localhost:9083/mrt3d.auth.v1.AccessService/CheckPermission
+```
+
+```text
+{
+  "allowed": true,
+  "securityVersion": 1
+}
+```
+
+Saat sebuah aturan menolak panggilan, trailer `x-reason` menyebut alasannya, misalnya `session_ended`; tambahkan `-v`
+untuk melihatnya. `UNAVAILABLE`, status saat basis data tidak menjawab dalam 2 detik, tidak punya alasan. Semua alasan ada
+di [gRPC autentikasi](/reference/auth-grpc/#rules).
 
 ## Di server
 
@@ -111,7 +170,8 @@ Proyek ini berjalan di satu mesin dan tidak di-hosting. Jika Anda meng-hosting s
 
 - Beri setiap aplikasi subdomain dari satu domain, dan tulis domain itu di `AUTH_COOKIE_DOMAIN`. Aplikasi di domain
   lain tidak pernah menerima cookie dan menampilkan semua orang sebagai belum masuk.
-- Sajikan semuanya lewat https.
+- Sajikan semuanya lewat https, dan tulis alamat https `auth` di `AUTH_PUBLIC_ORIGIN`: hanya dengan begitu cookie-nya
+  `Secure`. `AUTH_ALLOWED_ORIGINS` berisi alamat aplikasi-aplikasinya.
 - Tutup port 9083 (gRPC) dari luar; hanya cms yang memanggilnya.
 
 ## Referensi
