@@ -1,0 +1,37 @@
+info:
+  name: Inject a simulated incident
+  type: http
+  seq: 7
+  tags:
+    - control
+
+http:
+  method: POST
+  url: "{{apiUrl}}/api/v1/control/incidents"
+  body:
+    type: json
+    data: |-
+      {
+        "type": "facility_out_of_service",
+        "facility_id": "ESC-P2"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  Injects a facility outage or a train delay. The ack carries the new `incident_id`. A delay that would push any departure past 23:59:59 is rejected with 422 `delay_past_service_end` and changes nothing.
+
+  Other body, Next departure delayed 5 minutes:
+
+  ```json
+  {
+    "type": "train_delay",
+    "delay_minutes": 5
+  }
+  ```

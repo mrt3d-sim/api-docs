@@ -1,0 +1,20 @@
+opencollection: 1.0.0
+
+info:
+  name: MRT3D Sim
+  version: "1"
+
+docs:
+  content: |-
+    Concept/demo — not an official MRT Jakarta product. All operational data is simulated.
+
+    Every request of the simulation API (`api`) and the content API (`cms`). Generated from the OpenAPI contracts by `pnpm gen:collections` in https://github.com/mrt3d-sim/api-docs; changes made here are lost.
+
+    "Draft bundle" needs the variable `previewKey`: the value of `CMS_PREVIEW_KEY` of your own `cms`. It is empty here. Never commit or share the real one.
+  type: text/markdown
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

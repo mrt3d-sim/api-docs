@@ -1,0 +1,11 @@
+info:
+  name: content
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit
+
+docs:
+  content: Published and draft content.
+  type: text/markdown

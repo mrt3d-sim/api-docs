@@ -1,0 +1,18 @@
+info:
+  name: Latest published bundle
+  type: http
+  seq: 1
+  tags:
+    - content
+
+http:
+  method: GET
+  url: "{{cmsUrl}}/api/v1/releases/latest"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

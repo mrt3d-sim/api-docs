@@ -1,0 +1,24 @@
+info:
+  name: Jump the simulated clock
+  type: http
+  seq: 4
+  tags:
+    - control
+
+http:
+  method: POST
+  url: "{{apiUrl}}/api/v1/control/jump"
+  body:
+    type: json
+    data: |-
+      {
+        "time": "07:25:00"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

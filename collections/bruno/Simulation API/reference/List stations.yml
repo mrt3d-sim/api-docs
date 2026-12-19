@@ -1,0 +1,18 @@
+info:
+  name: List stations
+  type: http
+  seq: 1
+  tags:
+    - reference
+
+http:
+  method: GET
+  url: "{{apiUrl}}/api/v1/stations"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

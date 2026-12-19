@@ -1,0 +1,24 @@
+info:
+  name: One published bundle
+  type: http
+  seq: 2
+  tags:
+    - content
+
+http:
+  method: GET
+  url: "{{cmsUrl}}/api/v1/releases/:release_id"
+  params:
+    - name: release_id
+      value: "1"
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: A release never changes after it is published.

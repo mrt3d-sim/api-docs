@@ -1,0 +1,23 @@
+info:
+  name: List station facilities
+  type: http
+  seq: 2
+  tags:
+    - reference
+
+http:
+  method: GET
+  url: "{{apiUrl}}/api/v1/stations/:station_id/facilities"
+  params:
+    - name: station_id
+      value: BHI
+      type: path
+      description: Station code
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -64,6 +64,7 @@ Details in [CLAUDE.md](CLAUDE.md).
 | `pnpm dev` | Dev server on http://localhost:4322 |
 | `pnpm lint-contracts` | Validate `$CONTRACTS_DIR` (default `contracts/`); non-zero if invalid |
 | `pnpm sync:upstream` | Copy the contracts and design tokens from `../platform` and the project mark from `../assets`; `--check` only compares (sha256) |
+| `pnpm gen:collections` | Write the Bruno and Postman collections in `collections/` from the OpenAPI contracts |
 | `pnpm build` | Lint contracts, then static build into `dist/`; `--force` because Astro's Markdown cache ignores token changes |
 | `pnpm preview` | Serve `dist/` on :4322 |
 | `pnpm typecheck` | `astro check` |
@@ -87,6 +88,26 @@ Indonesian note). `?lang=id|en` and `?theme=light|dark|system` from the other ap
   `$CONTRACTS_DIR` at build time
 
 The pages leave out the contracts' requirement and decision codes (`stripCodes`); the downloads keep them.
+
+## Bruno and Postman collections
+
+`collections/` holds every request of the simulation API and the content API, with the parameters and bodies of the
+contracts' examples. Responses are on the two example pages.
+
+- **Bruno** (3 or newer): *Open Collection*, choose the folder `collections/bruno`, then the environment `local`.
+- **Postman**: *Import* `collections/postman/mrt3d-sim.postman_collection.json` (format v2.1).
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `apiUrl` | `http://localhost:8080` | Address of `api` |
+| `cmsUrl` | `http://localhost:8082` | Address of `cms` |
+| `previewKey` | empty | The `CMS_PREVIEW_KEY` of your own `cms`, only for "Draft bundle". A secret in Bruno; the Postman format cannot mark one. Never commit a real value |
+
+The control requests change the running simulation: send "Reset the simulation" first. They answer 409 while `api` replays a
+recording.
+
+Both collections are generated: never edit them here, run `pnpm gen:collections` after a contract changed. `pnpm test` fails
+when a file differs, is missing or is left over.
 
 ## Design
 

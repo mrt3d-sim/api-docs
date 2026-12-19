@@ -1,0 +1,25 @@
+info:
+  name: Clear a simulated incident
+  type: http
+  seq: 8
+  tags:
+    - control
+
+http:
+  method: DELETE
+  url: "{{apiUrl}}/api/v1/control/incidents/:incident_id"
+  params:
+    - name: incident_id
+      value: inc-0001
+      type: path
+      description: Incident id from the inject ack
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Clears an active incident and its alert. The api returns 404 `not_found` when the id is not among the active incidents in its cached state, and 422 `unknown_incident` when the simulator rejects it (race with a concurrent clear or reset).

@@ -1,0 +1,26 @@
+info:
+  name: Alert history
+  type: http
+  seq: 1
+  tags:
+    - alerts
+
+http:
+  method: GET
+  url: "{{apiUrl}}/api/v1/alerts"
+  params:
+    - name: limit
+      value: "50"
+      type: query
+      description: Maximum number of events returned
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Raised and cleared alert events, newest first.

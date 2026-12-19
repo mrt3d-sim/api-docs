@@ -1,0 +1,30 @@
+info:
+  name: Content API
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit
+
+docs:
+  content: |-
+    Concept/demo — not an official MRT Jakarta product; data simulated.
+
+    Delivery contract of `cms` (Rust): the texts and station facts of the landing page
+    (`web`). Served on the local machine only.
+
+    `web` does not call this API when it builds or runs. Publishing commits the `Bundle` to the `web`
+    repo; `pnpm content:pull` in `web` can fetch a bundle by hand.
+
+    The admin operations (save, publish, restore, sign in) are server functions inside `cms` and are
+    not part of this contract, because no other repo calls them.
+
+    Error responses share the `ErrorBody` schema; `reason` is a stable key, `message` is
+    developer-facing English and is never shown in a UI.
+
+    Every response carries `X-Request-ID`: the value of the request when it is 1 to 64 characters of
+    `A-Z a-z 0-9 . _ -`, otherwise a new one. The service writes it to its logs as `request_id`.
+
+    Pages of other origins may read only the health and release endpoints, and only from the origins the service is
+    configured with (by default the local api-docs). The preview never allows another origin.
+  type: text/markdown

@@ -1,0 +1,18 @@
+info:
+  name: Pause the simulated clock
+  type: http
+  seq: 2
+  tags:
+    - control
+
+http:
+  method: POST
+  url: "{{apiUrl}}/api/v1/control/pause"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

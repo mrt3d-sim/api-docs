@@ -1,0 +1,22 @@
+info:
+  name: Draft bundle
+  type: http
+  seq: 3
+  tags:
+    - content
+
+http:
+  method: GET
+  url: "{{cmsUrl}}/api/v1/preview"
+  auth:
+    type: bearer
+    token: "{{previewKey}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: The current drafts in the published shape. Answers 409 while a draft is incomplete, so a client always receives a valid bundle.

@@ -1,0 +1,11 @@
+info:
+  name: reference
+  type: folder
+  seq: 3
+
+request:
+  auth: inherit
+
+docs:
+  content: Station reference data (stations, facilities, timetable).
+  type: text/markdown

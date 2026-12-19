@@ -1,0 +1,669 @@
+{
+  "info": {
+    "name": "MRT3D Sim",
+    "description": "Concept/demo — not an official MRT Jakarta product. All operational data is simulated.\n\nEvery request of the simulation API (`api`) and the content API (`cms`). Generated from the OpenAPI contracts by `pnpm gen:collections` in https://github.com/mrt3d-sim/api-docs; changes made here are lost.\n\n\"Draft bundle\" needs the variable `previewKey`: the value of `CMS_PREVIEW_KEY` of your own `cms`. It is empty here. Never commit or share the real one.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Simulation API",
+      "description": "Concept/demo — not an official MRT Jakarta product; data simulated.\n\nREST contract of the simulation api (Phase 1, station Bundaran HI, `BHI`).\nAll values are produced by a simulator; nothing here reflects live operations.\n\nError responses share the `ErrorBody` schema; `reason` is a stable key, `message` is\ndeveloper-facing English and is never shown in a UI.\n\nEvery response carries `X-Request-ID`: the value of the request when it is 1 to 64 characters of\n`A-Z a-z 0-9 . _ -`, otherwise a new one. The service writes it to its logs as `request_id`.\n\nStatus mapping:\n\n| Status | Meaning |\n|---|---|\n| 400 | Invalid input, reason `invalid_request` |\n| 404 | Unknown id, reason `not_found` |\n| 409 | api runs in replay mode, control is disabled, reason `replay_mode` |\n| 422 | Simulator rejected the command; `reason` is the simulator's reason key |\n| 503 | `broker_unavailable` (control) or `state_unavailable` (no snapshot yet) |\n| 504 | `simulator_timeout`: no simulator reply within 2 s |",
+      "item": [
+        {
+          "name": "health",
+          "description": "Liveness and readiness probes.",
+          "item": [
+            {
+              "name": "Liveness probe",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/healthz",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "healthz"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "Readiness probe",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/readyz",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "readyz"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Ready when every dependency check is `ok` or `skipped`."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "state",
+          "description": "Current simulated station state.",
+          "item": [
+            {
+              "name": "Current station snapshot",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/state",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "state"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Latest full simulated state, same shape as the first WebSocket message."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "reference",
+          "description": "Station reference data (stations, facilities, timetable).",
+          "item": [
+            {
+              "name": "List stations",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/stations",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "stations"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "List station facilities",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/stations/:station_id/facilities",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "stations",
+                    ":station_id",
+                    "facilities"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "station_id",
+                      "value": "BHI",
+                      "description": "Station code"
+                    }
+                  ]
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "Station departure timetable",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/stations/:station_id/timetable?day_type=weekday",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "stations",
+                    ":station_id",
+                    "timetable"
+                  ],
+                  "query": [
+                    {
+                      "key": "day_type",
+                      "value": "weekday",
+                      "description": "Timetable day type"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "station_id",
+                      "value": "BHI",
+                      "description": "Station code"
+                    }
+                  ]
+                },
+                "description": ""
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "alerts",
+          "description": "Simulated alert history.",
+          "item": [
+            {
+              "name": "Alert history",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/alerts",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "alerts"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "50",
+                      "description": "Maximum number of events returned",
+                      "disabled": true
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Raised and cleared alert events, newest first."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "control",
+          "description": "**Send \"Reset the simulation\" before you use these requests.** They change the running simulation, for everyone who watches it. `make demo-reset` in the private repo `platform` sends the same request. An `api` in replay mode answers 409 `replay_mode` to all of them.\n\nSimulation control. Each call is forwarded to the simulator as a command and answered with its ack or reject.",
+          "item": [
+            {
+              "name": "Set simulation speed",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/control/speed",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "control",
+                    "speed"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"multiplier\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "Pause the simulated clock",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/control/pause",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "control",
+                    "pause"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "Resume the simulated clock",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/control/resume",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "control",
+                    "resume"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "Jump the simulated clock",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/control/jump",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "control",
+                    "jump"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"time\": \"07:25:00\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "Return to real time",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/control/realtime",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "control",
+                    "realtime"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Leaves every demo mode: the simulated clock follows the current WIB time again at 1x, unpaused, with the day type of the current date (see `ClockMode`). Incidents and alerts are cleared, the seed is kept. Accepted without effect when already in real time."
+              },
+              "response": []
+            },
+            {
+              "name": "Set the simulated day type",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/control/day-type",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "control",
+                    "day-type"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"day_type\": \"weekend_holiday\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "Inject a simulated incident",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/control/incidents",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "control",
+                    "incidents"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"facility_out_of_service\",\n  \"facility_id\": \"ESC-P2\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Injects a facility outage or a train delay. The ack carries the new `incident_id`. A delay that would push any departure past 23:59:59 is rejected with 422 `delay_past_service_end` and changes nothing.\n\nOther body, Next departure delayed 5 minutes:\n\n```json\n{\n  \"type\": \"train_delay\",\n  \"delay_minutes\": 5\n}\n```"
+              },
+              "response": []
+            },
+            {
+              "name": "Clear a simulated incident",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/control/incidents/:incident_id",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "control",
+                    "incidents",
+                    ":incident_id"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "incident_id",
+                      "value": "inc-0001",
+                      "description": "Incident id from the inject ack"
+                    }
+                  ]
+                },
+                "description": "Clears an active incident and its alert. The api returns 404 `not_found` when the id is not among the active incidents in its cached state, and 422 `unknown_incident` when the simulator rejects it (race with a concurrent clear or reset)."
+              },
+              "response": []
+            },
+            {
+              "name": "Reset the simulation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{apiUrl}}/api/v1/control/reset",
+                  "host": [
+                    "{{apiUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "control",
+                    "reset"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"seed\": 42,\n  \"day_type\": \"weekday\",\n  \"time\": \"07:35:00\",\n  \"multiplier\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Rebuilds the simulated world from `seed` at `time`, clears incidents and alerts and unpauses."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Content API",
+      "description": "Concept/demo — not an official MRT Jakarta product; data simulated.\n\nDelivery contract of `cms` (Rust): the texts and station facts of the landing page\n(`web`). Served on the local machine only.\n\n`web` does not call this API when it builds or runs. Publishing commits the `Bundle` to the `web`\nrepo; `pnpm content:pull` in `web` can fetch a bundle by hand.\n\nThe admin operations (save, publish, restore, sign in) are server functions inside `cms` and are\nnot part of this contract, because no other repo calls them.\n\nError responses share the `ErrorBody` schema; `reason` is a stable key, `message` is\ndeveloper-facing English and is never shown in a UI.\n\nEvery response carries `X-Request-ID`: the value of the request when it is 1 to 64 characters of\n`A-Z a-z 0-9 . _ -`, otherwise a new one. The service writes it to its logs as `request_id`.\n\nPages of other origins may read only the health and release endpoints, and only from the origins the service is\nconfigured with (by default the local api-docs). The preview never allows another origin.",
+      "item": [
+        {
+          "name": "health",
+          "description": "Liveness and readiness probes.",
+          "item": [
+            {
+              "name": "Liveness probe",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{cmsUrl}}/healthz",
+                  "host": [
+                    "{{cmsUrl}}"
+                  ],
+                  "path": [
+                    "healthz"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "Readiness probe",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{cmsUrl}}/readyz",
+                  "host": [
+                    "{{cmsUrl}}"
+                  ],
+                  "path": [
+                    "readyz"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Ready when the database answers."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "content",
+          "description": "Published and draft content.",
+          "item": [
+            {
+              "name": "Latest published bundle",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{cmsUrl}}/api/v1/releases/latest",
+                  "host": [
+                    "{{cmsUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "releases",
+                    "latest"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": ""
+              },
+              "response": []
+            },
+            {
+              "name": "One published bundle",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{cmsUrl}}/api/v1/releases/:release_id",
+                  "host": [
+                    "{{cmsUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "releases",
+                    ":release_id"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "release_id",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": "A release never changes after it is published."
+              },
+              "response": []
+            },
+            {
+              "name": "Draft bundle",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{cmsUrl}}/api/v1/preview",
+                  "host": [
+                    "{{cmsUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "preview"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{previewKey}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "The current drafts in the published shape. Answers 409 while a draft is incomplete, so a client always receives a valid bundle."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "apiUrl",
+      "value": "http://localhost:8080",
+      "type": "string",
+      "description": "Address of `api`"
+    },
+    {
+      "key": "cmsUrl",
+      "value": "http://localhost:8082",
+      "type": "string",
+      "description": "Address of `cms`"
+    },
+    {
+      "key": "previewKey",
+      "value": "",
+      "type": "string",
+      "description": "Preview key of your own `cms` (`CMS_PREVIEW_KEY`); never commit the real value"
+    }
+  ]
+}

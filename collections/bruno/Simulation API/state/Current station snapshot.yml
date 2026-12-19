@@ -1,0 +1,20 @@
+info:
+  name: Current station snapshot
+  type: http
+  seq: 1
+  tags:
+    - state
+
+http:
+  method: GET
+  url: "{{apiUrl}}/api/v1/state"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Latest full simulated state, same shape as the first WebSocket message.

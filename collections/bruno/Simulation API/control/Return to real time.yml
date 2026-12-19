@@ -1,0 +1,20 @@
+info:
+  name: Return to real time
+  type: http
+  seq: 5
+  tags:
+    - control
+
+http:
+  method: POST
+  url: "{{apiUrl}}/api/v1/control/realtime"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: "Leaves every demo mode: the simulated clock follows the current WIB time again at 1x, unpaused, with the day type of the current date (see `ClockMode`). Incidents and alerts are cleared, the seed is kept. Accepted without effect when already in real time."

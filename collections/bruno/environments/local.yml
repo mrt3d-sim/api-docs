@@ -1,0 +1,11 @@
+name: local
+variables:
+  - name: apiUrl
+    value: http://localhost:8080
+    description: Address of `api`
+  - name: cmsUrl
+    value: http://localhost:8082
+    description: Address of `cms`
+  - secret: true
+    name: previewKey
+    description: Preview key of your own `cms` (`CMS_PREVIEW_KEY`); never commit the real value

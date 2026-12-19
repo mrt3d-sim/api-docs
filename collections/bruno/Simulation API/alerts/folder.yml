@@ -1,0 +1,11 @@
+info:
+  name: alerts
+  type: folder
+  seq: 4
+
+request:
+  auth: inherit
+
+docs:
+  content: Simulated alert history.
+  type: text/markdown

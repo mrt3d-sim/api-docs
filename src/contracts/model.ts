@@ -2,12 +2,18 @@ import type { AsyncApiDoc, OpenApiDoc } from './load.ts';
 
 export type Example = { name: string; summary?: string; value: unknown };
 
+export type RestParameter = { name: string; in: 'path' | 'query'; required: boolean; description: string; value: string };
+
 export type RestOperation = {
   method: string;
   path: string;
   operationId: string;
   summary: string;
+  description: string;
   tag: string;
+  parameters: RestParameter[];
+  /** Accepts a bearer key. */
+  bearer: boolean;
   requestExamples: Example[];
   responses: { status: string; description: string; examples: Example[] }[];
 };
@@ -67,10 +73,24 @@ const mediaExamples = (doc: Obj, media: Obj): Example[] => {
 const jsonExamples = (doc: Obj, container: Obj): Example[] =>
   mediaExamples(doc, obj(obj(deref(doc, container).content)['application/json']));
 
+const listParameters = (doc: Obj, params: unknown): RestParameter[] =>
+  (Array.isArray(params) ? params : []).map((ref) => {
+    const p = deref(doc, ref);
+    return {
+      name: str(p.name),
+      in: p.in as RestParameter['in'],
+      required: p.required === true,
+      description: str(p.description),
+      // A parameter without an example gets the smallest value its schema allows.
+      value: String(p.example ?? deref(doc, p.schema).minimum ?? ''),
+    };
+  });
+
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
 export const listOperations = (openapi: OpenApiDoc): RestOperation[] => {
   const out: RestOperation[] = [];
+  const schemes = obj(obj(openapi.components).securitySchemes);
   for (const [path, item] of Object.entries(obj(openapi.paths))) {
     for (const method of METHODS) {
       const op = obj(obj(item)[method]);
@@ -81,7 +101,12 @@ export const listOperations = (openapi: OpenApiDoc): RestOperation[] => {
         path,
         operationId: str(op.operationId),
         summary: str(op.summary),
+        description: str(op.description),
         tag: str(tags[0]),
+        parameters: listParameters(openapi, op.parameters),
+        bearer: (Array.isArray(op.security) ? op.security : [])
+          .flatMap((s) => Object.keys(obj(s)))
+          .some((name) => obj(schemes[name]).scheme === 'bearer'),
         requestExamples: jsonExamples(openapi, obj(op.requestBody)),
         responses: Object.entries(obj(op.responses)).map(([status, r]) => {
           const resp = deref(openapi, r);
