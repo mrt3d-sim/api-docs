@@ -26,7 +26,6 @@ const content = {
   ...openapi,
   info: {
     ...info,
-    title: '3D Station Simulation API',
     description: `${t.englishNote ? `*${t.englishNote}*\n\n` : ''}Download the OpenAPI document: [YAML](/openapi.yaml) or [JSON](/openapi.json)\n\n${info.description.replace(DISCLAIMER, '').trim()}`,
   },
   tags: tags.map((t) => ({ ...t, 'x-displayName': capitalize(t.name) })),

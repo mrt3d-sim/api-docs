@@ -5,7 +5,8 @@ import { expectDisclaimerAboveFold, viewports } from './helpers.ts';
 import { containsPath } from './paths.ts';
 
 const SPEED = '#tag/control/POST/api/v1/control/speed';
-const paths = [...new Set(listOperations(loadContracts().openapi).map((o) => o.path))];
+const { openapi } = loadContracts();
+const paths = [...new Set(listOperations(openapi).map((o) => o.path))];
 
 for (const viewport of viewports) {
   test.describe(`REST reference at ${viewport.width}x${viewport.height}`, () => {
@@ -134,9 +135,9 @@ for (const viewport of viewports) {
   });
 }
 
-test('the REST page has the product title', async ({ page }) => {
+test('the REST page has the contract title', async ({ page }) => {
   await page.goto('/en/reference/rest/');
-  await expect(page.locator('#scalar-root h1')).toHaveText('3D Station Simulation API');
+  await expect(page.locator('#scalar-root h1')).toHaveText((openapi.info as { title: string }).title);
 });
 
 test('a model link leaves space between the disclaimer and the model', async ({ page }) => {
