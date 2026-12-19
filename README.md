@@ -7,7 +7,7 @@ The documentation site for MRT3D Sim's REST API, WebSocket stream, events and co
 
 ![MRT3D Sim — simulated Bundaran HI station, 3D view](https://raw.githubusercontent.com/mrt3d-sim/viewer/main/docs/media/demo-light.gif)
 
-Simulation recording
+*Simulation recording: a train arrives, an escalator goes out of service, and the dashboard alert leads to it in 3D.*
 
 ## What it is
 
@@ -28,15 +28,16 @@ next to `simulator`, `api`, `viewer`, `dashboard`, `web` and `assets`.
 
 ## Run it
 
-Standalone (static site, no backend). The contracts are read from a sibling clone of the private
-companion repo `platform` (members only), or from any folder set in `CONTRACTS_DIR`:
+Standalone (static site, no backend, no other repo). Node 24 or newer; `.nvmrc` pins 26.
 
 ```bash
-gh repo clone mrt3d-sim/platform
-gh repo clone mrt3d-sim/api-docs && cd api-docs
+git clone https://github.com/mrt3d-sim/api-docs && cd api-docs
 pnpm install
 pnpm dev          # http://localhost:4322
 ```
+
+The contracts in `contracts/` are synced copies; their source is the private companion repo `platform`, and
+CI fails when they differ. `CONTRACTS_DIR` points the site at another folder.
 
 Full stack: `make up` in the private companion repo `platform` (members only). Step-by-step setup is in
 [SETUP.md](SETUP.md).
@@ -62,8 +63,8 @@ Details in [CLAUDE.md](CLAUDE.md).
 | --- | --- |
 | `pnpm install` | Install dependencies |
 | `pnpm dev` | Dev server on http://localhost:4322 |
-| `pnpm lint-contracts` | Validate `$CONTRACTS_DIR` (default `../platform/contracts`); non-zero if invalid |
-| `pnpm sync:upstream` | Copy the design tokens from `../platform` and the project mark from `../assets`; `--check` only compares (sha256) |
+| `pnpm lint-contracts` | Validate `$CONTRACTS_DIR` (default `contracts/`); non-zero if invalid |
+| `pnpm sync:upstream` | Copy the contracts and design tokens from `../platform` and the project mark from `../assets`; `--check` only compares (sha256) |
 | `pnpm build` | Lint contracts, then static build into `dist/`; `--force` because Astro's Markdown cache ignores token changes |
 | `pnpm preview` | Serve `dist/` on :4322 |
 | `pnpm typecheck` | `astro check` |
