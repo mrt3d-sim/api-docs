@@ -40,7 +40,7 @@ export const UI = {
     restExamplesDescription: 'Setiap contoh permintaan dan respons REST API simulasi stasiun 3D.',
     contentTitle: 'Referensi API konten',
     contentNote:
-      'API ini milik cms, layanan yang terpisah dari simulasi, dan halaman landing tidak memanggilnya. Halaman ini menjelaskan kontraknya, bukan layanan yang sedang berjalan.',
+      'API ini milik cms, layanan yang terpisah dari simulasi, dan halaman landing tidak memanggilnya. Halaman ini menjelaskan kontraknya, bukan layanan yang sedang berjalan. Test Request di referensi tidak bisa membaca pratinjau (Draft bundle): layanannya sengaja memblokir origin lain di sana.',
     contentDescription: 'Setiap operasi dan model API konten untuk teks dan fakta stasiun di halaman landing, layanan yang terpisah dari simulasi.',
     contentExamplesTitle: 'Contoh API konten',
     contentExamplesDescription: 'Setiap contoh respons API konten untuk teks dan fakta stasiun di halaman landing.',
@@ -72,7 +72,7 @@ export const UI = {
     restExamplesDescription: 'Every request and response example of the 3D station simulation REST API.',
     contentTitle: 'Content API reference',
     contentNote:
-      'This API belongs to cms, a service separate from the simulation, and the landing page does not call it. This page describes the contract, not a running service.',
+      'This API belongs to cms, a service separate from the simulation, and the landing page does not call it. This page describes the contract, not a running service. Test Request in the reference cannot read the preview (Draft bundle): the service blocks other origins there by design.',
     contentDescription: 'Every operation and model of the content API for the texts and station facts of the landing page, a service separate from the simulation.',
     contentExamplesTitle: 'Content API examples',
     contentExamplesDescription: 'Every response example of the content API for the texts and station facts of the landing page.',
