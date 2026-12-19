@@ -14,7 +14,9 @@ http:
       {
         "day_type": "weekend_holiday"
       }
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{bearer}}"
 
 settings:
   encodeUrl: true

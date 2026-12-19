@@ -1,0 +1,26 @@
+info:
+  name: Refresh on the way, for server-rendered apps
+  type: http
+  seq: 4
+  tags:
+    - session
+
+http:
+  method: GET
+  url: "{{authUrl}}/v1/session/resume"
+  params:
+    - name: return_to
+      value: http://localhost:5173/
+      type: query
+      description: Absolute URL to come back to. Its origin must be in the allowlist of app origins; anything else is replaced by the default page.
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: "For an app that cannot refresh from a script, such as the admin: redirect the browser here. It comes back with new cookies, or lands on the sign-in page and comes back from there."

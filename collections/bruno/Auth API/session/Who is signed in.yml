@@ -1,0 +1,20 @@
+info:
+  name: Who is signed in
+  type: http
+  seq: 2
+  tags:
+    - session
+
+http:
+  method: GET
+  url: "{{authUrl}}/v1/session"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: "Answers 200 for everyone, so that a visitor is not an error. `expired` means the access token has run out and a refresh will probably succeed: call `POST /v1/session/refresh`, then ask again. Roles and permissions are read from the database, not from the token."

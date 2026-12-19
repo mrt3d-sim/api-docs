@@ -1,0 +1,20 @@
+info:
+  name: Readiness probe
+  type: http
+  seq: 2
+  tags:
+    - health
+
+http:
+  method: GET
+  url: "{{authUrl}}/readyz"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Ready when the database answers.

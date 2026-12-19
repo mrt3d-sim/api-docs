@@ -8,7 +8,9 @@ info:
 http:
   method: POST
   url: "{{apiUrl}}/api/v1/control/realtime"
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{bearer}}"
 
 settings:
   encodeUrl: true

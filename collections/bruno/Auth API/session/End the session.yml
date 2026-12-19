@@ -1,0 +1,29 @@
+info:
+  name: End the session
+  type: http
+  seq: 5
+  tags:
+    - session
+
+http:
+  method: POST
+  url: "{{authUrl}}/v1/session/sign-out"
+  headers:
+    - name: Origin
+      value: "{{origin}}"
+      description: A browser sends it by itself. Must be in the allowlist of app origins.
+  body:
+    type: form-urlencoded
+    data:
+      - name: return_to
+        value: http://localhost:5173/
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: For a form in the header of every app. Ends the session, clears the cookies and shows the signed-out page with a link back to `return_to`. Signing out twice is not an error.

@@ -14,7 +14,9 @@ http:
       {
         "multiplier": 10
       }
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{bearer}}"
 
 settings:
   encodeUrl: true

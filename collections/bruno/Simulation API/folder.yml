@@ -24,9 +24,11 @@ docs:
     | Status | Meaning |
     |---|---|
     | 400 | Invalid input, reason `invalid_request` |
+    | 401 | Control without a valid access token, reason `unauthenticated` or `token_stale` |
+    | 403 | Signed in without `sim.control`, reason `permission_denied`; or a foreign `Origin`, reason `origin` |
     | 404 | Unknown id, reason `not_found` |
     | 409 | api runs in replay mode, control is disabled, reason `replay_mode` |
     | 422 | Simulator rejected the command; `reason` is the simulator's reason key |
-    | 503 | `broker_unavailable` (control) or `state_unavailable` (no snapshot yet) |
+    | 503 | `broker_unavailable` or `auth_unavailable` (control) or `state_unavailable` (no snapshot yet) |
     | 504 | `simulator_timeout`: no simulator reply within 2 s |
   type: text/markdown

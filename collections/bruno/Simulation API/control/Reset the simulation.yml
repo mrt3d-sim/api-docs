@@ -17,7 +17,9 @@ http:
         "time": "07:35:00",
         "multiplier": 1
       }
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{bearer}}"
 
 settings:
   encodeUrl: true

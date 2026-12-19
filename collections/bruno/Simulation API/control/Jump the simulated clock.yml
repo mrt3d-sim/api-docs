@@ -14,7 +14,9 @@ http:
       {
         "time": "07:25:00"
       }
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{bearer}}"
 
 settings:
   encodeUrl: true

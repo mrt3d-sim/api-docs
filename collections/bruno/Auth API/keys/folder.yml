@@ -1,0 +1,11 @@
+info:
+  name: keys
+  type: folder
+  seq: 3
+
+request:
+  auth: inherit
+
+docs:
+  content: Public keys for services that verify access tokens.
+  type: text/markdown

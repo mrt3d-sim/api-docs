@@ -6,6 +6,15 @@ variables:
   - name: cmsUrl
     value: http://localhost:8082
     description: Address of `cms`
+  - name: authUrl
+    value: http://localhost:8083
+    description: Address of `auth`
+  - name: origin
+    value: http://localhost:5173
+    description: The app that the `POST` requests of `auth` come from
+  - secret: true
+    name: bearer
+    description: Access token of an account with `sim.control`, for the control requests; never commit a real one
   - secret: true
     name: previewKey
     description: Preview key of your own `cms` (`CMS_PREVIEW_KEY`); never commit the real value

@@ -13,7 +13,9 @@ http:
       value: inc-0001
       type: path
       description: Incident id from the inject ack
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{bearer}}"
 
 settings:
   encodeUrl: true

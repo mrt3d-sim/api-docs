@@ -15,7 +15,9 @@ http:
         "type": "facility_out_of_service",
         "facility_id": "ESC-P2"
       }
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{bearer}}"
 
 settings:
   encodeUrl: true

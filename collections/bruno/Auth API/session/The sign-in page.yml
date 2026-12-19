@@ -1,0 +1,26 @@
+info:
+  name: The sign-in page
+  type: http
+  seq: 1
+  tags:
+    - session
+
+http:
+  method: GET
+  url: "{{authUrl}}/sign-in"
+  params:
+    - name: return_to
+      value: http://localhost:5173/
+      type: query
+      description: Absolute URL to come back to. Its origin must be in the allowlist of app origins; anything else is replaced by the default page.
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Where every app sends a person to sign in. Someone who is signed in already goes straight back.

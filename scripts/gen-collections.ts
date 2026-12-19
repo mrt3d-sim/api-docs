@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { stringify } from 'yaml';
 import { stripCodes } from '../src/contracts/format.ts';
 import { contractsDir, loadContracts, type Contracts } from '../src/contracts/load.ts';
-import { listOperations, obj, type RestOperation } from '../src/contracts/model.ts';
+import { listOperations, nameOperations, obj, type RestOperation, type RestParameter } from '../src/contracts/model.ts';
 import { REST_APIS } from '../src/contracts/rest-apis.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -12,39 +12,54 @@ const outDir = join(root, 'collections');
 
 const NAME = 'MRT3D Sim';
 const APIS = {
-  rest: { name: 'Simulation API', variable: 'apiUrl', about: 'Address of `api`' },
-  content: { name: 'Content API', variable: 'cmsUrl', about: 'Address of `cms`' },
+  rest: { name: 'Simulation API', variable: 'apiUrl', about: 'Address of `api`', bearer: 'bearer' },
+  content: { name: 'Content API', variable: 'cmsUrl', about: 'Address of `cms`', bearer: 'previewKey' },
+  auth: { name: 'Auth API', variable: 'authUrl', about: 'Address of `auth`', bearer: '' },
 } as const;
 
 const CONTROL_NOTE =
-  '**Send "Reset the simulation" before you use these requests.** They change the running simulation, for everyone who watches it. `make demo-reset` in the private repo `platform` sends the same request. An `api` in replay mode answers 409 `replay_mode` to all of them.';
+  '**Send "Reset the simulation" before you use these requests.** They change the running simulation, for everyone who watches it. They need the variable `bearer`. `make demo-reset` in the private repo `platform` sends the same request. An `api` in replay mode answers 409 `replay_mode` to all of them.';
 
 const DESCRIPTION = `Concept/demo — not an official MRT Jakarta product. All operational data is simulated.
 
-Every request of the simulation API (\`api\`) and the content API (\`cms\`). Generated from the OpenAPI contracts by \`pnpm gen:collections\` in https://github.com/mrt3d-sim/api-docs; changes made here are lost.
+Every request of the simulation API (\`api\`), the content API (\`cms\`) and the auth API (\`auth\`). Generated from the OpenAPI contracts by \`pnpm gen:collections\` in https://github.com/mrt3d-sim/api-docs; changes made here are lost.
 
-"Draft bundle" needs the variable \`previewKey\`: the value of \`CMS_PREVIEW_KEY\` of your own \`cms\`. It is empty here. Never commit or share the real one.`;
+Two variables are empty here. Never commit or share a real value.
+
+- \`bearer\`, for the control requests: an access token of an account with the permission \`sim.control\`. It counts for 10 minutes. In the folder of \`platform\`, \`docker compose exec -T auth /auth token mint --login <username>\` prints one, when \`AUTH_SIGNING_KEY\` is set in its \`.env\`.
+- \`previewKey\`, for "Draft bundle": the value of \`CMS_PREVIEW_KEY\` of your own \`cms\`.
+
+The \`POST\` requests of the auth API send the variable \`origin\` as the \`Origin\` header; it must be an origin that \`auth\` allows. Requests that answer with a redirect do not follow it, so you see the cookies and the target.`;
 
 type Tag = { name: string; description: string; operations: RestOperation[] };
-type Api = { name: string; description: string; variable: string; tags: Tag[] };
+type Api = { name: string; description: string; variable: string; bearer: string; tags: Tag[] };
 type Variable = { name: string; value: string; description: string; secret?: true };
 type Model = { apis: Api[]; variables: Variable[] };
 
 const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.map(obj) : []);
 const json = (v: unknown): string => JSON.stringify(v, null, 2);
 
+const headersOf = (o: RestOperation) => o.parameters.filter((p) => p.in === 'header');
+/** `Origin` comes from a variable, because the allowed apps differ per installation. */
+const headerValue = (p: RestParameter): string => (p.name === 'Origin' ? '{{origin}}' : p.value);
+/** A request that can answer with a redirect shows it, with its cookies, instead of the page behind it. */
+const redirects = (o: RestOperation): boolean => o.responses.some((r) => r.status === '303');
+const formFields = (o: RestOperation): [string, string][] =>
+  Object.entries(obj(o.requestExamples[0]?.value)).map(([name, value]) => [name, String(value)]);
+
 /** The shared list both collections are written from. */
 const buildModel = (contracts: Contracts): Model => {
   const docs = stripCodes(contracts);
   const variables: Variable[] = [];
   const apis = REST_APIS.map(({ slug, doc }): Api => {
-    const { name, variable, about } = APIS[slug];
-    const openapi = docs[doc];
+    const { name, variable, about, bearer } = APIS[slug];
+    const openapi = nameOperations(docs[doc]);
     const operations = listOperations(openapi);
     variables.push({ name: variable, value: String(list(openapi.servers)[0]?.url), description: about });
     return {
       name,
       variable,
+      bearer,
       description: String(obj(openapi.info).description),
       tags: list(openapi.tags).map((tag) => ({
         name: String(tag.name),
@@ -53,12 +68,25 @@ const buildModel = (contracts: Contracts): Model => {
       })),
     };
   });
-  variables.push({
-    name: 'previewKey',
-    value: '',
-    description: 'Preview key of your own `cms` (`CMS_PREVIEW_KEY`); never commit the real value',
-    secret: true,
-  });
+  variables.push(
+    {
+      name: 'origin',
+      value: apis.flatMap((a) => a.tags.flatMap((t) => t.operations.flatMap(headersOf))).find((p) => p.name === 'Origin')?.value ?? '',
+      description: 'The app that the `POST` requests of `auth` come from',
+    },
+    {
+      name: 'bearer',
+      value: '',
+      description: 'Access token of an account with `sim.control`, for the control requests; never commit a real one',
+      secret: true,
+    },
+    {
+      name: 'previewKey',
+      value: '',
+      description: 'Preview key of your own `cms` (`CMS_PREVIEW_KEY`); never commit the real value',
+      secret: true,
+    },
+  );
   return { apis, variables };
 };
 
@@ -86,13 +114,18 @@ const brunoFiles = ({ apis, variables }: Model): [string, string][] => {
   const request = (api: Api, o: RestOperation, seq: number) => {
     const [body] = o.requestExamples;
     const docs = describe(o);
+    const headers = headersOf(o);
+    const params = o.parameters.filter((p) => p.in !== 'header');
     return yml({
       info: { name: o.summary, type: 'http', seq, tags: [o.tag] },
       http: {
         method: o.method,
         url: urlOf(api, o),
-        ...(o.parameters.length && {
-          params: o.parameters.map((p) => ({
+        ...(headers.length && {
+          headers: headers.map((p) => ({ name: p.name, value: headerValue(p), description: p.description })),
+        }),
+        ...(params.length && {
+          params: params.map((p) => ({
             name: p.name,
             value: p.value,
             type: p.in,
@@ -100,10 +133,14 @@ const brunoFiles = ({ apis, variables }: Model): [string, string][] => {
             ...(!p.required && { disabled: true }),
           })),
         }),
-        ...(body && { body: { type: 'json', data: json(body.value) } }),
-        auth: o.bearer ? { type: 'bearer', token: '{{previewKey}}' } : 'inherit',
+        ...(body && {
+          body: o.form
+            ? { type: 'form-urlencoded', data: formFields(o).map(([name, value]) => ({ name, value })) }
+            : { type: 'json', data: json(body.value) },
+        }),
+        auth: o.bearer ? { type: 'bearer', token: `{{${api.bearer}}}` } : 'inherit',
       },
-      settings: { encodeUrl: true, timeout: 0, followRedirects: true, maxRedirects: 5, forwardAuthorizationHeader: false },
+      settings: { encodeUrl: true, timeout: 0, followRedirects: !redirects(o), maxRedirects: 5, forwardAuthorizationHeader: false },
       ...(docs && { docs }),
     });
   };
@@ -166,9 +203,14 @@ const postmanCollection = ({ apis, variables }: Model): object => ({
         const raw = urlOf(api, o);
         return {
           name: o.summary,
+          ...(redirects(o) && { protocolProfileBehavior: { followRedirects: false } }),
           request: {
             method: o.method,
-            header: body ? [{ key: 'Content-Type', value: 'application/json' }] : [],
+            header: [
+              // Postman sets the type of a form by itself.
+              ...(body && !o.form ? [{ key: 'Content-Type', value: 'application/json' }] : []),
+              ...headersOf(o).map((p) => ({ key: p.name, value: headerValue(p), description: p.description })),
+            ],
             url: {
               raw,
               host: [`{{${api.variable}}}`],
@@ -176,8 +218,12 @@ const postmanCollection = ({ apis, variables }: Model): object => ({
               query: params('query'),
               variable: params('path'),
             },
-            ...(o.bearer && { auth: { type: 'bearer', bearer: [{ key: 'token', value: '{{previewKey}}', type: 'string' }] } }),
-            ...(body && { body: { mode: 'raw', raw: json(body.value), options: { raw: { language: 'json' } } } }),
+            ...(o.bearer && { auth: { type: 'bearer', bearer: [{ key: 'token', value: `{{${api.bearer}}}`, type: 'string' }] } }),
+            ...(body && {
+              body: o.form
+                ? { mode: 'urlencoded', urlencoded: formFields(o).map(([key, value]) => ({ key, value, type: 'text' })) }
+                : { mode: 'raw', raw: json(body.value), options: { raw: { language: 'json' } } },
+            }),
             description: describe(o),
           },
           response: [],
