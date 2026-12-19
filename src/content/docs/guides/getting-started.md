@@ -15,10 +15,10 @@ tetap bisa menjalankan:
   [viewer](https://github.com/mrt3d-sim/viewer) dalam [mode mock](/guides/mock-modes/); keduanya membawa
   salinan fixture rekaman
 - [simulator](https://github.com/mrt3d-sim/simulator) dengan `go run ./cmd/simulator --stdout`
+- [api](https://github.com/mrt3d-sim/api) dalam mode replay, dengan rekaman pendek di repositorinya:
+  `go run ./cmd/api --replay testdata/mini.ndjson`
 - halaman landing [web](https://github.com/mrt3d-sim/web)
-
-Situs dokumentasi ini dan mode replay api membaca kontrak atau fixture dari `platform`, jadi keduanya
-juga memerlukan akses.
+- [situs dokumentasi ini](#menjalankan-situs-dokumentasi-ini-sendiri)
 
 ## Clone repositori berdampingan
 
@@ -44,8 +44,8 @@ git clone https://github.com/mrt3d-sim/assets.git
 - Daemon Docker yang berjalan dengan plugin `docker compose` (Makefile beralih ke `docker-compose` jika
   plugin tidak ada). OrbStack juga bisa.
 - Git dengan Git LFS: `brew install git git-lfs`.
-- Node 26 dan pnpm pada versi di field `packageManager` setiap repositori (api-docs memakai 11.9.0):
-  `brew install node pnpm`. Node 26 dari Homebrew tidak menyertakan corepack.
+- Node 24 atau lebih baru (`.nvmrc` memakai 26) dan pnpm pada versi di field `packageManager` setiap
+  repositori (api-docs memakai 11.9.0): `brew install node pnpm`. Node dari Homebrew tidak menyertakan corepack.
 - Go, hanya untuk menjalankan api di luar Docker (lihat [Mode mock](/guides/mock-modes/)).
 
 ## Menjalankan stack
@@ -109,7 +109,7 @@ Lihat [Kontrol demo](/guides/demo-controls/) untuk setiap panggilan kontrol.
 
 ## Menjalankan situs dokumentasi ini sendiri
 
-Situs ini berupa build statis dan tidak memerlukan backend, hanya `platform` di sebelahnya untuk kontrak:
+Situs ini berupa build statis dan tidak memerlukan backend. Salinan kontraknya sudah ada di repositori ini:
 
 ```sh
 cd ../api-docs
@@ -124,8 +124,8 @@ cd ../api-docs
 pnpm build
 ```
 
-`pnpm build` memvalidasi kontrak di `../platform/contracts` terlebih dahulu dan gagal jika ada kontrak
-yang tidak valid. Anda juga bisa memvalidasinya tersendiri di `platform`:
+`pnpm build` memvalidasi kontrak di `contracts/` terlebih dahulu dan gagal jika ada kontrak yang tidak
+valid. Salinan itu berasal dari `platform`; di sana Anda juga bisa memvalidasi aslinya:
 
 ```sh
 cd ../platform

@@ -14,10 +14,10 @@ organization can clone it. The other seven are public. Without access to `platfo
   [viewer](https://github.com/mrt3d-sim/viewer) in [mock mode](/en/guides/mock-modes/); both carry a copy
   of the recorded fixture
 - the [simulator](https://github.com/mrt3d-sim/simulator) with `go run ./cmd/simulator --stdout`
+- the [api](https://github.com/mrt3d-sim/api) in replay mode, with the short recording in its repository:
+  `go run ./cmd/api --replay testdata/mini.ndjson`
 - the [web](https://github.com/mrt3d-sim/web) landing page
-
-This docs site and the api replay mode read the contracts or the fixture from `platform`, so they
-need access too.
+- [this docs site](#run-this-docs-site-alone)
 
 ## Clone the repositories side by side
 
@@ -43,8 +43,8 @@ git clone https://github.com/mrt3d-sim/assets.git
 - A running Docker daemon with the `docker compose` plugin (the Makefile falls back to `docker-compose`).
   OrbStack works.
 - Git with Git LFS: `brew install git git-lfs`.
-- Node 26 and pnpm at the version in each repository's `packageManager` field (api-docs
-  pins 11.9.0): `brew install node pnpm`. Homebrew Node 26 does not bundle corepack.
+- Node 24 or newer (`.nvmrc` pins 26) and pnpm at the version in each repository's `packageManager` field
+  (api-docs pins 11.9.0): `brew install node pnpm`. Homebrew's Node does not bundle corepack.
 - Go, only to run the api outside Docker (see [Mock modes](/en/guides/mock-modes/)).
 
 ## Start the stack
@@ -107,7 +107,7 @@ See [Demo controls](/en/guides/demo-controls/) for the individual control calls.
 
 ## Run this docs site alone
 
-The site is a static build and needs no backend, only `platform` next to it for the contracts:
+The site is a static build and needs no backend. It carries its own copies of the contracts:
 
 ```sh
 cd ../api-docs
@@ -122,8 +122,8 @@ cd ../api-docs
 pnpm build
 ```
 
-`pnpm build` validates the contracts in `../platform/contracts` first and fails when a contract is
-invalid. You can also validate on their own in `platform`:
+`pnpm build` validates the contracts in `contracts/` first and fails when a contract is invalid. The
+copies come from `platform`, where you can also validate the originals:
 
 ```sh
 cd ../platform
