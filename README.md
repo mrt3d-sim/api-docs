@@ -2,8 +2,7 @@
 
 The documentation site for MRT3D Sim's REST API, WebSocket stream, events and commands, and its content API.
 
-> **Concept/demo — not an official MRT Jakarta product; data simulated.**
-> Konsep/demo — bukan produk resmi MRT Jakarta; data disimulasikan.
+> **Concept/demo — not an official MRT Jakarta product. All operational data is simulated.**
 
 ![MRT3D Sim — simulated Bundaran HI station, 3D view](https://raw.githubusercontent.com/mrt3d-sim/viewer/main/docs/media/demo-light.gif)
 
