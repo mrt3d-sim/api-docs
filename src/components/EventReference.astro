@@ -75,6 +75,7 @@ const replyQueue = 'reply queue named by `reply_to`';
           <li>Protocol: {ch.protocol}</li>
         </ul>
         <p set:html={md(ch.description)} />
+        {ch.operations.map((text) => <p set:html={md(text)} />)}
         {ch.url && (
           <>
             <p>Print the messages in a terminal (Node 22 or later) while the stack runs:</p>

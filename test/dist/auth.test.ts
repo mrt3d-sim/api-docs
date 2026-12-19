@@ -49,6 +49,7 @@ it('offers the proto file as it is, disclaimer included', () => {
 it('shows every account event with its example, linked to the models of the auth API', () => {
   const html = parse(readFileSync('dist/en/reference/auth-events/index.html', 'utf8'));
   const { auth, authEvents } = loadContracts();
+  expect(html.querySelector('#channel-userEvents')!.closest('section')!.text).toContain('A consumer keeps security_version as the floor of user_id');
   for (const m of listMessages(authEvents, auth)) {
     const section = html.querySelector(`#msg-${m.key}`)!.closest('section')!;
     expect(section.text).toContain('auth sends to api and cms');

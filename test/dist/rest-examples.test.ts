@@ -20,6 +20,11 @@ describe.each(REST_APIS)('dist/reference/$slug-examples', ({ slug, doc }) => {
     expect(labels.filter((l) => /(^|: )default$/.test(l))).toEqual([]);
   });
 
+  it('links a repeated long payload to its first place', () => {
+    const targets = html.querySelectorAll('p[data-example] a').map((a) => a.getAttribute('href'));
+    expect(targets).toEqual(slug === 'content' ? ['#op-getLatestRelease', '#op-getLatestRelease'] : []);
+  });
+
   it('has operations', () => {
     expect(operations.length).toBeGreaterThan(0);
   });

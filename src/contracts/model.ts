@@ -28,6 +28,8 @@ export type AsyncChannel = {
   /** Local address to connect to, for a channel with a URL path. */
   url: string | null;
   description: string;
+  /** What the contract says about sending and handling its messages. */
+  operations: string[];
   messages: string[];
 };
 
@@ -128,6 +130,17 @@ export const nameOperations = (openapi: OpenApiDoc): OpenApiDoc =>
   JSON.parse(
     listOperations(openapi).reduce((json, o) => json.replaceAll(`\`${o.operationId}\``, `\`${o.method} ${o.path}\``), JSON.stringify(openapi)),
   ) as OpenApiDoc;
+
+/** Names every form of a `oneOf`, because the reference shows one at a time. With a discriminator it names them itself. */
+export const nameForms = <T>(node: T): T => {
+  if (Array.isArray(node)) return node.map(nameForms) as T;
+  if (!node || typeof node !== 'object') return node;
+  const out = Object.fromEntries(Object.entries(node).map(([key, v]) => [key, key.startsWith('example') ? v : nameForms(v)]));
+  const names = (Array.isArray(out.oneOf) ? out.oneOf.map(obj) : []).map((f) => str(f.title) || refName(str(f.$ref))).filter(Boolean);
+  if (names.length < 2 || out.discriminator) return out as T;
+  const forms = `One of ${names.length} forms: ${names.map((n) => `\`${n}\``).join(', ')}. Press the name below to see another.`;
+  return { ...out, description: [str(out.description), forms].filter(Boolean).join(' ') } as T;
+};
 
 const channelUrl = (asyncapi: Obj, channel: Obj): string | null => {
   const server = deref(asyncapi, Array.isArray(channel.servers) ? channel.servers[0] : undefined);
@@ -230,6 +243,9 @@ export const listChannels = (asyncapi: AsyncApiDoc): AsyncChannel[] =>
       protocol: channelProtocol(asyncapi, ch),
       url: channelUrl(asyncapi, ch),
       description: str(ch.description),
+      operations: Object.values(obj(asyncapi.operations)).map(obj)
+        .filter((o) => refName(str(obj(o.channel).$ref)) === id)
+        .map((o) => str(o.description)),
       messages: Object.keys(obj(ch.messages)),
     };
   });

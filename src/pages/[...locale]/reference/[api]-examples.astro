@@ -3,7 +3,7 @@ import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';
 import { Aside } from '@astrojs/starlight/components';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { loadContracts } from '../../../contracts/load.ts';
-import { listOperations, operationAnchor } from '../../../contracts/model.ts';
+import { listOperations, operationAnchor, type RestOperation } from '../../../contracts/model.ts';
 import { restPaths, type RestApi } from '../../../contracts/rest-apis.ts';
 import { capitalize, esc, exampleLabel, md, stripCodes } from '../../../contracts/format.ts';
 import ExampleBlock from '../../../components/ExampleBlock.astro';
@@ -28,6 +28,15 @@ const headings = tags.flatMap((tag) => [
     .filter((o) => o.tag === tag)
     .map((o) => ({ depth: 3, slug: `op-${o.operationId}`, text: o.summary })),
 ]);
+
+// Three responses carry the whole bundle: a payload longer than a screen is shown once, then linked.
+const shownAt = new Map<string, RestOperation>();
+const shownBefore = (op: RestOperation, value: unknown): RestOperation | undefined => {
+  const json = JSON.stringify(value);
+  const first = shownAt.get(json) ?? op;
+  shownAt.set(json, first);
+  return first !== op && json.length > 2000 ? first : undefined;
+};
 ---
 
 <StarlightPage frontmatter={{ title: t[`${api.slug}ExamplesTitle`], description: t[`${api.slug}ExamplesDescription`] }} headings={headings}>
@@ -57,9 +66,16 @@ const headings = tags.flatMap((tag) => [
               {op.responses.map((r) => (
                 <>
                   <h4 set:html={`${r.status} ${md(r.description)}`} />
-                  {r.examples.map((e) => (
-                    <ExampleBlock title={exampleLabel(e)} value={e.value} />
-                  ))}
+                  {r.examples.map((e) => {
+                    const first = shownBefore(op, e.value);
+                    return first ? (
+                      <p data-example>
+                        {exampleLabel(e)}: the same as in <a href={`#op-${first.operationId}`}>{first.summary}</a>.
+                      </p>
+                    ) : (
+                      <ExampleBlock title={exampleLabel(e)} value={e.value} />
+                    );
+                  })}
                 </>
               ))}
             </section>

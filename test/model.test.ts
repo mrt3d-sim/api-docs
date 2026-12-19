@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContracts } from '../src/contracts/load.ts';
-import { listChannels, listMessages, listOperations, modelHref, nameOperations, obj, refName } from '../src/contracts/model.ts';
+import { listChannels, listMessages, listOperations, modelHref, nameForms, nameOperations, obj, refName } from '../src/contracts/model.ts';
 
 const { openapi, asyncapi, cms, auth, authEvents } = loadContracts();
 const operations = listOperations(openapi);
@@ -130,6 +130,27 @@ describe('example values', () => {
   });
 });
 
+describe('nameForms', () => {
+  it('names the forms of a oneOf by title or $ref, at any depth', () => {
+    const { schemas, responses } = obj(obj(nameForms(cms)).components) as { schemas: Record<string, object>; responses: Record<string, object> };
+    expect(schemas.LinkTarget).toMatchObject({
+      description: 'Where a link goes. One of 2 forms: `App`, `Address`. Press the name below to see another.',
+    });
+    expect(responses.ReleasedBundle).toMatchObject({
+      content: { 'application/json': { schema: { description: expect.stringContaining('`Bundle`, `EarlierBundle`') } } },
+    });
+  });
+
+  it('leaves a nullable field, a discriminator and an example alone', () => {
+    const doc = {
+      user: { oneOf: [{ $ref: '#/components/schemas/User' }, { type: 'null' }] },
+      spec: { oneOf: [{ title: 'A' }, { title: 'B' }], discriminator: { propertyName: 'type' } },
+      example: { oneOf: [{ title: 'A' }, { title: 'B' }] },
+    };
+    expect(nameForms(doc)).toEqual(doc);
+  });
+});
+
 describe('refName', () => {
   it('returns the last segment', () => {
     expect(refName('./openapi.yaml#/components/schemas/Delta')).toBe('Delta');
@@ -148,5 +169,6 @@ describe('message description and channels', () => {
     expect(chans[3]?.address).toBeNull();
     expect(chans[1]?.description).toContain('Topic exchange');
     expect(chans[0]?.messages).toEqual(['snapshot', 'delta']);
+    expect(chans.map((c) => c.operations.length)).toEqual([1, 1, 1, 0]);
   });
 });

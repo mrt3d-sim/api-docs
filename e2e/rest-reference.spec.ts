@@ -159,6 +159,16 @@ for (const [prefix, { contentNote }] of [['', UI.id], ['/en', UI.en]] as const) 
   });
 }
 
+test('a oneOf names its forms, and the name switches between them', async ({ page }) => {
+  await page.goto('/en/reference/content/#models/LinkTarget');
+  const model = page.locator('#scalar-root [id$="/models/LinkTarget-content"]');
+  await expect(model).toContainText('One of 2 forms: App, Address.');
+  await expect(model).toContainText('api-docs');
+  await model.getByRole('button', { name: /One of/ }).click();
+  await page.getByRole('option', { name: 'Address' }).click();
+  await expect(model).toContainText('An https address, or a path on this site');
+});
+
 test('a model link leaves space between the disclaimer and the model', async ({ page }) => {
   await page.goto('/en/reference/rest/#models/Delta');
   const model = page.locator('#scalar-root [id$="/models/Delta"]');
