@@ -126,7 +126,7 @@ Setiap body error memiliki kunci `reason` yang stabil.
 | Status | Arti | Yang perlu dilakukan |
 |---|---|---|
 | 400 | Input tidak valid | Perbaiki field yang tercantum di `details`, lalu kirim lagi |
-| 401 | `unauthenticated`: tidak ada token yang valid. `token_stale`: hak akun berubah setelah token dibuat | Buat token baru, lihat [Akses](#akses) |
+| 401 | `unauthenticated`: tidak ada token yang valid. `token_stale`: hak atau kredensial akun berubah setelah token dibuat | Buat token baru, lihat [Akses](#akses) |
 | 403 | `permission_denied`: akun tidak memiliki `sim.control`. `origin`: cookie dari aplikasi yang tidak diizinkan | Pakai akun dengan peran `operator`, atau kirim token di header |
 | 404 | Id tidak dikenal | Gunakan id stasiun atau `incident_id` yang aktif; insiden yang sudah dihapus juga menjawab 404 |
 | 409 | `replay_mode`: api sedang memutar ulang fixture, kontrol dinonaktifkan | Di `platform`, jalankan `make up` tanpa `REPLAY_FIXTURE` |

@@ -52,10 +52,32 @@ calls and the status mapping.
 
 ## Content
 
-The cms holds the texts and station facts of the landing page, in its own schema of the same PostgreSQL. It is
+The cms holds the texts, navigation, footer and station facts of the landing page, in its own schema of the same PostgreSQL. It is
 not on the path of the simulation. Publishing commits the content bundle to the `web` repository through
 GitHub. The landing page is built from that file and never calls the cms. The cms also serves the published
 and draft content over REST; see the [Content API reference](/en/reference/content/).
+
+Everything that is published is in one bundle:
+
+<div class="table-scroll" role="region" aria-label="What a bundle holds" tabindex="0">
+
+| Field | Holds |
+|---|---|
+| `schema_version` | Version of the shape of the bundle, now 2 |
+| `texts` | Texts of the page, each key in Indonesian and English |
+| `navbar` | Links in the header, in their order |
+| `story_order` | Order of the four chapters of the story: `view`, `clock`, `incident`, `dashboard` |
+| `app_links` | Cards of the apps, in their order; the first visible one stands out |
+| `footer` | A note and the groups of links at the end of the page |
+| `facts` | Station facts with their sources and the date of access |
+
+</div>
+
+- The `target` of a link has one of two forms: `app` (`viewer`, `dashboard`, `api-docs` or `cms`), whose address comes from the
+  build settings of `web`, or `href`, an https address or a path on that site.
+- A link or card with `visible: false` stays in the bundle and is not shown on the page.
+- A release never changes. One from before version 2 keeps `schema_version` 1 and has no `navbar`, `story_order`, `app_links`
+  or `footer`. A client that reads releases has to look at `schema_version` first.
 
 ## Sign-in
 
@@ -63,18 +85,18 @@ The auth service holds the accounts, roles and permissions, in its own schema of
 the path of the simulation: watching needs no account.
 
 ```text
-dashboard, viewer, cms  -sign in, in the browser->  auth
-                   cms  -gRPC, for the admin----->  auth
-              api, cms  <-account events, RabbitMQ- auth
+dashboard, cms  -sign in, in the browser->  auth
+           cms  -gRPC, for the admin----->  auth
+      api, cms  <-account events, RabbitMQ- auth
 ```
 
-- Every app sends the browser to the sign-in page of auth and gets it back signed in. No other service sees the
-  credentials.
+- The dashboard and the admin send the browser to the sign-in page of auth and get it back signed in. The viewer, the landing
+  page and this site have no sign-in button, because nothing can be changed there. No other service sees the credentials.
 - The access token is signed and counts for 10 minutes. A browser sends it as a cookie; a script sends it to the
   api in a header. The api and the cms check it themselves, with the public keys of auth.
 - The admin of the cms manages users, roles, invitations and the audit log over gRPC. The auth service decides
   each call from its own database.
-- When the rights of an account change, auth publishes an event, and the api and the cms refuse the older tokens.
+- When the rights or the credentials of an account change, auth publishes an event, and the api and the cms refuse the older tokens.
 
 See [Sign-in and permissions](/en/guides/sign-in/).
 
@@ -82,6 +104,6 @@ See [Sign-in and permissions](/en/guides/sign-in/).
 
 - [Stream, events and commands](/en/reference/stream/): every WebSocket and RabbitMQ message with an example
 - [REST API reference](/en/reference/rest/): every REST operation
-- [Content API reference](/en/reference/content/): texts and station facts of the landing page, from a service separate from the simulation
+- [Content API reference](/en/reference/content/): texts, navigation, footer and station facts of the landing page, from a service separate from the simulation
 - [Auth API reference](/en/reference/auth/), [gRPC](/en/reference/auth-grpc/) and [account events](/en/reference/auth-events/)
 - [Mock modes](/en/guides/mock-modes/): running a part without the rest

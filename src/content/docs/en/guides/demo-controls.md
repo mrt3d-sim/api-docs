@@ -126,7 +126,7 @@ Every error body has a stable `reason` key.
 | Status | Meaning | What to do |
 |---|---|---|
 | 400 | Invalid input | Correct the fields listed in `details`, then send it again |
-| 401 | `unauthenticated`: no valid token. `token_stale`: the rights of the account changed after the token was issued | Make a new token, see [Access](#access) |
+| 401 | `unauthenticated`: no valid token. `token_stale`: the rights or the credentials of the account changed after the token was issued | Make a new token, see [Access](#access) |
 | 403 | `permission_denied`: the account lacks `sim.control`. `origin`: a cookie from an app that is not allowed | Use an account with the role `operator`, or send the token in the header |
 | 404 | Unknown id | Use a station id or an active `incident_id`; a cleared incident also answers 404 |
 | 409 | `replay_mode`: the api is replaying a fixture, controls are disabled | In `platform`, run `make up` without `REPLAY_FIXTURE` |

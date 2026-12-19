@@ -15,7 +15,7 @@ recorded from the simulator.
 | api | Replay mode: streams the fixture, controls return 409 |
 | dashboard | Mock mode: plays the fixture; the controls act on the playback in your browser |
 | viewer | Mock mode: plays the fixture |
-| auth | Needs only PostgreSQL; without RabbitMQ it publishes no account events |
+| auth | Needs PostgreSQL and a signing key, or `AUTH_DEV_MODE=true` on your own machine; without RabbitMQ it publishes no account events |
 | cms | Needs only PostgreSQL; without auth nobody can open the admin |
 | web | Static build, no backend needed |
 | api-docs | Static build, no backend needed |

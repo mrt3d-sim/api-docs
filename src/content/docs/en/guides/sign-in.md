@@ -3,7 +3,7 @@ title: Sign-in and permissions
 description: How one sign-in serves every app, which call needs which permission, and how a script gets a token.
 ---
 
-One service, `auth`, handles sign-in for the dashboard, the viewer and the admin of `cms`. Watching needs no
+One service, `auth`, handles sign-in for the dashboard and the admin of `cms`. Watching needs no
 account: the stream, the reference data and the published content are open. An account is needed to control the
 simulation and to open the admin.
 
@@ -20,6 +20,27 @@ dashboard for everybody else.
 There is no sign-up page. An account comes from the command line (see
 [Getting started](/en/guides/getting-started/#make-the-first-account)), from a person with the permissions
 `users.create` and `users.assign_roles`, or from an invitation.
+
+## Where the sign-in shows
+
+An app shows a way to sign in only when a person can change something in it.
+
+<div class="table-scroll" role="region" aria-label="Sign-in per app" tabindex="0">
+
+| App | Signed out | Signed in |
+|---|---|---|
+| dashboard | Button "Sign in" | Account menu |
+| Admin of `cms`, pages of `auth` | The sign-in page opens by itself | Account menu |
+| viewer, landing page, this site | Nothing | Nothing |
+
+</div>
+
+The account menu is a round button with initials in the header. It holds the name and role, "My account", "Admin" for a person with
+rights in the admin, and "Sign out".
+
+The viewer shows its live control only when the browser is signed in already, through another app, with the permission `sim.control`.
+The landing page links to the admin as "CMS", and the admin itself asks the person to sign in. On this site, the
+box "Authentication" of the reference pages only fills a header of a test request and signs nobody in.
 
 ## Links and the account page
 
@@ -97,13 +118,35 @@ http://localhost:8083/.well-known/jwks.json and checks type, issuer, audience an
 (`sub`), the username (`login`), the security version (`ver`) and the permissions (`perms`). It does not need to
 ask `auth`.
 
-When the rights of an account change, or the account is disabled or deleted, its security version goes up and `auth`
-publishes an [account event](/en/reference/auth-events/). The api and the cms then refuse older tokens after about a
-second. Without RabbitMQ the event is lost, and an older token counts until its 10 minutes are over.
+The token can also hold the display name (`name`) and the role codes (`roles`). Both only show who is signed in: a service must
+work without them and decides nothing from them. `GET /v1/session` gives `roles` for the same use; what the person may do is in
+`permissions`.
 
-Known limit: new credentials and an ended session send no event. `auth` refuses the older tokens at once, and so do
-publishing and restoring in the cms, because the cms asks `auth` first. Everything else in the api and the cms accepts
-such a token for up to 10 minutes.
+## When rights or credentials change
+
+The security version of an account goes up with every change below, and `auth` publishes one
+[account event](/en/reference/auth-events/):
+
+<div class="table-scroll" role="region" aria-label="Account events" tabindex="0">
+
+| Event | Published when |
+|---|---|
+| `user.disabled` | The account was disabled |
+| `user.roles_changed` | The roles of the account changed, or what one of its roles may do |
+| `user.deleted` | The account was deleted |
+| `user.credentials_changed` | New credentials, through the account page, a link or the command line; or Google was linked or unlinked |
+
+</div>
+
+All four mean the same to a consumer. The api and the cms read `user_id` and `security_version`, keep that number as the floor for 15
+minutes, and refuse a token of that account with a lower `ver`. This takes about a second after the change, also for new
+credentials. A browser whose session goes on gets a new token when it refreshes its cookies.
+
+An event is sent at most once. Without RabbitMQ it is lost, and an older token counts until its 10 minutes are over.
+
+An ended session, for example with "Sign out", sends no event. That browser loses its cookies, but the api and the cms accept a copy
+of the access token for up to 10 minutes. `auth` refuses it at once, and so do publishing and restoring in the cms, because the cms
+asks `auth` first.
 
 ## Which call needs which permission
 
@@ -140,6 +183,9 @@ An account gets its permissions from its roles. These four exist at the start:
 
 </div>
 
+Other roles are made in the admin. The code of a new role cannot be a word that the addresses of the admin use, such as `new` or
+`matrix`: `auth` refuses it with `reserved_code`. The list is at [CreateRole](/en/reference/auth-grpc/#call-CreateRole).
+
 The answers 401 and 403 of the control calls are explained in
 [Demo controls](/en/guides/demo-controls/#status-codes).
 
@@ -154,7 +200,7 @@ BEARER=$(docker compose exec -T auth /auth token mint --login me)
 curl -sS -X POST http://localhost:8080/api/v1/control/pause -H "Authorization: Bearer $BEARER"
 ```
 
-It works without any setting, see [the signing key](/en/guides/getting-started/#the-signing-key).
+In the stack of `make up` it works without any setting, see [the signing key](/en/guides/getting-started/#the-signing-key).
 
 The control calls of the api and the gRPC calls of `auth` read the token from the header. The cms and `/v1/session` read
 only the cookie: without one, `/v1/session` answers `signed_out`.
@@ -195,6 +241,10 @@ This project runs on one machine and is not hosted. If you host a copy:
   never receives the cookie and shows everybody as signed out.
 - Serve everything over https, and write the https address of `auth` in `AUTH_PUBLIC_ORIGIN`: only then are the cookies
   `Secure`. `AUTH_ALLOWED_ORIGINS` lists the addresses of the apps.
+- Make a signing key with `auth key generate` and keep it outside the container: as `AUTH_SIGNING_KEY`, or on a volume with the path
+  of the file in `AUTH_KEY_FILE`. Do not set `AUTH_DEV_MODE`. Without a key `auth` then refuses to start, so the key never changes
+  unnoticed. The compose file of `platform` sets it to `true`; write an empty `AUTH_DEV_MODE=` in `.env`.
+- To replace the key, move the old one to `AUTH_SIGNING_KEY_PREVIOUS` for 15 minutes.
 - Keep port 9083 (gRPC) closed to the outside; only the cms calls it.
 
 ## Reference

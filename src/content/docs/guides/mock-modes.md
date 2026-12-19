@@ -15,7 +15,7 @@ yang direkam dari simulator.
 | api | Mode replay: memutar fixture, kontrol menjawab 409 |
 | dashboard | Mode mock: memutar fixture; kontrolnya mengatur pemutaran di browser Anda |
 | viewer | Mode mock: memutar fixture |
-| auth | Hanya memerlukan PostgreSQL; tanpa RabbitMQ, event akun tidak diterbitkan |
+| auth | Memerlukan PostgreSQL dan kunci penanda tangan, atau `AUTH_DEV_MODE=true` di mesin sendiri; tanpa RabbitMQ, event akun tidak diterbitkan |
 | cms | Hanya memerlukan PostgreSQL; tanpa auth, admin tidak bisa dibuka |
 | web | Build statis, tanpa backend |
 | api-docs | Build statis, tanpa backend |

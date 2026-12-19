@@ -3,7 +3,7 @@ title: Masuk dan izin
 description: Cara satu kali masuk berlaku untuk semua aplikasi, izin yang diperlukan setiap panggilan, dan cara skrip mendapat token.
 ---
 
-Satu layanan, `auth`, menangani masuk untuk dashboard, viewer, dan admin `cms`. Menonton tidak memerlukan akun:
+Satu layanan, `auth`, menangani masuk untuk dashboard dan admin `cms`. Menonton tidak memerlukan akun:
 stream, data referensi, dan konten terbit terbuka untuk semua. Akun diperlukan untuk mengendalikan simulasi dan
 membuka admin.
 
@@ -20,6 +20,27 @@ mengendalikan simulasi, dashboard untuk yang lain.
 Tidak ada halaman pendaftaran. Akun dibuat lewat baris perintah (lihat
 [Memulai](/guides/getting-started/#membuat-akun-pertama)), oleh orang dengan izin `users.create` dan
 `users.assign_roles`, atau lewat undangan.
+
+## Di mana tombol masuk tampil
+
+Sebuah aplikasi hanya menampilkan cara masuk jika orang bisa mengubah sesuatu di sana.
+
+<div class="table-scroll" role="region" aria-label="Cara masuk per aplikasi" tabindex="0">
+
+| Aplikasi | Belum masuk | Sudah masuk |
+|---|---|---|
+| dashboard | Tombol "Masuk" | Menu akun |
+| Admin `cms`, halaman `auth` | Halaman masuk terbuka sendiri | Menu akun |
+| viewer, halaman landing, situs ini | Tidak ada | Tidak ada |
+
+</div>
+
+Menu akun adalah tombol bundar dengan inisial di header. Isinya nama dan peran, "Akun saya", "Admin" untuk orang yang punya izin di
+admin, dan "Keluar".
+
+Viewer menampilkan kontrol langsungnya hanya jika browser itu sudah masuk lewat aplikasi lain dengan izin `sim.control`. Halaman
+landing menautkan admin sebagai "CMS", dan admin sendiri yang meminta orangnya masuk. Di situs ini, kotak "Authentication" pada
+halaman referensi hanya mengisi header permintaan uji dan tidak membuat siapa pun masuk.
 
 ## Tautan dan halaman akun
 
@@ -99,13 +120,34 @@ http://localhost:8083/.well-known/jwks.json serta memeriksa tipe, penerbit, audi
 membaca id akun (`sub`), nama pengguna (`login`), versi keamanan (`ver`), dan izin (`perms`), tanpa perlu bertanya ke
 `auth`.
 
-Saat hak sebuah akun berubah, atau akun itu dinonaktifkan atau dihapus, versi keamanannya naik dan `auth` menerbitkan
-[event akun](/reference/auth-events/). Sekitar satu detik kemudian api dan cms menolak token yang lebih lama. Tanpa
-RabbitMQ, event itu hilang dan token lama tetap berlaku sampai 10 menitnya habis.
+Token juga bisa memuat nama tampilan (`name`) dan kode peran (`roles`). Keduanya hanya untuk menampilkan siapa yang masuk:
+layanan harus tetap bekerja tanpa keduanya, dan tidak memutuskan apa pun dari sana. `GET /v1/session` memberi `roles` untuk keperluan
+yang sama; yang boleh dilakukan orangnya ada di `permissions`.
 
-Batasan yang diketahui: kredensial baru dan sesi yang diakhiri tidak mengirim event. `auth` langsung menolak token lama,
-begitu juga penerbitan dan pemulihan rilis di cms, karena cms bertanya dulu ke `auth`. Selebihnya, api dan cms masih
-menerima token seperti itu paling lama 10 menit.
+## Saat hak atau kredensial berubah
+
+Versi keamanan sebuah akun naik pada setiap perubahan di bawah, dan `auth` menerbitkan satu [event akun](/reference/auth-events/):
+
+<div class="table-scroll" role="region" aria-label="Event akun" tabindex="0">
+
+| Event | Terbit saat |
+|---|---|
+| `user.disabled` | Akun dinonaktifkan |
+| `user.roles_changed` | Peran akun berubah, atau izin salah satu perannya |
+| `user.deleted` | Akun dihapus |
+| `user.credentials_changed` | Kredensial baru, lewat halaman akun, tautan, atau baris perintah; atau Google ditautkan atau dilepas |
+
+</div>
+
+Bagi penerimanya, keempat event berarti sama. Api dan cms membaca `user_id` dan `security_version`, menyimpan angka itu sebagai batas
+bawah selama 15 menit, dan menolak token akun itu dengan `ver` yang lebih rendah. Ini berlaku sekitar satu detik setelah perubahan,
+juga untuk kredensial baru. Browser yang sesinya masih berjalan mendapat token baru saat memperbarui cookie-nya.
+
+Event dikirim paling banyak sekali. Tanpa RabbitMQ, event itu hilang dan token lama tetap berlaku sampai 10 menitnya habis.
+
+Sesi yang diakhiri, misalnya dengan "Keluar", tidak mengirim event. Browser itu kehilangan cookie-nya, tetapi salinan token akses
+masih diterima api dan cms paling lama 10 menit. `auth` langsung menolaknya, begitu juga penerbitan dan pemulihan rilis di cms,
+karena cms bertanya dulu ke `auth`.
 
 ## Izin yang diperlukan setiap panggilan
 
@@ -142,6 +184,9 @@ Akun mendapat izin dari perannya. Empat peran ini tersedia sejak awal:
 
 </div>
 
+Peran lain dibuat di admin. Kode peran baru tidak boleh berupa kata yang dipakai di alamat admin, misalnya `new` atau `matrix`:
+`auth` menolaknya dengan `reserved_code`. Daftarnya ada di [CreateRole](/reference/auth-grpc/#call-CreateRole).
+
 Jawaban 401 dan 403 dari panggilan kontrol dijelaskan di
 [Kontrol demo](/guides/demo-controls/#kode-status).
 
@@ -156,7 +201,7 @@ BEARER=$(docker compose exec -T auth /auth token mint --login me)
 curl -sS -X POST http://localhost:8080/api/v1/control/pause -H "Authorization: Bearer $BEARER"
 ```
 
-Perintah itu berjalan tanpa pengaturan apa pun, lihat
+Di stack `make up`, perintah itu berjalan tanpa pengaturan tambahan, lihat
 [kunci penanda tangan](/guides/getting-started/#kunci-penanda-tangan).
 
 Panggilan kontrol api dan panggilan gRPC `auth` membaca token dari header. Cms dan `/v1/session` hanya membaca cookie:
@@ -198,6 +243,10 @@ Proyek ini berjalan di satu mesin dan tidak di-hosting. Jika Anda meng-hosting s
   lain tidak pernah menerima cookie dan menampilkan semua orang sebagai belum masuk.
 - Sajikan semuanya lewat https, dan tulis alamat https `auth` di `AUTH_PUBLIC_ORIGIN`: hanya dengan begitu cookie-nya
   `Secure`. `AUTH_ALLOWED_ORIGINS` berisi alamat aplikasi-aplikasinya.
+- Buat kunci penanda tangan dengan `auth key generate` dan simpan di luar container: sebagai `AUTH_SIGNING_KEY`, atau di sebuah volume
+  dengan path file-nya di `AUTH_KEY_FILE`. Jangan isi `AUTH_DEV_MODE`. Tanpa kunci, `auth` lalu tidak mau berjalan, sehingga kunci
+  tidak pernah diam-diam berganti. File compose `platform` mengisinya dengan `true`; tulis `AUTH_DEV_MODE=` yang kosong di `.env`.
+- Untuk mengganti kunci, pindahkan yang lama ke `AUTH_SIGNING_KEY_PREVIOUS` selama 15 menit.
 - Tutup port 9083 (gRPC) dari luar; hanya cms yang memanggilnya.
 
 ## Referensi

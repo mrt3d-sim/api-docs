@@ -62,6 +62,9 @@ make up
 make ps
 ```
 
+The first time, `make up` also fills the empty cms with the content of the landing page, from
+`web/src/content/bundle.json`. It does so once: a draft or a release that is there is never changed.
+
 `make ps` shows the status of the stack. Read the simulated station once to see that it runs:
 
 ```sh
@@ -91,16 +94,17 @@ docker compose exec auth /auth user create --login me --role owner
 ```
 
 The command asks for the credentials twice and shows nothing while you type; they need at least 15 characters.
-Then press "Sign in" in the dashboard or the viewer, or open the admin at http://localhost:8082. Use `localhost`
-in every address, not `127.0.0.1`: the sign-in belongs to the name.
+Then press "Sign in" in the dashboard, or open the admin at http://localhost:8082. The viewer, the landing page and this
+site [have no sign-in button](/en/guides/sign-in/#where-the-sign-in-shows). Use `localhost` in every address, not `127.0.0.1`: the sign-in belongs to the name.
 
 Other people get an account from you, as an invitation in the admin. The mail stays on this machine; read it at
 http://localhost:8025. See [Sign-in and permissions](/en/guides/sign-in/).
 
 ### The signing key
 
-`auth` signs every token, also the ones for scripts. Without a setting it makes a key at its start and keeps it inside its
-container, so you can skip this step. A new container, for example after `make up` built a new version, makes a new key:
+`auth` signs every token, also the ones for scripts. The compose file of `platform` sets `AUTH_DEV_MODE` to `true`, because the
+stack is for one machine: without a key, `auth` then makes one at its start and keeps it inside its container, so you can skip
+this step. A new container, for example after `make up` built a new version, makes a new key:
 tokens for scripts from before stop counting, and browsers refresh by themselves. To keep one key, print it:
 
 ```sh
@@ -109,6 +113,9 @@ docker compose exec -T auth /auth key generate
 ```
 
 Put the value in the file `.env` in `platform` as `AUTH_SIGNING_KEY`, then run `make up` again. Never commit it.
+
+Without `AUTH_DEV_MODE`, `auth` refuses to start when it has no key. That is what you want
+[on a server](/en/guides/sign-in/#on-a-server).
 
 ## What starts
 

@@ -64,6 +64,9 @@ make up
 make ps
 ```
 
+Pada pemakaian pertama, `make up` juga mengisi cms yang masih kosong dengan konten halaman landing, dari
+`web/src/content/bundle.json`. Ini terjadi sekali saja: draf atau rilis yang sudah ada tidak pernah diubah.
+
 `make ps` menampilkan status stack. Baca stasiun simulasi sekali untuk memastikan stack berjalan:
 
 ```sh
@@ -93,16 +96,17 @@ docker compose exec auth /auth user create --login me --role owner
 ```
 
 Perintah itu menanyakan kredensial dua kali dan tidak menampilkan apa pun saat Anda mengetik; panjangnya minimal
-15 karakter. Lalu tekan "Masuk" di dashboard atau viewer, atau buka admin di http://localhost:8082. Pakai
-`localhost` di setiap alamat, bukan `127.0.0.1`: status masuk terikat pada nama itu.
+15 karakter. Lalu tekan "Masuk" di dashboard, atau buka admin di http://localhost:8082. Viewer, halaman landing, dan situs
+ini [tidak punya tombol masuk](/guides/sign-in/#di-mana-tombol-masuk-tampil). Pakai `localhost` di setiap alamat, bukan `127.0.0.1`: status masuk terikat pada nama itu.
 
 Orang lain mendapat akun dari Anda, lewat undangan di admin. Surelnya tetap di mesin ini; baca di
 http://localhost:8025. Lihat [Masuk dan izin](/guides/sign-in/).
 
 ### Kunci penanda tangan
 
-`auth` menandatangani setiap token, juga yang untuk skrip. Tanpa pengaturan, `auth` membuat kunci saat mulai dan
-menyimpannya di dalam container-nya, jadi langkah ini boleh dilewati. Container baru, misalnya setelah `make up` membangun
+`auth` menandatangani setiap token, juga yang untuk skrip. File compose `platform` mengisi `AUTH_DEV_MODE` dengan `true`, karena
+stack ini untuk satu mesin: tanpa kunci, `auth` lalu membuatnya sendiri saat mulai dan menyimpannya di dalam container-nya,
+jadi langkah ini boleh dilewati. Container baru, misalnya setelah `make up` membangun
 versi baru, membuat kunci baru: token skrip dari sebelumnya tidak berlaku lagi, dan browser memperbarui sendiri. Untuk
 memakai satu kunci tetap, cetak kuncinya:
 
@@ -113,6 +117,9 @@ docker compose exec -T auth /auth key generate
 
 Tulis nilainya di file `.env` di `platform` sebagai `AUTH_SIGNING_KEY`, lalu jalankan `make up` lagi. Jangan pernah
 meng-commit kunci itu.
+
+Tanpa `AUTH_DEV_MODE`, `auth` tidak mau berjalan jika kuncinya tidak ada. Itu yang diperlukan
+[di server](/guides/sign-in/#di-server).
 
 ## Yang dijalankan
 

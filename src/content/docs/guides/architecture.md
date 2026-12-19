@@ -54,10 +54,32 @@ panggilan dan pemetaan status.
 
 ## Konten
 
-Cms menyimpan teks dan fakta stasiun untuk halaman landing, dalam skemanya sendiri di PostgreSQL yang sama.
+Cms menyimpan teks, navigasi, footer, dan fakta stasiun untuk halaman landing, dalam skemanya sendiri di PostgreSQL yang sama.
 Layanan ini tidak berada di jalur simulasi. Saat konten diterbitkan, cms meng-commit bundel konten ke
 repositori `web` lewat GitHub. Halaman landing dibangun dari file itu dan tidak pernah memanggil cms. Cms juga
 menyajikan konten terbit dan draf lewat REST; lihat [Referensi API konten](/reference/content/).
+
+Semua yang diterbitkan ada dalam satu bundel:
+
+<div class="table-scroll" role="region" aria-label="Isi bundel" tabindex="0">
+
+| Field | Isi |
+|---|---|
+| `schema_version` | Versi bentuk bundel, sekarang 2 |
+| `texts` | Teks halaman, setiap kunci dalam bahasa Indonesia dan Inggris |
+| `navbar` | Tautan di header, sesuai urutannya |
+| `story_order` | Urutan empat bab cerita: `view`, `clock`, `incident`, `dashboard` |
+| `app_links` | Kartu aplikasi, sesuai urutannya; kartu pertama yang terlihat ditonjolkan |
+| `footer` | Catatan dan kelompok tautan di bagian bawah halaman |
+| `facts` | Fakta stasiun dengan sumber dan tanggal aksesnya |
+
+</div>
+
+- `target` sebuah tautan adalah salah satu dari dua bentuk: `app` (`viewer`, `dashboard`, `api-docs`, atau `cms`), yang alamatnya
+  berasal dari pengaturan build `web`, atau `href`, yaitu alamat https atau path di situs itu sendiri.
+- Tautan atau kartu dengan `visible: false` tetap ada di bundel, tetapi tidak tampil di halaman.
+- Rilis tidak pernah berubah. Rilis dari sebelum versi 2 tetap memakai `schema_version` 1, tanpa `navbar`, `story_order`,
+  `app_links`, dan `footer`. Klien yang membaca rilis perlu memeriksa `schema_version` lebih dulu.
 
 ## Masuk
 
@@ -65,18 +87,18 @@ Layanan auth menyimpan akun, peran, dan izin, dalam skemanya sendiri di PostgreS
 berada di jalur simulasi: menonton tidak memerlukan akun.
 
 ```text
-dashboard, viewer, cms  -sign in, in the browser->  auth
-                   cms  -gRPC, for the admin----->  auth
-              api, cms  <-account events, RabbitMQ- auth
+dashboard, cms  -sign in, in the browser->  auth
+           cms  -gRPC, for the admin----->  auth
+      api, cms  <-account events, RabbitMQ- auth
 ```
 
-- Setiap aplikasi mengirim browser ke halaman masuk milik auth, lalu browser kembali dalam keadaan sudah masuk.
-  Tidak ada layanan lain yang melihat kredensialnya.
+- Dashboard dan admin mengirim browser ke halaman masuk milik auth, lalu browser kembali dalam keadaan sudah masuk.
+  Viewer, halaman landing, dan situs ini tidak punya tombol masuk, karena tidak ada yang bisa diubah di sana. Tidak ada layanan lain yang melihat kredensialnya.
 - Token akses ditandatangani dan berlaku 10 menit. Browser mengirimnya sebagai cookie; skrip mengirimnya ke
   api di header. Api dan cms memeriksanya sendiri dengan kunci publik auth.
 - Admin cms mengelola pengguna, peran, undangan, dan log audit lewat gRPC. Auth memutuskan setiap panggilan dari
   basis datanya sendiri.
-- Saat hak sebuah akun berubah, auth menerbitkan event, lalu api dan cms menolak token yang lebih lama.
+- Saat hak atau kredensial sebuah akun berubah, auth menerbitkan event, lalu api dan cms menolak token yang lebih lama.
 
 Lihat [Masuk dan izin](/guides/sign-in/).
 
@@ -84,6 +106,6 @@ Lihat [Masuk dan izin](/guides/sign-in/).
 
 - [Stream, event, dan perintah](/reference/stream/): setiap pesan WebSocket dan RabbitMQ beserta contohnya
 - [Referensi REST API](/reference/rest/): setiap operasi REST
-- [Referensi API konten](/reference/content/): teks dan fakta stasiun di halaman landing, dari layanan yang terpisah dari simulasi
+- [Referensi API konten](/reference/content/): teks, navigasi, footer, dan fakta stasiun di halaman landing, dari layanan yang terpisah dari simulasi
 - [Referensi API autentikasi](/reference/auth/), [gRPC](/reference/auth-grpc/), dan [event akun](/reference/auth-events/)
 - [Mode mock](/guides/mock-modes/): menjalankan satu bagian tanpa bagian lain

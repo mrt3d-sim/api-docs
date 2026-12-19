@@ -6,7 +6,7 @@ import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
 import { loadGrpc } from '../src/contracts/grpc.ts';
 import { loadContracts } from '../src/contracts/load.ts';
-import { listOperations } from '../src/contracts/model.ts';
+import { listMessages, listOperations, obj } from '../src/contracts/model.ts';
 
 const GUIDES = ['getting-started', 'architecture', 'mock-modes', 'demo-controls', 'sign-in'];
 const PORTS = new Set([8080, 8081, 8082, 8083, 9083, 8025, 4321, 4322, 5173, 5174, 5672, 15672, 5432]);
@@ -195,6 +195,17 @@ describe('guides', () => {
     const used = allSh().flatMap((l) => /buf curl .*localhost:9083\/(\S+)/.exec(l)?.[1] ?? []);
     expect(used.length).toBeGreaterThan(0);
     for (const call of used) expect(known).toContain(call);
+  });
+
+  it('names every account event and every field of the bundle, in both languages', () => {
+    const { auth, authEvents, cms } = loadContracts();
+    const bundle = obj(obj(obj(obj(cms.components).schemas).Bundle).properties);
+    const firstCells = (dir: string, name: string) =>
+      [...readFileSync(join(dir, `${name}.md`), 'utf8').matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]);
+    for (const dir of [guidesDir, idGuidesDir]) {
+      expect(firstCells(dir, 'sign-in').filter((c) => c?.startsWith('user.'))).toEqual(listMessages(authEvents, auth).map((m) => m.name));
+      expect(firstCells(dir, 'architecture')).toEqual(Object.keys(bundle));
+    }
   });
 
   it('gives the viewer mock-mode command, URL and fixture', () => {
