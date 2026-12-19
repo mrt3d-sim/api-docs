@@ -97,10 +97,14 @@ The pages leave out the contracts' requirement and decision codes (`stripCodes`)
 ## Bruno and Postman collections
 
 `collections/` holds every request of the simulation API, the content API and the auth API, with the parameters and bodies of
-the contracts' examples. Responses are on the three example pages.
+the contracts' examples. Responses are on the three example pages. Clone this repo, then import one of the two:
 
-- **Bruno** (3 or newer): *Open Collection*, choose the folder `collections/bruno`, then the environment `local`.
-- **Postman**: *Import* `collections/postman/mrt3d-sim.postman_collection.json` (format v2.1).
+| App | Where | How to import |
+| --- | --- | --- |
+| Bruno 3 or newer | Folder [`collections/bruno`](collections/bruno) | *Open Collection*, choose the folder, then the environment `local` |
+| Postman | File [`collections/postman/mrt3d-sim.postman_collection.json`](collections/postman/mrt3d-sim.postman_collection.json), format v2.1 | *Import*, choose the file. The variables are in the tab *Variables* of the collection |
+
+The variables below are ready for the local stack (`make up` in `platform`). Only `bearer` and `previewKey` are empty.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -122,7 +126,7 @@ Requests that answer with a redirect do not follow it, so the cookies and the ta
 
 **gRPC.** The collections have no gRPC requests. Both apps make them from the proto: new gRPC request, server `localhost:9083`
 without TLS, import `contracts/auth/proto/mrt3d/auth/v1/auth.proto`, choose the call, and add the metadata `authorization` with
-the value `Bearer <token>`, with a token of the command above. The page `/reference/auth-grpc/` says which permission each call
+the value `Bearer <token>`, with a token from the command above. The page `/reference/auth-grpc/` says which permission each call
 needs, and `/guides/sign-in/` has a call for the command line.
 
 Both collections are generated: never edit them here, run `pnpm gen:collections` after a contract changed. `pnpm test` fails
