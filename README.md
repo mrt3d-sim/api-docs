@@ -1,6 +1,6 @@
 # api-docs
 
-The documentation site for MRT3D Sim's REST API, WebSocket stream, events and commands.
+The documentation site for MRT3D Sim's REST API, WebSocket stream, events and commands, and its content API.
 
 > **Concept/demo — not an official MRT Jakarta product; data simulated.**
 > Konsep/demo — bukan produk resmi MRT Jakarta; data disimulasikan.
@@ -82,7 +82,10 @@ Indonesian note). `?lang=id|en` and `?theme=light|dark|system` from the other ap
 - `/reference/rest/` OpenAPI reference (Scalar)
 - `/reference/rest-examples/` REST example payloads
 - `/reference/stream/` AsyncAPI reference for WebSocket messages, events and commands
-- `/openapi.yaml`, `/openapi.json` the OpenAPI contract, written from `$CONTRACTS_DIR` at build time
+- `/reference/content/`, `/reference/content-examples/` the same two pages for the content API of `cms`, a service separate from
+  the simulation; the landing page does not call it
+- `/openapi.yaml`, `/openapi.json` and `/cms/openapi.yaml`, `/cms/openapi.json` the two OpenAPI contracts, written from
+  `$CONTRACTS_DIR` at build time
 
 The pages leave out the contracts' requirement and decision codes (`stripCodes`); the downloads keep them.
 
