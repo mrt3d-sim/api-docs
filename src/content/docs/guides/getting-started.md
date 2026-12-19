@@ -8,7 +8,7 @@ Panduan ini menjalankan seluruh simulasi di satu mesin. Semua yang ditampilkanny
 ## Sebelum clone
 
 Seluruh stack memerlukan repositori `platform`, yang bersifat privat: hanya anggota organisasi
-`mrt3d-sim` yang bisa meng-clone-nya. Tujuh repositori lainnya publik. Tanpa akses ke `platform`, Anda
+`mrt3d-sim` yang bisa meng-clone-nya. Delapan repositori lainnya publik. Tanpa akses ke `platform`, Anda
 tetap bisa menjalankan:
 
 - [dashboard](https://github.com/mrt3d-sim/dashboard) dan
@@ -18,6 +18,7 @@ tetap bisa menjalankan:
 - [api](https://github.com/mrt3d-sim/api) dalam mode replay, dengan rekaman pendek di repositorinya:
   `go run ./cmd/api --replay testdata/mini.ndjson`
 - halaman landing [web](https://github.com/mrt3d-sim/web)
+- [cms](https://github.com/mrt3d-sim/cms) dengan Docker dan PostgreSQL-nya sendiri, seperti di README-nya
 - [situs dokumentasi ini](#menjalankan-situs-dokumentasi-ini-sendiri)
 
 ## Clone repositori berdampingan
@@ -32,6 +33,7 @@ git lfs install
 git clone https://github.com/mrt3d-sim/platform.git
 git clone https://github.com/mrt3d-sim/simulator.git
 git clone https://github.com/mrt3d-sim/api.git
+git clone https://github.com/mrt3d-sim/cms.git
 git clone https://github.com/mrt3d-sim/web.git
 git clone https://github.com/mrt3d-sim/api-docs.git
 git clone https://github.com/mrt3d-sim/dashboard.git
@@ -66,6 +68,9 @@ make ps
 curl -sS http://localhost:8080/api/v1/state
 ```
 
+Untuk mengirim permintaan apa pun ke api dan cms tanpa menulisnya sendiri, impor
+[koleksi Bruno atau Postman](https://github.com/mrt3d-sim/api-docs/tree/main/collections).
+
 Perintah-perintah berikut diawali `cd ../<repo>`, yang berfungsi dari repositori clone mana pun.
 
 Hentikan semuanya dengan:
@@ -85,6 +90,7 @@ Semua port hanya dibuka di `127.0.0.1`.
 |---|---|---|
 | api | 8080 | REST `/api/v1/*`, WebSocket, `/healthz`, `/readyz` |
 | simulator | 8081 | hanya endpoint health |
+| cms | 8082 | API konten `/api/v1/*`, `/healthz`, `/readyz` |
 | web | 4321 | http://localhost:4321 |
 | api-docs | 4322 | http://localhost:4322 |
 | dashboard | 5173 | http://localhost:5173 |
@@ -138,3 +144,4 @@ make lint-contracts
 - [Mode mock](/guides/mock-modes/)
 - [Kontrol demo](/guides/demo-controls/)
 - [Referensi REST API](/reference/rest/)
+- [Referensi API konten](/reference/content/)

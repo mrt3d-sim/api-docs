@@ -15,6 +15,7 @@ recorded from the simulator.
 | api | Replay mode: streams the fixture, controls return 409 |
 | dashboard | Mock mode: plays the fixture, controls disabled with a notice |
 | viewer | Mock mode: plays the fixture |
+| cms | Needs only PostgreSQL |
 | web | Static build, no backend needed |
 | api-docs | Static build, no backend needed |
 

@@ -8,7 +8,7 @@ This guide starts the whole simulation on one machine. Everything it shows is si
 ## Before you clone
 
 The whole stack needs the `platform` repository, which is private: only members of the `mrt3d-sim`
-organization can clone it. The other seven are public. Without access to `platform` you can still run:
+organization can clone it. The other eight are public. Without access to `platform` you can still run:
 
 - the [dashboard](https://github.com/mrt3d-sim/dashboard) and the
   [viewer](https://github.com/mrt3d-sim/viewer) in [mock mode](/en/guides/mock-modes/); both carry a copy
@@ -17,6 +17,7 @@ organization can clone it. The other seven are public. Without access to `platfo
 - the [api](https://github.com/mrt3d-sim/api) in replay mode, with the short recording in its repository:
   `go run ./cmd/api --replay testdata/mini.ndjson`
 - the [web](https://github.com/mrt3d-sim/web) landing page
+- the [cms](https://github.com/mrt3d-sim/cms) with Docker and its own PostgreSQL, as its README shows
 - [this docs site](#run-this-docs-site-alone)
 
 ## Clone the repositories side by side
@@ -31,6 +32,7 @@ git lfs install
 git clone https://github.com/mrt3d-sim/platform.git
 git clone https://github.com/mrt3d-sim/simulator.git
 git clone https://github.com/mrt3d-sim/api.git
+git clone https://github.com/mrt3d-sim/cms.git
 git clone https://github.com/mrt3d-sim/web.git
 git clone https://github.com/mrt3d-sim/api-docs.git
 git clone https://github.com/mrt3d-sim/dashboard.git
@@ -64,6 +66,9 @@ make ps
 curl -sS http://localhost:8080/api/v1/state
 ```
 
+To send any request of the api and the cms without writing it yourself, import the
+[Bruno or Postman collection](https://github.com/mrt3d-sim/api-docs/tree/main/collections).
+
 The commands below start with `cd ../<repo>`, which works from any of the cloned repositories.
 
 Stop everything with:
@@ -83,6 +88,7 @@ All ports are published on `127.0.0.1` only.
 |---|---|---|
 | api | 8080 | REST `/api/v1/*`, WebSocket, `/healthz`, `/readyz` |
 | simulator | 8081 | health endpoint only |
+| cms | 8082 | content API `/api/v1/*`, `/healthz`, `/readyz` |
 | web | 4321 | http://localhost:4321 |
 | api-docs | 4322 | http://localhost:4322 |
 | dashboard | 5173 | http://localhost:5173 |
@@ -136,3 +142,4 @@ make lint-contracts
 - [Mock modes](/en/guides/mock-modes/)
 - [Demo controls](/en/guides/demo-controls/)
 - [REST API reference](/en/reference/rest/)
+- [Content API reference](/en/reference/content/)

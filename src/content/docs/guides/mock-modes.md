@@ -15,6 +15,7 @@ yang direkam dari simulator.
 | api | Mode replay: memutar fixture, kontrol menjawab 409 |
 | dashboard | Mode mock: memutar fixture, kontrol dinonaktifkan dengan pemberitahuan |
 | viewer | Mode mock: memutar fixture |
+| cms | Hanya memerlukan PostgreSQL |
 | web | Build statis, tanpa backend |
 | api-docs | Build statis, tanpa backend |
 

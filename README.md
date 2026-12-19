@@ -16,7 +16,7 @@ a static Astro Starlight site in Indonesian (at `/`) and English (under `/en/`) 
 reference for the WebSocket stream, events and commands, guides, and an example payload for every
 message. The contracts are rendered as they are, so the docs cannot disagree with the code, and the
 build fails when a contract is invalid. Part of the [mrt3d-sim](https://github.com/mrt3d-sim) system,
-next to `simulator`, `api`, `viewer`, `dashboard`, `web` and `assets`.
+next to `simulator`, `api`, `viewer`, `dashboard`, `cms`, `web` and `assets`.
 
 | | |
 | --- | --- |

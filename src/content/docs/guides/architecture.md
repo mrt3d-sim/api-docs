@@ -14,6 +14,8 @@ simulator -events-> RabbitMQ -events-> api -WebSocket-> dashboard, viewer
     +-------- commands, replies --------+ +------ REST ------+
                                         |
                                    PostgreSQL
+                                        |
+                                       cms -content commit, through GitHub-> web
 ```
 
 Lewat REST, dashboard membaca data referensi dan mengirim kontrol demo. Viewer membaca data referensi
@@ -48,6 +50,13 @@ serta menyuntik dan menghapus insiden) dikirim dari klien ke api lewat REST, lal
 sebagai perintah request-reply RabbitMQ. Api baru menjawab HTTP setelah simulator membalas. Jika tidak
 ada balasan dalam 2 detik, api menjawab 504. Lihat [Kontrol demo](/guides/demo-controls/) untuk
 panggilan dan pemetaan status.
+
+## Konten
+
+Cms menyimpan teks dan fakta stasiun untuk halaman landing, dalam skemanya sendiri di PostgreSQL yang sama.
+Layanan ini tidak berada di jalur simulasi. Saat konten diterbitkan, cms meng-commit bundel konten ke
+repositori `web` lewat GitHub. Halaman landing dibangun dari file itu dan tidak pernah memanggil cms. Cms juga
+menyajikan konten terbit dan draf lewat REST; lihat [Referensi API konten](/reference/content/).
 
 ## Referensi
 

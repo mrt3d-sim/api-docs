@@ -14,6 +14,8 @@ simulator -events-> RabbitMQ -events-> api -WebSocket-> dashboard, viewer
     +-------- commands, replies --------+ +------ REST ------+
                                         |
                                    PostgreSQL
+                                        |
+                                       cms -content commit, through GitHub-> web
 ```
 
 Over REST the dashboard reads reference data and sends the demo controls. The viewer reads reference
@@ -47,6 +49,13 @@ clear incident) go from the client to the api over REST, and from the api to the
 RabbitMQ request-reply commands. The api answers HTTP only after the simulator replies. If there is
 no reply within 2 seconds, the api answers 504. See [Demo controls](/en/guides/demo-controls/) for the
 calls and the status mapping.
+
+## Content
+
+The cms holds the texts and station facts of the landing page, in its own schema of the same PostgreSQL. It is
+not on the path of the simulation. Publishing commits the content bundle to the `web` repository through
+GitHub. The landing page is built from that file and never calls the cms. The cms also serves the published
+and draft content over REST; see the [Content API reference](/en/reference/content/).
 
 ## Reference
 

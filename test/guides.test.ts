@@ -8,7 +8,7 @@ import { loadContracts } from '../src/contracts/load.ts';
 import { listOperations } from '../src/contracts/model.ts';
 
 const GUIDES = ['getting-started', 'architecture', 'mock-modes', 'demo-controls'];
-const PORTS = new Set([8080, 8081, 4321, 4322, 5173, 5174, 5672, 15672, 5432]);
+const PORTS = new Set([8080, 8081, 8082, 4321, 4322, 5173, 5174, 5672, 15672, 5432]);
 // English is the source (decision 147); the Indonesian pages at the root must keep every command unchanged.
 const guidesDir = join(process.cwd(), 'src/content/docs/en/guides');
 const idGuidesDir = join(process.cwd(), 'src/content/docs/guides');
@@ -132,7 +132,7 @@ describe('guides', () => {
       expect(cwd.startsWith(start) && existsSync(cwd), line).toBe(true);
       if (cmd === 'make') expect(basename(cwd), line).toBe('platform');
     }
-    expect(cloned.sort()).toEqual(['api', 'api-docs', 'assets', 'dashboard', 'platform', 'simulator', 'viewer', 'web']);
+    expect(cloned.sort()).toEqual(['api', 'api-docs', 'assets', 'cms', 'dashboard', 'platform', 'simulator', 'viewer', 'web']);
   });
 
   it('uses only port-map ports for localhost URLs', () => {
