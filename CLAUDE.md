@@ -29,8 +29,8 @@ bash ../platform/scripts/check-secrets.sh .   # run before every commit, with di
 ## Contracts
 
 - Source of truth: `../platform/contracts` in the private companion repo `platform` (members only;
-  OpenAPI 3.1 documents for the simulation API and for the content API of `cms`, one AsyncAPI document;
-  PLAT-04; ADR 0010).
+  OpenAPI 3.1 documents for the simulation API, the content API of `cms` and the auth API of `auth`; AsyncAPI documents
+  for the simulation and for the account events of `auth`; the proto of `auth`, read with buf; PLAT-04; ADR 0010, ADR 0014).
   `contracts/` holds synced public copies (decision 166), so the site builds without `platform`. Never edit
   them here: change them in `platform` first, then `pnpm sync:upstream`; CI fails on drift (sha256).
 - Mock / standalone mode: static build, no backend needed (ARCHITECTURE standalone table, `proposed`).
@@ -54,7 +54,7 @@ bash ../platform/scripts/check-secrets.sh .   # run before every commit, with di
 - Data only from public https://www.jakartamrt.co.id, https://bisnis.jakartamrt.co.id or cited public sources.
 - Disclaimer "Concept/demo — not an official MRT Jakarta product; data simulated." on every page in a fixed one-line bar at the bottom of the viewport (Starlight `Banner` override; DOCS-06, NFR-10, decisions 131 and 142): once per page, one line in the page language only (ID "Konsep/demo — bukan produk resmi MRT Jakarta; data disimulasikan.", decision 147), 32 px high and never wrapped or truncated down to 360 px, visible without scrolling at 1280x800, 1440x900 and 390x844.
 - No official-product impression (NFR-23): nothing implies operational use or real data.
-- One framework only (Astro Starlight); Go never in frontend. Docs in Indonesian and English (decision 147).
+- One framework only (Astro Starlight). Go in simulator and api; Rust in cms and auth (decision 223); neither here. Docs in Indonesian and English (decision 147).
 - Conventional Commits, one logical change per commit, no `Co-Authored-By`.
 - Run `bash ../platform/scripts/check-secrets.sh .` before every commit; push to `main` after each.
 - Public repo; no deploy, no hosting. `platform` is the private companion repo (members only).
