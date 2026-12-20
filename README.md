@@ -12,9 +12,9 @@ The documentation site for MRT3D Sim's REST API, WebSocket stream, events and co
 
 MRT3D Sim is a concept demo that simulates a Jakarta MRT station (Bundaran HI) with trains,
 crowds and incidents, and shows it in a 3D viewer and a dashboard. This repo is its API documentation:
-a static Astro Starlight site in Indonesian (at `/`) and English (under `/en/`) that renders the OpenAPI 3.1 REST reference (with Scalar), the AsyncAPI
-reference for the WebSocket stream, events and commands, the gRPC contract of `auth`, guides, and an example payload for every
-message. The contracts are rendered as they are, so the docs cannot disagree with the code, and the
+a static Astro Starlight site in Indonesian (at `/`) and English (under `/en/`). It has the OpenAPI 3.1 REST
+reference (with Scalar), the AsyncAPI reference for the WebSocket stream, events and commands, the gRPC
+contract of `auth`, guides, and an example payload for every message. The contracts are rendered as they are, so the docs cannot disagree with the code, and the
 build fails when a contract is invalid. Part of the [mrt3d-sim](https://github.com/mrt3d-sim) system,
 next to `simulator`, `api`, `viewer`, `dashboard`, `cms`, `auth`, `web` and `assets`.
 
@@ -32,7 +32,7 @@ Standalone (static site, no backend, no other repo). Node 24 or newer; `.nvmrc` 
 ```bash
 git clone https://github.com/mrt3d-sim/api-docs && cd api-docs
 pnpm install
-pnpm dev          # http://localhost:4322
+pnpm dev          # http://localhost:4322 (--port to change); if it runs in the background, stop it with: pnpm exec astro dev stop
 ```
 
 The contracts in `contracts/` are synced copies; their source is the private companion repo `platform`, and
@@ -61,12 +61,12 @@ Details in [CLAUDE.md](CLAUDE.md).
 | Command | What it does |
 | --- | --- |
 | `pnpm install` | Install dependencies |
-| `pnpm dev` | Dev server on http://localhost:4322 |
+| `pnpm dev` | Dev server on http://localhost:4322 (`--port <port>` to change it) |
 | `pnpm lint-contracts` | Validate `$CONTRACTS_DIR` (default `contracts/`); non-zero if invalid |
 | `pnpm sync:upstream` | Copy the contracts and design tokens from `../platform` and the project mark from `../assets`; `--check` only compares (sha256) |
 | `pnpm gen:collections` | Write the Bruno and Postman collections in `collections/` from the OpenAPI contracts |
 | `pnpm build` | Lint contracts, then static build into `dist/`; `--force` because Astro's Markdown cache ignores token changes |
-| `pnpm preview` | Serve `dist/` on :4322 |
+| `pnpm preview` | Serve `dist/` on :4322 (`--port <port>` to change it) |
 | `pnpm typecheck` | `astro check` |
 | `pnpm test` | Unit tests |
 | `pnpm test:dist` | Build, then check rendered pages (every path/message, examples, wording) |
@@ -83,11 +83,11 @@ Indonesian note). `?lang=id|en` and `?theme=light|dark|system` from the other ap
 - `/reference/rest/` OpenAPI reference (Scalar)
 - `/reference/rest-examples/` REST example payloads
 - `/reference/stream/` AsyncAPI reference for WebSocket messages, events and commands
-- `/reference/content/`, `/reference/content-examples/` the same two pages for the content API of `cms`, a service separate from
-  the simulation; the landing page does not call it
+- `/reference/content/`, `/reference/content-examples/` the same two pages for the content API of `cms`. That service
+  is separate from the simulation, and the landing page does not call it
 - `/reference/auth/`, `/reference/auth-examples/` the same two pages for `auth`, the service that handles sign-in
-- `/reference/auth-grpc/` the gRPC calls of `auth` with the permission each needs, made from the output of `buf build` and the
-  comments of the proto
+- `/reference/auth-grpc/` the gRPC calls of `auth`, each with the permission it needs. The page is generated from the proto and
+  its comments with `buf build`
 - `/reference/auth-events/` AsyncAPI reference for the account events of `auth`
 - `/openapi.yaml`, `/openapi.json`, the same two files under `/cms/` and `/auth/`, and `/auth/auth.proto`: the contracts, written
   from `$CONTRACTS_DIR` at build time
@@ -96,8 +96,8 @@ The pages leave out the contracts' requirement and decision codes (`stripCodes`)
 
 ## Bruno and Postman collections
 
-`collections/` holds every request of the simulation API, the content API and the auth API, with the parameters and bodies of
-the contracts' examples. Responses are on the three example pages. Clone this repo, then import one of the two:
+`collections/` has every request of the simulation API, the content API and the auth API. Parameters and bodies come from the
+examples in the contracts. The responses are on the three example pages of the site. Clone this repo, then import one of the two:
 
 | App | Where | How to import |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ The variables below are ready for the local stack (`make up` in `platform`). Onl
 | `previewKey` | empty | The `CMS_PREVIEW_KEY` of your own `cms`, only for "Draft bundle". A secret in Bruno; the Postman format cannot mark one. Never commit a real value |
 
 The control requests change the running simulation: send "Reset the simulation" first. They answer 401 without `bearer`, and 409
-while `api` replays a recording. This prints a token that counts for 10 minutes, in the folder of `platform`:
+while `api` replays a recording. To print a token that is valid for 10 minutes, run this in the folder of `platform`:
 
 ```bash
 docker compose exec -T auth /auth token mint --login <username>
@@ -124,10 +124,13 @@ docker compose exec -T auth /auth token mint --login <username>
 
 Requests that answer with a redirect do not follow it, so the cookies and the target stay visible.
 
-**gRPC.** The collections have no gRPC requests. Both apps make them from the proto: new gRPC request, server `localhost:9083`
-without TLS, import `contracts/auth/proto/mrt3d/auth/v1/auth.proto`, choose the call, and add the metadata `authorization` with
-the value `Bearer <token>`, with a token from the command above. The page `/reference/auth-grpc/` says which permission each call
-needs, and `/guides/sign-in/` has a call for the command line.
+**gRPC.** The collections have no gRPC requests, but both apps can make one from the proto:
+
+1. Make a new gRPC request to the server `localhost:9083`, without TLS.
+2. Import `contracts/auth/proto/mrt3d/auth/v1/auth.proto` and choose the call.
+3. Add the metadata `authorization` with the value `Bearer <token>`. The command above prints the token.
+
+The page `/reference/auth-grpc/` lists the permission that each call needs. `/guides/sign-in/` has an example for the command line.
 
 Both collections are generated: never edit them here, run `pnpm gen:collections` after a contract changed. `pnpm test` fails
 when a file differs, is missing or is left over.
