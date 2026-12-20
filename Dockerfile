@@ -4,6 +4,8 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
+ARG PUBLIC_WEB_URL=http://localhost:4321/
+ENV PUBLIC_WEB_URL=$PUBLIC_WEB_URL
 RUN pnpm build
 
 FROM alpine:3.23.3
