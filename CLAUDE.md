@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Static documentation site for the MRT Jakarta 3D station simulation: renders the OpenAPI 3.1 and
+Static documentation site for a 3D simulation of an MRT Jakarta station: renders the OpenAPI 3.1 and
 AsyncAPI contracts (synced from `../platform/contracts`), plus guides and example payloads. Concept/demo — not an official MRT Jakarta product. All operational data is simulated.
 
 ## Stack
