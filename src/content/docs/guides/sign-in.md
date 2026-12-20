@@ -54,6 +54,7 @@ atau [akun Google](#masuk-dengan-google), dan langsung masuk.
 | Undangan, untuk akun baru | orang dengan `invitations.invite` | 72 jam |
 | Tautan kredensial, untuk akun yang sudah ada | admin, untuk setiap akun yang dibuat di sana; setelahnya orang dengan `users.update` | 72 jam |
 | Tautan kredensial lewat surel | pemilik akun, di http://localhost:8083/forgot | 1 jam |
+| Tautan untuk mengonfirmasi alamat surel baru | pemilik akun, di halaman akun | 1 jam |
 
 </div>
 
@@ -70,11 +71,15 @@ Jawaban `/forgot` sama untuk setiap nama, sehingga tidak memberi tahu akun mana 
 aktif, dan hanya ke alamat yang sudah dikonfirmasi pemiliknya, yang berasal dari baris perintah, atau yang diisi
 administrator yang masih boleh membuat tautan untuk akun itu. Tanpa server surel, `/forgot` tidak mengirim apa pun.
 
-Setiap orang yang sudah masuk punya halaman http://localhost:8083/account. Menyimpan alamat surel baru di sana (sekaligus
-mengonfirmasinya), memilih kredensial baru, serta menautkan atau melepas Google meminta kredensial yang sekarang. Akun
+Setiap orang yang sudah masuk punya halaman http://localhost:8083/account. Mengganti alamat surel di sana, memilih
+kredensial baru, serta menautkan atau melepas Google meminta kredensial yang sekarang. Akun
 yang hanya punya Google perlu masuk lewat Google dalam 15 menit terakhir sebagai gantinya. Kredensial baru dan melepas
 Google mengakhiri semua sesi lain. Lewat gRPC, mengganti alamat sendiri dan membuat tautan kredensial untuk diri sendiri
 ditolak dengan `self_forbidden`.
+
+Alamat surel baru untuk akun sendiri hanya berlaku setelah pemiliknya membuka tautan yang dikirim `auth` ke alamat itu,
+dalam keadaan masuk dengan akun yang sama. Sampai saat itu alamat lama tetap dipakai, dan menerima pesan tentang permintaan
+itu. Tanpa server surel, tidak ada yang bisa memberi dirinya alamat lain. Alamat yang diisi administrator langsung berlaku.
 
 ## Masuk dengan Google
 

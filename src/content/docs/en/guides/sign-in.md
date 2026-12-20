@@ -54,6 +54,7 @@ Nobody chooses credentials for someone else. `auth` makes a link. Its person ope
 | Invitation, for a new account | a person with `invitations.invite` | 72 hours |
 | Set-up link, for an account that exists | the admin, with each account it makes; later a person with `users.update` | 72 hours |
 | Set-up link by mail | the person, at http://localhost:8083/forgot | 1 hour |
+| Link to confirm a new e-mail address | the person, on the account page | 1 hour |
 
 </div>
 
@@ -69,10 +70,14 @@ The answer of `/forgot` is the same for every name, so it does not tell which ac
 active account, and only to an address that its person confirmed, that came from the command line, or that was set by an
 administrator who could still make a link for this account. Without a mail server, `/forgot` sends nothing.
 
-Everybody who is signed in has the page http://localhost:8083/account. Saving a new e-mail address there (which also
-confirms it), choosing new credentials, and linking or unlinking Google ask for the current credentials. An account that
+Everybody who is signed in has the page http://localhost:8083/account. Changing the e-mail address there, choosing
+new credentials, and linking or unlinking Google ask for the current credentials. An account that
 has only Google needs a sign-in through Google within the last 15 minutes instead. New credentials and unlinking Google
 end all other sessions. Over gRPC, one's own address and a set-up link for oneself are refused with `self_forbidden`.
+
+A new e-mail address of one's own counts only after its person opens the link that `auth` sends to it, signed in with the
+same account. Until then the old address stays in use, and gets a message about the request. Without a mail server nobody
+can give themselves another address. An address that an administrator sets counts at once.
 
 ## Sign-in with Google
 
