@@ -58,7 +58,7 @@ bash ../platform/scripts/check-secrets.sh .   # run before every commit, with di
 - One framework only (Astro Starlight). Go in simulator and api; Rust in cms and auth (decision 223); neither here. Docs in Indonesian and English (decision 147).
 - Conventional Commits, one logical change per commit, no `Co-Authored-By`.
 - Run `bash ../platform/scripts/check-secrets.sh .` before every commit; push to `main` after each.
-- Public repo; no deploy, no hosting. `platform` is the private companion repo (members only).
+- Public repo. CI publishes the image of green `main` to GHCR; the hosted stack is in `platform/deploy` (ADR 0015). `platform` is the private companion repo (members only).
 
 ## Requirements
 
@@ -74,5 +74,5 @@ Owned (PRD "API docs"):
 - DOCS-08 Line-level API (API-15) documented (Phase 3).
 
 Applicable NFRs: NFR-10 (disclaimer), NFR-12 (data provenance), NFR-13 (no credentials),
-NFR-14 (public, no hosting), NFR-15 (contract-first, CI drift check), NFR-16 (one framework),
+NFR-14 (public, hosted), NFR-15 (contract-first, CI drift check), NFR-16 (one framework),
 NFR-17 (README + SETUP, runs alone), NFR-18 (CI lint, tests, check-secrets), NFR-23 (no official impression).
