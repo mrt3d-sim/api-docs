@@ -22,6 +22,9 @@ Lewat REST, dashboard membaca data referensi dan mengirim kontrol demo. Viewer m
 dan mengirim satu kontrol, yaitu kembali ke waktu nyata. PostgreSQL menyimpan data referensi serta
 riwayat peringatan dan insiden.
 
+Setiap layanan punya pengguna sendiri di RabbitMQ, dan api, cms, serta auth masing-masing punya peran sendiri di PostgreSQL,
+yang hanya menjangkau skemanya sendiri. Tidak ada akun tamu.
+
 ## Event
 
 Simulator menerbitkan dua jenis event ke satu exchange event:
@@ -98,7 +101,7 @@ dashboard, cms  -sign in, in the browser->  auth
   api di header. Api dan cms memeriksanya sendiri dengan kunci publik auth.
 - Admin cms mengelola pengguna, peran, undangan, dan log audit lewat gRPC. Auth memutuskan setiap panggilan dari
   basis datanya sendiri.
-- Saat hak atau kredensial sebuah akun berubah, auth menerbitkan event, lalu api dan cms menolak token yang lebih lama.
+- Saat hak atau kredensial sebuah akun berubah, atau sesinya diakhiri dari luar, auth menerbitkan event, lalu api dan cms menolak token yang lebih lama.
 
 Lihat [Masuk dan izin](/guides/sign-in/).
 

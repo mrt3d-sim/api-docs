@@ -65,6 +65,10 @@ make ps
 The first time, `make up` also fills the empty cms with the content of the landing page, from
 `web/src/content/bundle.json`. It does so once: a draft or a release that is there is never changed.
 
+Each service has its own role in PostgreSQL and its own user in RabbitMQ; there is no guest login. `make up` makes their keys
+once and writes them to the file `.env` in `platform`. Git ignores that file. Start the stack with `make up`, not with
+`docker compose up`, because only `make up` prepares the roles and users.
+
 `make ps` shows the status of the stack. Read the simulated station once to see that it runs:
 
 ```sh
@@ -133,7 +137,7 @@ All ports are published on `127.0.0.1` only.
 | api-docs | 4322 | http://localhost:4322 |
 | dashboard | 5173 | http://localhost:5173 |
 | viewer | 5174 | http://localhost:5174 |
-| RabbitMQ | 5672 / 15672 | AMQP / management UI at http://localhost:15672 |
+| RabbitMQ | 5672 / 15672 | AMQP / management UI at http://localhost:15672, user `mrt3d_admin` with `MQ_ADMIN_KEY` from `platform/.env` |
 | PostgreSQL | 5432 | database |
 | Mailpit | 8025 | mail that auth sends on this machine: http://localhost:8025 |
 

@@ -67,6 +67,10 @@ make ps
 Pada pemakaian pertama, `make up` juga mengisi cms yang masih kosong dengan konten halaman landing, dari
 `web/src/content/bundle.json`. Ini terjadi sekali saja: draf atau rilis yang sudah ada tidak pernah diubah.
 
+Setiap layanan punya peran sendiri di PostgreSQL dan pengguna sendiri di RabbitMQ; tidak ada akun tamu. `make up` membuat
+kuncinya sekali dan menulisnya ke file `.env` di `platform`. Git mengabaikan file itu. Jalankan stack dengan `make up`, bukan
+`docker compose up`, karena hanya `make up` yang menyiapkan peran dan penggunanya.
+
 `make ps` menampilkan status stack. Baca stasiun simulasi sekali untuk memastikan stack berjalan:
 
 ```sh
@@ -137,7 +141,7 @@ Semua port hanya dibuka di `127.0.0.1`.
 | api-docs | 4322 | http://localhost:4322 |
 | dashboard | 5173 | http://localhost:5173 |
 | viewer | 5174 | http://localhost:5174 |
-| RabbitMQ | 5672 / 15672 | AMQP / UI manajemen di http://localhost:15672 |
+| RabbitMQ | 5672 / 15672 | AMQP / UI manajemen di http://localhost:15672, pengguna `mrt3d_admin` dengan `MQ_ADMIN_KEY` dari `platform/.env` |
 | PostgreSQL | 5432 | basis data |
 | Mailpit | 8025 | surel yang dikirim auth di mesin ini: http://localhost:8025 |
 

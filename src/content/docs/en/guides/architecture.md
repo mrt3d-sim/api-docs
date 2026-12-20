@@ -22,6 +22,9 @@ Over REST the dashboard reads reference data and sends the demo controls. The vi
 data and sends one control, return to real time. PostgreSQL holds the reference data and the alert and
 incident history.
 
+Each service has its own user in RabbitMQ, and the api, the cms and auth each have their own role in PostgreSQL, which reaches
+only its own schema. There is no guest login.
+
 ## Events
 
 The simulator publishes two kinds of event to one events exchange:
@@ -96,7 +99,7 @@ dashboard, cms  -sign in, in the browser->  auth
   api in a header. The api and the cms check it themselves, with the public keys of auth.
 - The admin of the cms manages users, roles, invitations and the audit log over gRPC. The auth service decides
   each call from its own database.
-- When the rights or the credentials of an account change, auth publishes an event, and the api and the cms refuse the older tokens.
+- When the rights or the credentials of an account change, or its sessions are ended from outside, auth publishes an event, and the api and the cms refuse the older tokens.
 
 See [Sign-in and permissions](/en/guides/sign-in/).
 
