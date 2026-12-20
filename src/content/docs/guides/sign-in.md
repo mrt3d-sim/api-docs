@@ -136,16 +136,17 @@ Versi keamanan sebuah akun naik pada setiap perubahan di bawah, dan `auth` mener
 | `user.roles_changed` | Peran akun berubah, atau izin salah satu perannya |
 | `user.deleted` | Akun dihapus |
 | `user.credentials_changed` | Kredensial baru, lewat halaman akun, tautan, atau baris perintah; atau Google ditautkan atau dilepas |
+| `user.sessions_ended` | Sesi diakhiri dari luar: oleh administrator, oleh orangnya dari browser lain, atau karena cookie pembaruan yang sudah dipakai datang lagi terlambat |
 
 </div>
 
-Bagi penerimanya, keempat event berarti sama. Api dan cms membaca `user_id` dan `security_version`, menyimpan angka itu sebagai batas
+Bagi penerimanya, kelima event berarti sama. Api dan cms membaca `user_id` dan `security_version`, menyimpan angka itu sebagai batas
 bawah selama 15 menit, dan menolak token akun itu dengan `ver` yang lebih rendah. Ini berlaku sekitar satu detik setelah perubahan,
-juga untuk kredensial baru. Browser yang sesinya masih berjalan mendapat token baru saat memperbarui cookie-nya.
+juga untuk kredensial baru. Browser yang sesinya masih berjalan mendapat token baru saat memperbarui cookie-nya; skrip perlu token baru.
 
 Event dikirim paling banyak sekali. Tanpa RabbitMQ, event itu hilang dan token lama tetap berlaku sampai 10 menitnya habis.
 
-Sesi yang diakhiri, misalnya dengan "Keluar", tidak mengirim event. Browser itu kehilangan cookie-nya, tetapi salinan token akses
+"Keluar" tidak mengirim event. Browser itu kehilangan cookie-nya, tetapi salinan token akses
 masih diterima api dan cms paling lama 10 menit. `auth` langsung menolaknya, begitu juga penerbitan dan pemulihan rilis di cms,
 karena cms bertanya dulu ke `auth`.
 
@@ -186,8 +187,10 @@ Akun mendapat izin dari perannya. Empat peran ini tersedia sejak awal:
 
 Peran lain dibuat di admin. Kode peran baru tidak boleh berupa kata yang dipakai di alamat admin, misalnya `new` atau `matrix`:
 `auth` menolaknya dengan `reserved_code`. Daftarnya ada di [CreateRole](/reference/auth-grpc/#call-CreateRole).
+Satu akun atau undangan memiliki paling banyak 32 peran; lebih dari itu ditolak dengan `too_many_roles`.
 
-Jawaban 401 dan 403 dari panggilan kontrol dijelaskan di
+Satu akun boleh mengirim 20 panggilan kontrol sekaligus, lalu 5 per detik. Di atas itu, api menjawab 429 `rate_limited` dan
+tidak mengirim perintahnya: tunggu satu detik, lalu coba lagi. Jawaban 401, 403, dan 429 dijelaskan di
 [Kontrol demo](/guides/demo-controls/#kode-status).
 
 ## Token untuk skrip
@@ -208,7 +211,7 @@ Panggilan kontrol api dan panggilan gRPC `auth` membaca token dari header. Cms d
 tanpa cookie, `/v1/session` menjawab `signed_out`.
 
 Perintah itu membuka sesi 10 menit untuk tokennya. Sesi ini ada di daftar halaman akun bersama sesi lain. Jika sesi itu
-diakhiri lebih awal, `auth` langsung menolak tokennya.
+diakhiri di sana, `auth` langsung menolak tokennya, dan api sekitar satu detik kemudian.
 
 Token berlaku 10 menit, jadi buat yang baru setiap kali skrip dijalankan dan jangan disimpan. Di
 [koleksi Bruno dan Postman](https://github.com/mrt3d-sim/api-docs/tree/main/collections), token itu diisikan ke
@@ -240,9 +243,13 @@ di [gRPC autentikasi](/reference/auth-grpc/#rules).
 Proyek ini berjalan di satu mesin dan tidak di-hosting. Jika Anda meng-hosting salinannya:
 
 - Beri setiap aplikasi subdomain dari satu domain, dan tulis domain itu di `AUTH_COOKIE_DOMAIN`. Aplikasi di domain
-  lain tidak pernah menerima cookie dan menampilkan semua orang sebagai belum masuk.
+  lain tidak pernah menerima cookie dan menampilkan semua orang sebagai belum masuk. Jangan pakai domain itu untuk hal lain,
+  karena setiap host di bawahnya menerima cookie akses.
 - Sajikan semuanya lewat https, dan tulis alamat https `auth` di `AUTH_PUBLIC_ORIGIN`: hanya dengan begitu cookie-nya
-  `Secure`. `AUTH_ALLOWED_ORIGINS` berisi alamat aplikasi-aplikasinya.
+  `Secure`. `AUTH_ALLOWED_ORIGINS` berisi alamat aplikasi-aplikasinya, dan `CONTROL_ALLOWED_ORIGINS` milik api berisi
+  alamat yang mengirim kontrol dengan cookie.
+- Atur reverse proxy agar menimpa satu header dengan alamat browser, dan tulis nama header itu di `AUTH_CLIENT_ADDRESS_HEADER`.
+  Tanpa itu, semua orang berbagi satu batas percobaan masuk.
 - Buat kunci penanda tangan dengan `auth key generate` dan simpan di luar container: sebagai `AUTH_SIGNING_KEY`, atau di sebuah volume
   dengan path file-nya di `AUTH_KEY_FILE`. Jangan isi `AUTH_DEV_MODE`. Tanpa kunci, `auth` lalu tidak mau berjalan, sehingga kunci
   tidak pernah diam-diam berganti. File compose `platform` mengisinya dengan `true`; tulis `AUTH_DEV_MODE=` yang kosong di `.env`.

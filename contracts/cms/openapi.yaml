@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — content API
-  version: 0.3.0
+  version: 0.4.0
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -21,8 +21,8 @@ info:
     Error responses share the `ErrorBody` schema; `reason` is a stable key, `message` is
     developer-facing English and is never shown in a UI.
 
-    Every response carries `X-Request-ID`: the value of the request when it is 1 to 64 characters of
-    `A-Z a-z 0-9 . _ -`, otherwise a new one. The service writes it to its logs as `request_id`.
+    Every response carries `X-Request-ID`, made here for each request; a value in the request is not used. The service
+    writes it to its logs as `request_id`, and sends it on to `auth`, whose audit log keeps it.
 
     Pages of other origins may read only the health and release endpoints, and only from the origins the service is
     configured with (by default the local api-docs). The preview never allows another origin.

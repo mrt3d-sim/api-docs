@@ -23,6 +23,12 @@ BEARER=$(docker compose exec -T auth /auth token mint --login me)
 Di dashboard Anda cukup masuk, dan browser mengirim token itu sebagai cookie. Lihat
 [Masuk dan izin](/guides/sign-in/).
 
+Dengan cookie, kontrol hanya diterima dari alamat di `CONTROL_ALLOWED_ORIGINS`: bawaannya dashboard
+(http://localhost:5173) dan viewer (http://localhost:5174). Halaman lain mendapat 403 `origin`. Token di header berlaku
+dari skrip dan dari halaman setiap alamat di `CORS_ALLOWED_ORIGINS`.
+
+Satu akun boleh mengirim 20 kontrol sekaligus, lalu 5 per detik. Di atas itu, api menjawab 429 dan tidak mengirim perintahnya.
+
 ## Kecepatan
 
 ```sh
@@ -126,11 +132,12 @@ Setiap body error memiliki kunci `reason` yang stabil.
 | Status | Arti | Yang perlu dilakukan |
 |---|---|---|
 | 400 | Input tidak valid | Perbaiki field yang tercantum di `details`, lalu kirim lagi |
-| 401 | `unauthenticated`: tidak ada token yang valid. `token_stale`: hak atau kredensial akun berubah setelah token dibuat | Buat token baru, lihat [Akses](#akses) |
-| 403 | `permission_denied`: akun tidak memiliki `sim.control`. `origin`: cookie dari aplikasi yang tidak diizinkan | Pakai akun dengan peran `operator`, atau kirim token di header |
+| 401 | `unauthenticated`: tidak ada token yang valid. `token_stale`: hak atau kredensial akun berubah, atau sesinya diakhiri, setelah token dibuat | Buat token baru, lihat [Akses](#akses) |
+| 403 | `permission_denied`: akun tidak memiliki `sim.control`. `origin`: cookie dari halaman yang tidak ada di `CONTROL_ALLOWED_ORIGINS` | Pakai akun dengan peran `operator`, atau kirim token di header |
 | 404 | Id tidak dikenal | Gunakan id stasiun atau `incident_id` yang aktif; insiden yang sudah dihapus juga menjawab 404 |
 | 409 | `replay_mode`: api sedang memutar ulang fixture, kontrol dinonaktifkan | Di `platform`, jalankan `make up` tanpa `REPLAY_FIXTURE` |
 | 422 | Simulator menolak perintah; `reason` adalah alasan penolakannya | Ubah permintaan sesuai `reason`; `unknown_facility`, misalnya, memerlukan [`facility_id`](#id-fasilitas) lain |
+| 429 | `rate_limited`: terlalu banyak kontrol dari akun ini; perintahnya tidak dikirim | Tunggu satu detik, lalu kirim lagi |
 | 503 | `broker_unavailable`: tidak ada koneksi ke RabbitMQ | Di `platform`, jalankan `make ps` dan tunggu sampai RabbitMQ sehat |
 | 503 | `auth_unavailable`: tidak ada kunci publik auth untuk memeriksa token | Di `platform`, jalankan `make ps` dan tunggu sampai auth sehat |
 | 503 | `state_unavailable`: belum ada snapshot dari simulator | Coba lagi setelah 5 detik; jika tetap, jalankan `make ps` di `platform` dan periksa simulator |

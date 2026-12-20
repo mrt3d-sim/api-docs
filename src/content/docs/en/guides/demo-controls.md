@@ -23,6 +23,12 @@ BEARER=$(docker compose exec -T auth /auth token mint --login me)
 In the dashboard you sign in instead, and the browser sends the token as a cookie. See
 [Sign-in and permissions](/en/guides/sign-in/).
 
+With the cookie, controls count only from the addresses in `CONTROL_ALLOWED_ORIGINS`: by default the dashboard
+(http://localhost:5173) and the viewer (http://localhost:5174). Another page gets 403 `origin`. A token in the header works
+from a script and from the page of every address in `CORS_ALLOWED_ORIGINS`.
+
+An account may send 20 controls at once, then 5 a second. Beyond that the api answers 429 and does not send the command.
+
 ## Speed
 
 ```sh
@@ -126,11 +132,12 @@ Every error body has a stable `reason` key.
 | Status | Meaning | What to do |
 |---|---|---|
 | 400 | Invalid input | Correct the fields listed in `details`, then send it again |
-| 401 | `unauthenticated`: no valid token. `token_stale`: the rights or the credentials of the account changed after the token was issued | Make a new token, see [Access](#access) |
-| 403 | `permission_denied`: the account lacks `sim.control`. `origin`: a cookie from an app that is not allowed | Use an account with the role `operator`, or send the token in the header |
+| 401 | `unauthenticated`: no valid token. `token_stale`: the rights or the credentials of the account changed, or its sessions were ended, after the token was issued | Make a new token, see [Access](#access) |
+| 403 | `permission_denied`: the account lacks `sim.control`. `origin`: a cookie from a page that is not in `CONTROL_ALLOWED_ORIGINS` | Use an account with the role `operator`, or send the token in the header |
 | 404 | Unknown id | Use a station id or an active `incident_id`; a cleared incident also answers 404 |
 | 409 | `replay_mode`: the api is replaying a fixture, controls are disabled | In `platform`, run `make up` without `REPLAY_FIXTURE` |
 | 422 | The simulator rejected the command; `reason` is its reject reason | Change the request to suit the `reason`; `unknown_facility`, for example, needs another [`facility_id`](#facility-ids) |
+| 429 | `rate_limited`: too many controls from this account; the command was not sent | Wait a second, then send it again |
 | 503 | `broker_unavailable`: no connection to RabbitMQ | In `platform`, run `make ps` and wait until RabbitMQ is healthy |
 | 503 | `auth_unavailable`: no public keys of auth to check the token with | In `platform`, run `make ps` and wait until auth is healthy |
 | 503 | `state_unavailable`: no snapshot from the simulator yet | Try again after 5 seconds; if it stays, run `make ps` in `platform` and check the simulator |

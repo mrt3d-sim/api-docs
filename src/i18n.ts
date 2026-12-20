@@ -53,7 +53,7 @@ export const UI = {
     authGrpcTitle: 'gRPC autentikasi',
     authGrpcDescription: 'Setiap panggilan gRPC untuk akun, peran, undangan, dan log audit, dengan izin yang diperlukan dan pesannya.',
     authEventsTitle: 'Event akun',
-    authEventsDescription: 'Event RabbitMQ dari auth saat hak atau kredensial sebuah akun berubah, dengan tabel payload dan contoh untuk setiap pesan.',
+    authEventsDescription: 'Event RabbitMQ dari auth saat hak atau kredensial sebuah akun berubah atau sesinya diakhiri dari luar, dengan tabel payload dan contoh untuk setiap pesan.',
     streamTitle: 'Stream, event, dan perintah',
     streamDescription:
       'Stream WebSocket serta event dan perintah RabbitMQ simulasi stasiun 3D, dengan tabel payload dan contoh untuk setiap pesan.',
@@ -95,7 +95,7 @@ export const UI = {
     authGrpcTitle: 'Auth gRPC',
     authGrpcDescription: 'Every gRPC call for accounts, roles, invitations and the audit log, with the permission it needs and its messages.',
     authEventsTitle: 'Account events',
-    authEventsDescription: 'RabbitMQ events of auth when the rights or the credentials of an account change, with a payload table and example for each message.',
+    authEventsDescription: 'RabbitMQ events of auth when the rights or the credentials of an account change or its sessions are ended from outside, with a payload table and example for each message.',
     streamTitle: 'Stream, events and commands',
     streamDescription:
       'WebSocket stream, RabbitMQ events and commands of the 3D station simulation, with a payload table and example for each message.',

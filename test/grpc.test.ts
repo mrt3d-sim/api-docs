@@ -33,7 +33,7 @@ describe('loadGrpc', () => {
     expect(grpc.sections.map((s) => s.title)).toEqual(['Who is acting', 'Sign-in credentials never pass here', 'Permissions', 'Request id', 'Errors']);
     const errors = grpc.sections.at(-1)!.blocks;
     expect(errors.map((b) => b.kind)).toEqual(['text', 'table', 'text']);
-    expect(errors[1]!.rows.at(-1)).toEqual(['INVALID_ARGUMENT', expect.stringMatching(/^invalid_login, .*invalid_name, invalid_page, .*no_role$/)]);
+    expect(errors[1]!.rows.at(-1)).toEqual(['INVALID_ARGUMENT', expect.stringMatching(/^invalid_login, .*invalid_name, invalid_page, .*no_role, too_many_roles$/)]);
   });
 });
 

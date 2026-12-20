@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: MRT3D Sim — account events
-  version: 0.2.0
+  version: 0.3.0
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -10,7 +10,8 @@ info:
 
     `auth` publishes after its transaction is committed, at most once and best effort. When RabbitMQ is down the event
     is lost and the life of the token is the limit, so no consumer may depend on an event for anything else.
-    An ended session sends no event: there too the life of the token is the limit.
+    Signing out sends no event: there too the life of the token is the limit. Ending sessions from outside (an admin, "end other
+    sessions", a refresh token that came back too late) does, because a stolen token may be the reason.
 
     The payload schema lives in `openapi.yaml` (single schema source, ADR 0010).
 servers:
@@ -24,7 +25,7 @@ channels:
     title: Account events
     description: >-
       Topic exchange. The routing key is the `type` of the event: `user.disabled`, `user.roles_changed`,
-      `user.deleted` or `user.credentials_changed`. Bind `user.*`: every event means the same to a consumer, so it reads
+      `user.deleted`, `user.credentials_changed` or `user.sessions_ended`. Bind `user.*`: every event means the same to a consumer, so it reads
       `user_id` and `security_version` and not the type.
     servers:
       - $ref: "#/servers/rabbitmq"
@@ -37,6 +38,8 @@ channels:
         $ref: "#/components/messages/userDeleted"
       userCredentialsChanged:
         $ref: "#/components/messages/userCredentialsChanged"
+      userSessionsEnded:
+        $ref: "#/components/messages/userSessionsEnded"
     bindings:
       amqp:
         is: routingKey
@@ -63,6 +66,7 @@ operations:
       - $ref: "#/channels/userEvents/messages/userRolesChanged"
       - $ref: "#/channels/userEvents/messages/userDeleted"
       - $ref: "#/channels/userEvents/messages/userCredentialsChanged"
+      - $ref: "#/channels/userEvents/messages/userSessionsEnded"
 components:
   messages:
     userDisabled:
@@ -138,4 +142,24 @@ components:
             occurred_at: "2026-12-20T09:00:00Z"
             user_id: 019bd3a1-6f0e-7c3a-9d2b-5a1c0e7f4b22
             security_version: 8
+            request_id: 5f0c1c5e9a7d4b61
+    userSessionsEnded:
+      name: user.sessions_ended
+      title: Sessions ended
+      summary: >-
+        One or all sessions of an account were ended from outside: by an admin, by the person from another browser, or because a
+        refresh token came back too late. Sessions that stay open get a new access token with the next refresh.
+      contentType: application/json
+      payload:
+        schemaFormat: application/vnd.oai.openapi;version=3.0.0
+        schema:
+          $ref: "./openapi.yaml#/components/schemas/UserEvent"
+      examples:
+        - name: sessionsEnded
+          payload:
+            event_id: 019bd3a2-0c11-7b5e-8a40-3e9d6f2c7a22
+            type: user.sessions_ended
+            occurred_at: "2026-12-20T09:00:00Z"
+            user_id: 019bd3a1-6f0e-7c3a-9d2b-5a1c0e7f4b22
+            security_version: 9
             request_id: 5f0c1c5e9a7d4b61

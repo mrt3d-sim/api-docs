@@ -33,6 +33,10 @@ docs:
     shown in a UI. Where a browser lands on a page (`/sign-in`, resume, sign-out), a failure is an HTML page with status
     503 when the database does not answer. A fault of the service is a 500 with the reason `internal`.
 
-    Every response carries `X-Request-ID`: the value of the request when it is 1 to 64 characters of
-    `A-Z a-z 0-9 . _ -`, otherwise a new one. The service writes it to its logs as `request_id`.
+    Every response carries `X-Request-ID`, made here for each request. A value in the request is not used: the audit log
+    keeps the id, so nobody may choose it. The service writes it to its logs as `request_id`.
+
+    **Limits.** Attempts to sign in, requests for a link by mail, opening or using a link, and the steps of a sign-in with Google have
+    an allowance per client address on top of the shared ones. Beyond it the answer is 429, as a page or, below `/v1`, as `ErrorBody` with
+    the reason `limit`.
   type: text/markdown

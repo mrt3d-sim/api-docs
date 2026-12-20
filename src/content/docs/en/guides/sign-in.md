@@ -135,16 +135,17 @@ The security version of an account goes up with every change below, and `auth` p
 | `user.roles_changed` | The roles of the account changed, or what one of its roles may do |
 | `user.deleted` | The account was deleted |
 | `user.credentials_changed` | New credentials, through the account page, a link or the command line; or Google was linked or unlinked |
+| `user.sessions_ended` | Sessions were ended from outside: by an administrator, by the person from another browser, or because a used refresh cookie came back too late |
 
 </div>
 
-All four mean the same to a consumer. The api and the cms read `user_id` and `security_version`, keep that number as the floor for 15
+All five mean the same to a consumer. The api and the cms read `user_id` and `security_version`, keep that number as the floor for 15
 minutes, and refuse a token of that account with a lower `ver`. This takes about a second after the change, also for new
-credentials. A browser whose session goes on gets a new token when it refreshes its cookies.
+credentials. A browser whose session goes on gets a new token when it refreshes its cookies; a script needs a new one.
 
 An event is sent at most once. Without RabbitMQ it is lost, and an older token counts until its 10 minutes are over.
 
-An ended session, for example with "Sign out", sends no event. That browser loses its cookies, but the api and the cms accept a copy
+"Sign out" sends no event. That browser loses its cookies, but the api and the cms accept a copy
 of the access token for up to 10 minutes. `auth` refuses it at once, and so do publishing and restoring in the cms, because the cms
 asks `auth` first.
 
@@ -185,8 +186,10 @@ An account gets its permissions from its roles. These four exist at the start:
 
 Other roles are made in the admin. The code of a new role cannot be a word that the addresses of the admin use, such as `new` or
 `matrix`: `auth` refuses it with `reserved_code`. The list is at [CreateRole](/en/reference/auth-grpc/#call-CreateRole).
+An account or an invitation has at most 32 roles; more are refused with `too_many_roles`.
 
-The answers 401 and 403 of the control calls are explained in
+An account may send 20 control calls at once, then 5 a second. Beyond that the api answers 429 `rate_limited` and does not
+send the command: wait a second and try again. The answers 401, 403 and 429 are explained in
 [Demo controls](/en/guides/demo-controls/#status-codes).
 
 ## A token for a script
@@ -206,7 +209,7 @@ The control calls of the api and the gRPC calls of `auth` read the token from th
 only the cookie: without one, `/v1/session` answers `signed_out`.
 
 The command opens a session of 10 minutes for the token. It is in the list of the account page with the other sessions.
-When it ends early, `auth` refuses the token at once.
+When it is ended there, `auth` refuses the token at once, and the api about a second later.
 
 The token counts for 10 minutes, so make a new one for each run and store none. In the
 [Bruno and Postman collections](https://github.com/mrt3d-sim/api-docs/tree/main/collections) it goes into the
@@ -238,9 +241,13 @@ When a rule refuses a call, the trailer `x-reason` names the reason, such as `se
 This project runs on one machine and is not hosted. If you host a copy:
 
 - Give every app a sub-domain of one domain, and name that domain in `AUTH_COOKIE_DOMAIN`. An app on another domain
-  never receives the cookie and shows everybody as signed out.
+  never receives the cookie and shows everybody as signed out. Use the domain for nothing else, because every host below it
+  receives the access cookie.
 - Serve everything over https, and write the https address of `auth` in `AUTH_PUBLIC_ORIGIN`: only then are the cookies
-  `Secure`. `AUTH_ALLOWED_ORIGINS` lists the addresses of the apps.
+  `Secure`. `AUTH_ALLOWED_ORIGINS` lists the addresses of the apps, and `CONTROL_ALLOWED_ORIGINS` of the api those that
+  send controls with the cookie.
+- Let the reverse proxy overwrite one header with the address of the browser, and name it in `AUTH_CLIENT_ADDRESS_HEADER`.
+  Without it, all people share one limit on attempts to sign in.
 - Make a signing key with `auth key generate` and keep it outside the container: as `AUTH_SIGNING_KEY`, or on a volume with the path
   of the file in `AUTH_KEY_FILE`. Do not set `AUTH_DEV_MODE`. Without a key `auth` then refuses to start, so the key never changes
   unnoticed. The compose file of `platform` sets it to `true`; write an empty `AUTH_DEV_MODE=` in `.env`.

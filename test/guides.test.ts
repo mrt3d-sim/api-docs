@@ -208,6 +208,16 @@ describe('guides', () => {
     }
   });
 
+  it('explains every error status of the controls, in both languages', () => {
+    const { openapi } = loadContracts();
+    const controls = listOperations(openapi).filter((o) => o.path.startsWith('/api/v1/control/'));
+    const errors = new Set(controls.flatMap((o) => o.responses.map((r) => r.status)).filter((s) => s >= '400'));
+    for (const dir of [guidesDir, idGuidesDir]) {
+      const rows = [...readFileSync(join(dir, 'demo-controls.md'), 'utf8').matchAll(/^\| (\d{3}) \|/gm)].map((m) => m[1]);
+      expect([...new Set(rows)]).toEqual([...errors].sort());
+    }
+  });
+
   it('gives the viewer mock-mode command, URL and fixture', () => {
     const md = source('mock-modes');
     const start = md.indexOf('## viewer mock mode');
