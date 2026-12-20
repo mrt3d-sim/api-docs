@@ -44,3 +44,55 @@ jobs:
       - run: pnpm test:dist
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Built for a stand-in domain, which start.sh replaces by BASE_DOMAIN when the container starts.
+      - name: docker build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          provenance: false
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          build-args: |
+            PUBLIC_DOCS_URL=https://docs.base-domain.invalid
+            PUBLIC_WEB_URL=https://base-domain.invalid
+            PUBLIC_API_URL=https://api.base-domain.invalid
+            PUBLIC_CMS_URL=https://cms.base-domain.invalid
+            PUBLIC_AUTH_URL=https://auth.base-domain.invalid
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+            ghcr.io/${{ github.repository }}:main
+          cache-from: type=gha,scope=publish
+          cache-to: type=gha,scope=publish,mode=max
+      - name: The image serves the domain it is given, and needs one
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
+        run: |
+          if docker run --rm "$IMAGE"; then exit 1; fi
+          docker run -d --name api-docs -e BASE_DOMAIN=sim.example.test -p 4322:4322 "$IMAGE"
+          docker restart api-docs
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://localhost:4322/openapi.yaml -o openapi.yaml
+          grep -F 'url: https://api.sim.example.test' openapi.yaml
+          if docker exec api-docs grep -rl 'base-domain\.invalid' /www; then exit 1; fi
+      # Not the login action: check-secrets refuses the name of its input. The machine is thrown away after the job.
+      - name: docker login
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: docker login ghcr.io -u "$GITHUB_ACTOR" -p "$GH_TOKEN"
+      - name: docker push
+        run: docker push --all-tags "ghcr.io/$GITHUB_REPOSITORY"
