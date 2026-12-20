@@ -14,14 +14,15 @@ for (const viewport of viewports) {
     test.use({ viewport });
 
     for (const { slug, doc } of REST_APIS) {
-      test(`${slug}: scalar mounts, disclaimer stays above the fold, paths render, no external requests`, async ({
+      test(`${slug}: scalar mounts, disclaimer stays above the fold, paths render, no requests to another server`, async ({
         page,
+        baseURL,
       }) => {
         const paths = [...new Set(listOperations(contracts[doc]).map((o) => o.path))];
-        const hosts = new Set<string>();
+        const origins = new Set<string>();
         page.on('request', (req) => {
           const url = new URL(req.url());
-          if (url.protocol === 'http:' || url.protocol === 'https:') hosts.add(url.hostname);
+          if (url.protocol === 'http:' || url.protocol === 'https:') origins.add(url.origin);
         });
         const errors: string[] = [];
         page.on('pageerror', (e) => errors.push(e.message));
@@ -64,7 +65,7 @@ for (const viewport of viewports) {
 
         await page.waitForLoadState('networkidle');
         expect(errors).toEqual([]);
-        expect([...hosts].filter((h) => h !== 'localhost' && h !== '127.0.0.1')).toEqual([]);
+        expect([...origins]).toEqual([baseURL]);
         await expectDisclaimerAboveFold(page);
       });
     }
