@@ -25,7 +25,7 @@ export type AsyncChannel = {
   title: string;
   address: string | null;
   protocol: string;
-  /** Local address to connect to, for a channel with a URL path. */
+  /** Address to connect to, for a channel with a URL path. */
   url: string | null;
   description: string;
   /** What the contract says about sending and handling its messages. */

@@ -60,4 +60,15 @@ The image build runs `pnpm build`, so an invalid contract fails it.
 
 Standalone mode: static build, no backend required.
 
-Public repo; no deploy, no hosting.
+## Hosting
+
+The site can be hosted. After each green run on `main`, CI publishes the image `ghcr.io/mrt3d-sim/api-docs` (tags `main` and
+the commit SHA, `linux/amd64`). It is built for the stand-in domain `base-domain.invalid`; when the container starts,
+`start.sh` replaces that by `BASE_DOMAIN`, a domain in lower case such as `sim.example.org`. Without `BASE_DOMAIN` that image
+does not start.
+
+The site then has the address `https://docs.BASE_DOMAIN`, its brand links to `https://BASE_DOMAIN`, and the references send
+their requests to `api.`, `cms.` and `auth.` on the same domain. For other addresses, build the image yourself with the build
+args `PUBLIC_DOCS_URL`, `PUBLIC_WEB_URL`, `PUBLIC_API_URL`, `PUBLIC_CMS_URL` and `PUBLIC_AUTH_URL` (see `.env.example`); such
+an image needs no `BASE_DOMAIN`. In a hosted build, the pages with `localhost` addresses say that those are for a copy on
+your own machine.

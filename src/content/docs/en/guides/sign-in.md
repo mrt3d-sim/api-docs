@@ -243,7 +243,7 @@ When a rule refuses a call, the trailer `x-reason` names the reason, such as `se
 
 ## On a server
 
-This project runs on one machine and is not hosted. If you host a copy:
+`make up` runs the project on one machine. If you host it:
 
 - Give every app a sub-domain of one domain, and name that domain in `AUTH_COOKIE_DOMAIN`. An app on another domain
   never receives the cookie and shows everybody as signed out. Use the domain for nothing else, because every host below it

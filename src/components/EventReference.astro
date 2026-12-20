@@ -2,6 +2,7 @@
 import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';
 import { Aside, Code } from '@astrojs/starlight/components';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { isLocal, withServers } from '../addresses.ts';
 import { exampleLabel, md, stripCodes, withoutRepeats } from '../contracts/format.ts';
 import { loadContracts } from '../contracts/load.ts';
 import { listChannels, listMessages, modelHref, operationFlow } from '../contracts/model.ts';
@@ -26,7 +27,7 @@ const lang: Lang = Astro.params.locale === 'en' ? 'en' : 'id';
 const t = UI[lang];
 const b = base(lang);
 
-const contracts = stripCodes(loadContracts());
+const contracts = stripCodes(withServers(loadContracts()));
 const asyncapi = contracts[doc];
 const openapi = contracts[REST_APIS.find((a) => a.slug === api)!.doc];
 const messages = listMessages(asyncapi, openapi);
@@ -47,6 +48,8 @@ const headings = [
   ]),
 ];
 const replyQueue = 'reply queue named by `reply_to`';
+// The search index is compressed, so start.sh cannot put the real domain into it.
+const searchable = (url: string) => (isLocal(url) ? undefined : '');
 ---
 
 <StarlightPage
@@ -71,15 +74,17 @@ const replyQueue = 'reply queue named by `reply_to`';
             Address:{' '}
             {ch.address ? <code>{ch.address}</code> : <Fragment set:html={md(replyQueue)} />}
           </li>
-          {ch.url && <li>Local URL: <code>{ch.url}</code></li>}
+          {ch.url && <li data-pagefind-ignore={searchable(ch.url)}>{isLocal(ch.url) ? 'Local URL' : 'URL'}: <code>{ch.url}</code></li>}
           <li>Protocol: {ch.protocol}</li>
         </ul>
         <p set:html={md(ch.description)} />
         {ch.operations.map((text) => <p set:html={md(text)} />)}
         {ch.url && (
           <>
-            <p>Print the messages in a terminal (Node 22 or later) while the stack runs:</p>
-            <Code code={`node -e "new WebSocket('${ch.url}').onmessage = (e) => console.log(e.data)"`} lang="sh" />
+            <p>Print the messages in a terminal (Node 22 or later){isLocal(ch.url) && ' while the stack runs'}:</p>
+            <div data-pagefind-ignore={searchable(ch.url)}>
+              <Code code={`node -e "new WebSocket('${ch.url}').onmessage = (e) => console.log(e.data)"`} lang="sh" />
+            </div>
           </>
         )}
         <ul>

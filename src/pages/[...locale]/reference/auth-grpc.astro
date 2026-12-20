@@ -2,6 +2,7 @@
 import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';
 import { Aside, Code } from '@astrojs/starlight/components';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { isLocal } from '../../../addresses.ts';
 import GrpcTable from '../../../components/GrpcTable.astro';
 import { md } from '../../../contracts/format.ts';
 import { loadGrpc } from '../../../contracts/grpc.ts';
@@ -39,6 +40,7 @@ const headings = [
 
 <StarlightPage frontmatter={{ title: t.authGrpcTitle, description: t.authGrpcDescription }} headings={headings}>
   {t.englishNote && <Aside>{t.englishNote}</Aside>}
+  {!isLocal(Astro.site!) && <Aside>{t.ownMachine}</Aside>}
   <div lang="en">
   {intro.map((p) => <p set:html={md(p)} />)}
   <p>

@@ -90,7 +90,7 @@ Indonesian note). `?lang=id|en` and `?theme=light|dark|system` from the other ap
   its comments with `buf build`
 - `/reference/auth-events/` AsyncAPI reference for the account events of `auth`
 - `/openapi.yaml`, `/openapi.json`, the same two files under `/cms/` and `/auth/`, and `/auth/auth.proto`: the contracts, written
-  from `$CONTRACTS_DIR` at build time
+  from `$CONTRACTS_DIR` at build time; a build with other service addresses names those as the servers
 
 The pages leave out the contracts' requirement and decision codes (`stripCodes`); the downloads keep them.
 
@@ -155,7 +155,11 @@ The look follows the shared MRT3D Sim design system. Values come only from
 From the sibling clone of the private companion repo `platform` (members only):
 `docker compose --profile api-docs up -d --build --wait api-docs` serves the site on
 http://127.0.0.1:4322 (health check `/healthz`). The image build runs `pnpm build`, so an invalid
-contract fails the build. The build argument `PUBLIC_WEB_URL` sets the address of the landing page.
+contract fails the build. The build arguments `PUBLIC_WEB_URL`, `PUBLIC_DOCS_URL`, `PUBLIC_API_URL`,
+`PUBLIC_CMS_URL` and `PUBLIC_AUTH_URL` set the addresses; the defaults are the local ones (see `.env.example`).
+
+CI publishes the image `ghcr.io/mrt3d-sim/api-docs` from green `main`. It takes its domain from `BASE_DOMAIN` when the
+container starts; see "Hosting" in [SETUP.md](SETUP.md).
 
 ## Licence
 

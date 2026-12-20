@@ -1,10 +1,11 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { readSite } from './src/addresses.ts';
 import { SIDEBAR } from './src/sidebar.ts';
 import { codeTheme } from './src/styles/code-theme.ts';
 
 export default defineConfig({
-  site: 'http://localhost:4322',
+  site: readSite(),
   server: { port: 4322 },
   integrations: [
     starlight({
@@ -46,6 +47,7 @@ export default defineConfig({
         Banner: './src/components/Banner.astro',
         Header: './src/components/Header.astro',
         LanguageSelect: './src/components/LanguageSelect.astro',
+        MarkdownContent: './src/components/MarkdownContent.astro',
         MobileMenuFooter: './src/components/MobileMenuFooter.astro',
         SiteTitle: './src/components/SiteTitle.astro',
         ThemeProvider: './src/components/ThemeProvider.astro',

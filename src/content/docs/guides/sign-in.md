@@ -245,7 +245,7 @@ di [gRPC autentikasi](/reference/auth-grpc/#rules).
 
 ## Di server
 
-Proyek ini berjalan di satu mesin dan tidak di-hosting. Jika Anda meng-hosting salinannya:
+`make up` menjalankan proyek ini di satu mesin. Jika Anda meng-hosting-nya:
 
 - Beri setiap aplikasi subdomain dari satu domain, dan tulis domain itu di `AUTH_COOKIE_DOMAIN`. Aplikasi di domain
   lain tidak pernah menerima cookie dan menampilkan semua orang sebagai belum masuk. Jangan pakai domain itu untuk hal lain,

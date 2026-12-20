@@ -1,5 +1,6 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { withServers } from '../../../addresses.ts';
 import { loadContracts } from '../../../contracts/load.ts';
 import { capitalize, stripCodes } from '../../../contracts/format.ts';
 import { listOperations, nameForms, nameOperations, operationAnchor } from '../../../contracts/model.ts';
@@ -22,7 +23,7 @@ const examples = { href: `${b}/reference/${api.slug}-examples/`, title: t[`${api
 const download = `${api.dir ? `/${api.dir}` : ''}/openapi`;
 const notes = [t.englishNote, t[`${api.slug}Note`]].filter(Boolean).map((note) => `*${note}*\n\n`);
 
-const openapi = stripCodes(loadContracts())[api.doc];
+const openapi = stripCodes(withServers(loadContracts()))[api.doc];
 const operations = listOperations(openapi);
 
 // The site banner already shows the disclaimer (DESIGN: once per page), so the rendered copy drops it.

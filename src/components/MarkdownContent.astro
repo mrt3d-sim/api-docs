@@ -1,0 +1,15 @@
+---
+import { Aside } from '@astrojs/starlight/components';
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+import { isLocal } from '../addresses.ts';
+import { UI } from '../i18n.ts';
+
+// On a hosted site the guides still show the commands and addresses of one's own machine.
+const { entry, lang } = Astro.locals.starlightRoute;
+const note = !isLocal(Astro.site!) && entry.body?.includes('localhost');
+---
+
+<Default>
+  {note && <div data-pagefind-ignore><Aside>{UI[lang === 'en' ? 'en' : 'id'].ownMachine}</Aside></div>}
+  <slot />
+</Default>
