@@ -20,9 +20,9 @@ next to `simulator`, `api`, `viewer`, `dashboard`, `cms`, `auth`, `web` and `ass
 
 | | |
 | --- | --- |
-| ![Home page of the API docs, light theme: sidebar with guides and reference, and a "Where to start" list](docs/media/home-light.webp) | ![REST API reference rendered with Scalar, dark theme: API overview, status mapping table and the operations sidebar](docs/media/rest-dark.webp) |
+| ![Home page of the API docs, light theme: sidebar with guides and reference, and a "Where to start" list](docs/media/home-light.webp) | ![REST API reference rendered with Scalar, dark theme: API overview with the hosted server address, status mapping table and the operations sidebar](docs/media/rest-dark.webp) |
 | Home, light | REST reference (Scalar), dark |
-| ![Stream, events and commands page, light theme: the WebSocket station state stream and the list of messages](docs/media/stream-light.webp) | ![The Indonesian getting-started guide ("Memulai"), dark theme, with the flag-only language button in the header](docs/media/getting-started-id-dark.webp) |
+| ![Stream, events and commands page, light theme: the WebSocket station state stream at its hosted address and the list of messages](docs/media/stream-light.webp) | ![The Indonesian getting-started guide ("Memulai"), dark theme, with the note that its localhost addresses are for a copy on your own machine, and the flag-only language button in the header](docs/media/getting-started-id-dark.webp) |
 | Stream, events and commands, light | Getting started in Indonesian, dark |
 
 ## Run it
