@@ -39,6 +39,10 @@ describe('a build for a hosted site', () => {
     expect(read('sitemap-0.xml')).not.toContain('localhost');
   });
 
+  it.each(['index.html', 'en/index.html', 'reference/auth-grpc/index.html'])('tells link previews %s is a website, once', (page) => {
+    expect(read(page).match(/<meta property="og:type"[^>]*>/g)).toEqual(['<meta property="og:type" content="website"/>']);
+  });
+
   it.each(REST_APIS)('sends the requests of $slug to its service, in the downloads too', ({ slug, dir = '' }) => {
     const servers = [{ url: SERVER[slug] }];
     const page = parseHtml(read('reference', slug, 'index.html'), { blockTextElements: { script: true } });

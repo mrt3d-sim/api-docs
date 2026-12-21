@@ -40,6 +40,8 @@ export default defineConfig({
           },
         },
       },
+      // Starlight's default "article" makes link inspectors ask for an author and a publish date (decision 398).
+      head: [{ tag: 'meta', attrs: { property: 'og:type', content: 'website' } }],
       sidebar: SIDEBAR,
       // Above the default 0.1: the long message pages must not outrank the operation that a reader looks for.
       pagefind: { ranking: { pageLength: 0.5 } },
