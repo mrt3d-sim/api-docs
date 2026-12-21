@@ -22,6 +22,8 @@ docs:
     **Versions of the bundle.** `schema_version` 2 added the navigation, the app cards, the order of the story and the
     footer, and moved some texts. A release never changes, so one that was published before keeps version 1
     (`EarlierBundle`); read `schema_version` first.
+    Inside version 2, new fields are optional and only added: `Footer.profiles` came in 0.5.0. A reader ignores a field it
+    does not know, and a bundle without the field is still whole.
 
     Error responses share the `ErrorBody` schema; `reason` is a stable key, `message` is
     developer-facing English and is never shown in a UI.

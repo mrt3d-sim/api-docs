@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — content API
-  version: 0.4.0
+  version: 0.5.0
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -17,6 +17,8 @@ info:
     **Versions of the bundle.** `schema_version` 2 added the navigation, the app cards, the order of the story and the
     footer, and moved some texts. A release never changes, so one that was published before keeps version 1
     (`EarlierBundle`); read `schema_version` first.
+    Inside version 2, new fields are optional and only added: `Footer.profiles` came in 0.5.0. A reader ignores a field it
+    does not know, and a bundle without the field is still whole.
 
     Error responses share the `ErrorBody` schema; `reason` is a stable key, `message` is
     developer-facing English and is never shown in a UI.
@@ -378,13 +380,45 @@ components:
       required: [note, groups]
       properties:
         note:
+          description: One line beside the project mark that says what the project is; at most 120 characters.
           $ref: "#/components/schemas/LocalizedText"
+        profiles:
+          $ref: "#/components/schemas/Profiles"
         groups:
           type: array
           minItems: 1
           maxItems: 6
           items:
             $ref: "#/components/schemas/FooterGroup"
+    Profiles:
+      type: object
+      description: >-
+        Optional addresses of the project and its author on other sites, shown as icon links in the footer. A missing
+        one is not shown; the bundle never holds an empty one. Each is an https page on its own site.
+      additionalProperties: false
+      properties:
+        github_org:
+          description: The GitHub organisation of the project.
+          type: string
+          maxLength: 300
+          pattern: '^https://(www\.)?github\.com/[A-Za-z0-9._~/?#&=%+,:;@-]+$'
+        github:
+          description: The GitHub profile of the author.
+          type: string
+          maxLength: 300
+          pattern: '^https://(www\.)?github\.com/[A-Za-z0-9._~/?#&=%+,:;@-]+$'
+        linkedin:
+          type: string
+          maxLength: 300
+          pattern: '^https://(www\.)?linkedin\.com/[A-Za-z0-9._~/?#&=%+,:;@-]+$'
+        threads:
+          type: string
+          maxLength: 300
+          pattern: '^https://(www\.)?threads\.(net|com)/[A-Za-z0-9._~/?#&=%+,:;@-]+$'
+        instagram:
+          type: string
+          maxLength: 300
+          pattern: '^https://(www\.)?instagram\.com/[A-Za-z0-9._~/?#&=%+,:;@-]+$'
     FooterGroup:
       type: object
       additionalProperties: false
@@ -394,7 +428,7 @@ components:
           description: Unique in the footer.
           $ref: "#/components/schemas/FactKey"
         title:
-          description: Names the group for assistive technology; not drawn.
+          description: The heading of the column.
           $ref: "#/components/schemas/LocalizedText"
         links:
           type: array
@@ -716,10 +750,10 @@ components:
             target: { app: cms }
             visible: true
         footer:
-          note: { id: "Simulasi Stasiun 3D", en: "3D Station Simulation" }
+          note: { id: "Model 3D stasiun bawah tanah Bundaran HI: kereta, penumpang, dan dasbor, digerakkan satu simulasi.", en: "A 3D model of the Bundaran HI underground station: trains, crowds and a dashboard, driven by one simulation." }
           groups:
-            - key: page
-              title: { id: "Di halaman ini", en: "On this page" }
+            - key: project
+              title: { id: "Proyek", en: "Project" }
               visible: true
               links:
                 - key: about
@@ -739,7 +773,7 @@ components:
                   target: { href: "/#links" }
                   visible: true
             - key: apps
-              title: { id: "Aplikasi dan kode", en: "Apps and code" }
+              title: { id: "Aplikasi", en: "Apps" }
               visible: true
               links:
                 - key: viewer
@@ -758,6 +792,10 @@ components:
                   label: { id: "CMS", en: "CMS" }
                   target: { app: cms }
                   visible: true
+            - key: source
+              title: { id: "Sumber", en: "Source" }
+              visible: true
+              links:
                 - key: source
                   label: { id: "Kode sumber", en: "Source code" }
                   target: { href: "https://github.com/mrt3d-sim/web" }
@@ -766,14 +804,13 @@ components:
                   label: { id: "Lisensi: MIT (kode), CC BY 4.0 (dokumen)", en: "Licence: MIT (code), CC BY 4.0 (docs)" }
                   target: { href: "https://github.com/mrt3d-sim/web/blob/main/README.md#licence" }
                   visible: true
-            - key: credit
-              title: { id: "Pembuat", en: "Author" }
-              visible: true
-              links:
                 - key: author
-                  label: { id: "Dibuat oleh Dida Patria · github.com/didapatria", en: "Built by Dida Patria · github.com/didapatria" }
+                  label: { id: "Dibuat oleh Dida Patria", en: "Built by Dida Patria" }
                   target: { href: "https://github.com/didapatria" }
                   visible: true
+          profiles:
+            github_org: https://github.com/mrt3d-sim
+            github: https://github.com/didapatria
         facts:
           - station_id: BHI
             sources:
