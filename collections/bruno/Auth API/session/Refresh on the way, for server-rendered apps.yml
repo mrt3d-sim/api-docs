@@ -1,7 +1,7 @@
 info:
   name: Refresh on the way, for server-rendered apps
   type: http
-  seq: 4
+  seq: 5
   tags:
     - session
 

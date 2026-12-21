@@ -1,0 +1,24 @@
+info:
+  name: A person's picture
+  type: http
+  seq: 1
+  tags:
+    - session
+
+http:
+  method: GET
+  url: "{{authUrl}}/avatars/:file"
+  params:
+    - name: file
+      value: Nq3bTz0yR1aW8vK2mX5cPe.jpg
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: A square JPEG of at most 256 by 256 pixels, re-encoded by `auth` (no metadata), from Google or uploaded on `/account`. The file name is random and new with every change, so the answer never changes and may be cached for a year; an old name answers 404. Apps take the name from `GET /v1/session` (`avatar_url`) or the token claim `pic`, and show the initials when there is none or the picture does not load.

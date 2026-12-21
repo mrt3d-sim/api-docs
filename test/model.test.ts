@@ -46,7 +46,8 @@ describe('listOperations', () => {
   });
 
   it('gives every JSON response of auth an example; a redirect has none', () => {
-    for (const op of listOperations(auth).filter((o) => o.path !== '/sign-in')) {
+    // The sign-in page is HTML and a picture is a JPEG.
+    for (const op of listOperations(auth).filter((o) => !['/sign-in', '/avatars/{file}'].includes(o.path))) {
       for (const r of op.responses.filter((r) => !['204', '303'].includes(r.status))) {
         expect(r.examples.length, `${op.operationId} ${r.status}`).toBeGreaterThan(0);
       }

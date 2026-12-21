@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — auth API
-  version: 0.3.0
+  version: 0.4.0
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -16,8 +16,9 @@ info:
 
     **The access token** is a signed JWT (ES256, type `at+jwt`, 10 minutes) in the cookie `mrt3d_access`. A service
     verifies it with `GET /.well-known/jwks.json` and reads `sub`, `login`, `ver` and `perms` (permissions as
-    `<module>.<action>`). `name` (the display name) and `roles` (role codes) are there for a page that shows who is
-    signed in; a service must work without them and never decides anything from them. Scripts may send the same token as `Authorization: Bearer` to the `api` and to the gRPC calls;
+    `<module>.<action>`). `name` (the display name), `roles` (role codes) and `pic` (the file name of the person's picture below
+    `/avatars/`, absent without one) are there for a page that shows who is signed in; a service must work without them
+    and never decides anything from them. Scripts may send the same token as `Authorization: Bearer` to the `api` and to the gRPC calls;
     the endpoints below read only the cookies. `auth token mint --login <name>` prints one.
 
     **Accounts, roles, invitations and the audit log** are managed over gRPC (`proto/mrt3d/auth/v1/auth.proto`), never
@@ -115,6 +116,39 @@ paths:
                     kid: 4p0JxF0lSgk1H8Yw4o1yqkq6u2Wc0oQ9m6oW0w1r2aE
                     x: f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU
                     y: x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0
+  /avatars/{file}:
+    get:
+      tags: [session]
+      operationId: getAvatar
+      summary: A person's picture
+      description: >-
+        A square JPEG of at most 256 by 256 pixels, re-encoded by `auth` (no metadata), from Google or uploaded on
+        `/account`. The file name is random and new with every change, so the answer never changes and may be cached
+        for a year; an old name answers 404. Apps take the name from `GET /v1/session` (`avatar_url`) or the token
+        claim `pic`, and show the initials when there is none or the picture does not load.
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9_-]{22}\\.jpg$"
+          example: Nq3bTz0yR1aW8vK2mX5cPe.jpg
+      responses:
+        "200":
+          description: The picture
+          headers:
+            Cache-Control:
+              description: "`public, max-age=31536000, immutable`"
+              schema:
+                type: string
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: No picture of that name, or not any more. No body.
   /sign-in:
     get:
       tags: [session]
@@ -400,6 +434,10 @@ components:
           type: ["string", "null"]
           format: uri
           description: The admin, for a person who holds any permission used there; otherwise null
+        avatar_url:
+          type: ["string", "null"]
+          format: uri
+          description: The person's picture (`GET /avatars/{file}`); null without one, then show the initials
         expires_at:
           type: string
           format: date-time
