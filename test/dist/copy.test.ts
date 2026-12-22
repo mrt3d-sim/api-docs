@@ -32,6 +32,11 @@ describe('dist copy (NFR-23)', () => {
     expect(m, `${file}: ...${snippet}...`).toBeNull();
   });
 
+  it('has the icon that every page names', () => {
+    expect(readFileSync('dist/index.html', 'utf8')).toContain('href="/favicon.svg"');
+    expect(existsSync('dist/favicon.svg')).toBe(true);
+  });
+
   it('serves /healthz with ok', () => {
     expect(existsSync('dist/healthz')).toBe(true);
     expect(readFileSync('dist/healthz', 'utf8').trim()).toBe('ok');
