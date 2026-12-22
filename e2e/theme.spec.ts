@@ -3,7 +3,7 @@ import { readTokens, type ThemeName } from '../src/styles/code-theme.ts';
 import { open, routes } from './helpers.ts';
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
-const bg = { light: rgb(readTokens('light').bg!), dark: rgb(readTokens('dark').bg!) };
+const ground = { light: rgb(readTokens('light').page!), dark: rgb(readTokens('dark').page!) };
 const surface = { light: rgb(readTokens('light').surface!), dark: rgb(readTokens('dark').surface!) };
 
 const LABELS = { light: 'Light', dark: 'Dark', system: 'Match system' } as const;
@@ -23,13 +23,13 @@ async function expectPref(page: Page, pref: Pref): Promise<void> {
 
 async function expectTheme(page: Page, theme: ThemeName): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-  await expect(page.locator('body')).toHaveCSS('background-color', bg[theme]);
+  await expect(page.locator('body')).toHaveCSS('background-color', ground[theme]);
 }
 
 async function expectScalarTheme(page: Page, theme: ThemeName): Promise<void> {
   await expectTheme(page, theme);
   await expect(page.locator('body')).toHaveClass(new RegExp(`${theme}-mode`));
-  await expect(page.locator('#scalar-root .scalar-app')).toHaveCSS('background-color', bg[theme]);
+  await expect(page.locator('#scalar-root .scalar-app')).toHaveCSS('background-color', ground[theme]);
   await expect(page.locator('#scalar-root .request-card .request-editor-section').first()).toHaveCSS(
     'background-color',
     surface[theme],
