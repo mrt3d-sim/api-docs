@@ -23,7 +23,7 @@
   --sl-color-text: var(--text);
   --sl-color-text-accent: var(--accent);
   --sl-color-text-invert: var(--on-accent);
-  --sl-color-bg: var(--bg);
+  --sl-color-bg: var(--page);
   --sl-color-bg-nav: var(--surface);
   --sl-color-bg-sidebar: var(--surface-2);
   --sl-color-bg-inline-code: var(--surface-2);
@@ -63,7 +63,7 @@
   --sl-text-body: var(--text-md);
   --sl-text-code: var(--text-sm);
   --sl-text-code-sm: var(--text-sm);
-  --sl-text-h1: var(--text-stat);
+  --sl-text-h1: var(--text-xl);
   --sl-text-h2: var(--text-lg);
   --sl-text-h3: 1.125rem; /* between --text-md and --text-lg */
   --sl-text-h4: var(--text-md);

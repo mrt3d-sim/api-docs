@@ -3,7 +3,7 @@
 .dark-mode {
   --scalar-font: var(--font-ui);
   --scalar-font-code: var(--font-code);
-  --scalar-background-1: var(--bg);
+  --scalar-background-1: var(--page);
   --scalar-background-2: var(--surface);
   --scalar-background-3: var(--surface-2);
   --scalar-background-accent: var(--accent-soft);
@@ -55,7 +55,7 @@
   --scalar-radius: var(--radius-info);
   --scalar-radius-lg: var(--radius-info);
   --scalar-radius-xl: var(--radius-info);
-  --scalar-heading-1: var(--text-stat);
+  --scalar-heading-1: var(--text-xl);
   --scalar-heading-2: var(--text-lg);
 }
 
