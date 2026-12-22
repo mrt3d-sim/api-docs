@@ -62,7 +62,7 @@ Standalone mode: static build, no backend required.
 
 ## Hosting
 
-The site can be hosted. After each green run on `main`, CI publishes the image `ghcr.io/mrt3d-sim/api-docs` (tags `main` and
+The site can be hosted. After each green run on `main` that changes more than documents, CI publishes the image `ghcr.io/mrt3d-sim/api-docs` (tags `main` and
 the commit SHA, `linux/amd64`). It is built for the stand-in domain `base-domain.invalid`; when the container starts,
 `start.sh` replaces that by `BASE_DOMAIN`, a domain in lower case such as `sim.example.org`. Without `BASE_DOMAIN` that image
 does not start.

@@ -9,6 +9,29 @@ permissions:
   contents: read
 
 jobs:
+  # Documents change no image: with nothing else since the last green main, no browser test runs and nothing is published.
+  # Compared with that and not with the commit before, so a red commit stays unproven until its code passes. When in doubt: code.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          green="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1"
+          base=${BASE:-$(gh api "$green" --jq '.workflow_runs[0].head_sha')} || base=none
+          files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$base...$HEAD" --jq '.files[] | .filename, (.previous_filename // empty)') || files=unknown
+          code=false
+          if [ "$(wc -l <<<"$files")" -ge 300 ] || grep -qvE '^([^/]+\.md|LICENSE[^/]*|docs/.*|\.claude/.*)$' <<<"$files"; then code=true; fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
   check:
     runs-on: ubuntu-latest
     defaults:
@@ -42,19 +65,36 @@ jobs:
         env:
           CHECK_SECRETS_EXTRA: ${{ secrets.CHECK_SECRETS_EXTRA }}
       - run: pnpm test:dist
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
 
-  publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: check
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    concurrency:
-      group: publish
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26.13.1
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The runner has the libraries that the browser needs; installing them with apt took 20 s, and up to six minutes on a bad day.
+      - run: pnpm exec playwright install --only-shell chromium
+      - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # Beside the other checks, so that nobody waits for it at the end. `publish` sends this very image, when all is green.
+  image:
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,6 +129,28 @@ jobs:
           curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://localhost:4322/openapi.yaml -o openapi.yaml
           grep -F 'url: https://api.sim.example.test' openapi.yaml
           if docker exec api-docs grep -rl 'base-domain\.invalid' /www; then exit 1; fi
+      - run: docker save "ghcr.io/$GITHUB_REPOSITORY:$GITHUB_SHA" "ghcr.io/$GITHUB_REPOSITORY:main" -o "$RUNNER_TEMP/api-docs.tar"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-api-docs
+          path: ${{ runner.temp }}/api-docs.tar
+          retention-days: 1
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, e2e, image]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-api-docs
+          path: ${{ runner.temp }}
+      - run: docker load -i "$RUNNER_TEMP/api-docs.tar"
       # Not the login action: check-secrets refuses the name of its input. The machine is thrown away after the job.
       - name: docker login
         env:
