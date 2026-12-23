@@ -71,7 +71,9 @@ Yang meminta konten ke cms hanya kontainer itu, tidak pernah browser pengunjung.
 seperti semula. Tanpa pengaturan `CMS_URL`, kontainer memakai konten dari image-nya.
 
 Pengunjung bisa mengirim masukan dari halaman landing, tanpa akun. Hanya halaman masukannya yang memanggil cms dari browser,
-dan alamat IP pengirim tidak pernah disimpan.
+dan alamat IP pengirim tidak pernah disimpan. Cms menyimpan setiap masukan selama dua belas bulan, dengan nama dan alamat surel
+jika pengirim mengisinya. Masukan itu menjadi publik hanya jika pengirimnya setuju dan pemilik situs menerbitkannya, dan alamat
+surelnya tidak pernah ikut.
 
 Cms menyajikan konten terbit dan draf serta menerima masukan lewat REST; lihat [Referensi API konten](/reference/content/).
 

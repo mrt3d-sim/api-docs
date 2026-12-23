@@ -69,7 +69,9 @@ Only the container asks the cms for content, never the browser of a visitor. Whe
 is. Without the setting `CMS_URL`, the container keeps the content of its image.
 
 Visitors can send feedback from the landing page, without an account. Its feedback page is the only one that calls the cms from
-the browser, and the IP address of the sender is never stored.
+the browser, and the IP address of the sender is never stored. The cms keeps an entry for twelve months, with the name and the
+e-mail address if the sender gave them. It becomes public only when the sender agreed and the owner of the site published it, and
+never with the e-mail address.
 
 The cms serves the published and draft content and takes the feedback over REST; see the
 [Content API reference](/en/reference/content/).

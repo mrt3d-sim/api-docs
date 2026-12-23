@@ -128,8 +128,8 @@ while `api` replays a recording. To print a token that is valid for 10 minutes, 
 docker compose exec -T auth /auth token mint --login <username>
 ```
 
-"Send feedback" answers 503 while `cms` has no keys for Cloudflare Turnstile, the check against robots. The token in the example
-counts only with Cloudflare's test keys.
+"Send feedback" works as it is in the stack of `make up`: its `cms` has the test keys of Cloudflare Turnstile, the check against
+robots. With other keys the token in the example is refused, and without keys `cms` answers 503.
 
 Requests that answer with a redirect do not follow it, so the cookies and the target stay visible.
 

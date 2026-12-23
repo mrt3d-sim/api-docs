@@ -166,11 +166,13 @@ A permission is `<module>.<action>`. Nothing in the simulation that only reads n
 |---|---|---|
 | `GET` requests and the WebSocket of the api | nothing | |
 | `/api/v1/control/*` of the api | `sim.control` | api, in the token |
-| Published content of the cms, and feedback from the landing page | nothing | |
+| Published content of the cms, and sending feedback on the landing page | nothing | |
 | `GET /api/v1/preview` of the cms | `content.view` and `station_facts.view` in the cookie, or the preview key in the header | cms |
 | A page of the admin | the `view` permission of that page, such as `content.view` | cms, in the token |
 | Save a draft | `content.view` and `content.update`, or the same two of `station_facts` | cms, in the token |
 | Publish or restore a release | `releases.publish` or `releases.restore` | cms, which asks `auth` at that moment |
+| Read the feedback of visitors, set its state, write a note | `content.update` | cms, in the token |
+| Publish, take back or delete feedback, and see the e-mail address of its sender | `releases.publish` | cms, which asks `auth` at that moment |
 | Users, roles, invitations, audit log | per call, see [Auth gRPC](/en/reference/auth-grpc/#calls) | `auth`, in its database |
 
 </div>
