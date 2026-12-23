@@ -163,6 +163,17 @@ test('Back from another app shows the theme chosen there', async ({ page }) => {
   await expectTheme(page, 'dark');
 });
 
+test('another open tab of the site follows a choice', async ({ page, context }) => {
+  await setPrefs(page, 'theme=light');
+  await page.goto('/en/');
+  const other = await context.newPage();
+  await other.goto('/en/guides/architecture/');
+  await expectPref(other, 'light');
+  await choose(page, 'dark');
+  await expectPref(other, 'dark');
+  await expectTheme(other, 'dark');
+});
+
 test('hosted, the cookie belongs to the base domain, for a year and only over https', async ({ page, baseURL }) => {
   // The page without its files is enough: the script in its head writes the cookie.
   await page.route('https://docs.sim.example.test/**', async (route) => {
@@ -266,6 +277,8 @@ for (const [cookie, stored, system, pref] of [
     await expectTheme(page, expected);
     await expectPref(page, pref);
     await expect(themeButton(page).locator(`.theme-icon-${pref}`)).toBeVisible();
+    // The own copy takes over what the cookie says.
+    expect((await page.evaluate(() => localStorage.getItem('theme'))) ?? 'system').toBe(pref);
   });
 }
 
