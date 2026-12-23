@@ -162,7 +162,7 @@ The look follows the shared MRT3D Sim design system. Values come only from
 
 From the sibling clone of the private companion repo `platform` (members only):
 `docker compose --profile api-docs up -d --build --wait api-docs` serves the site on
-http://127.0.0.1:4322 (health check `/healthz`). The image build runs `pnpm build`, so an invalid
+http://localhost:4322 (health check `/healthz`). The image build runs `pnpm build`, so an invalid
 contract fails the build. The build arguments `PUBLIC_WEB_URL`, `PUBLIC_DOCS_URL`, `PUBLIC_API_URL`,
 `PUBLIC_CMS_URL` and `PUBLIC_AUTH_URL` set the addresses; the defaults are the local ones (see `.env.example`).
 
