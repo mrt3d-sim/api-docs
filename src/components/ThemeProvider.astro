@@ -57,12 +57,11 @@
     let wanted = null;
     const here = new URL(location.href);
     const params = here.searchParams;
-    if (params.has('theme') || params.has('lang')) {
+    const received = params.has('theme') || params.has('lang');
+    if (received) {
       if (THEMES.includes(params.get('theme'))) choose('theme', params.get('theme'));
       if (LANGS.includes(params.get('lang'))) choose('lang', (wanted = params.get('lang')));
-      params.delete('theme');
       params.delete('lang');
-      history.replaceState(history.state, '', here);
     }
     let inside = false;
     try {
@@ -81,6 +80,11 @@
       style.colorScheme = { light: 'light', dark: 'dark' }[read('theme', THEMES)] ?? 'light dark';
       location.replace(here);
       return;
+    }
+    if (received) {
+      // Not before the redirect: without cookies, only the parameter takes the theme to that page.
+      params.delete('theme');
+      history.replaceState(history.state, '', here);
     }
     write('lang', pageLang);
 

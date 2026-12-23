@@ -133,6 +133,23 @@ test('?theme= and ?lang= win over the cookie, are stored and stripped; other par
   await expectTheme(page, 'dark');
 });
 
+test('without cookies and storage, a link hands both values to the page in the other language', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'cookie', { get: () => '', set: () => {} });
+    Object.defineProperty(window, 'localStorage', {
+      get: () => {
+        throw new DOMException('', 'SecurityError');
+      },
+    });
+  });
+  await page.goto('/guides/architecture/?theme=dark&lang=en');
+  await expect(page).toHaveURL(/\/en\/guides\/architecture\/$/);
+  await expectPref(page, 'dark');
+  await expectTheme(page, 'dark');
+  await expect(page.locator('a[data-web-link]')).toHaveAttribute('href', /\?theme=dark&lang=en$/);
+});
+
 test('invalid ?theme= and ?lang= are ignored and stripped', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/en/?theme=purple&lang=fr');
