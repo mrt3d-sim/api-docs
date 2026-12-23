@@ -4,9 +4,9 @@ The documentation site for MRT3D Sim's REST API, WebSocket stream, events and co
 
 > **Concept/demo — not an official MRT Jakarta product. All operational data is simulated.**
 
-![MRT3D Sim — simulated Bundaran HI station, 3D view](https://raw.githubusercontent.com/mrt3d-sim/viewer/main/docs/media/demo-light.gif)
+![MRT3D Sim — simulated Bundaran HI station, 3D view; the train's arrival is sped up 3x](https://raw.githubusercontent.com/mrt3d-sim/viewer/main/docs/media/demo-light.gif)
 
-*Simulation recording: a train arrives, an escalator goes out of service, and the dashboard alert leads to it in 3D.*
+*Simulation recording: a train arrives (sped up 3x), an escalator goes out of service, and the dashboard alert leads to it in 3D (real time, with cuts).*
 
 Read it online: <https://docs.mrt3d.didapatria.com>, in English at <https://docs.mrt3d.didapatria.com/en/>. The simulation itself
 is at <https://mrt3d.didapatria.com>.
