@@ -5,7 +5,8 @@
     Decision 147: the page locale is / (id) or /en/ (en). A received ?lang= opens the same page in that locale before
     anything paints; so does the stored one when an unprefixed (default-locale) address is opened from outside the
     site, but not by Back (decision 581). An /en/ address is an explicit choice and links inside the site keep the
-    page's locale; the shown locale then goes into the own copy, never into the cookie. */}
+    page's locale; the shown locale then goes into the own copy, never into the cookie.
+    Decision 588: an open page takes over what was chosen in another tab when it comes to the front. */}
 <script is:inline>
   (() => {
     const systemDark = matchMedia('(prefers-color-scheme: dark)');
@@ -129,7 +130,7 @@
       back ||= persisted;
       restore();
     });
-    // Another tab may have chosen something since (decision 588); then an /en/ page hands on that language too.
+    // Another tab may have chosen something since; then an /en/ page hands on that language too.
     for (const event of ['focus', 'storage']) {
       addEventListener(event, () => {
         back ||= document.cookie !== linked;
