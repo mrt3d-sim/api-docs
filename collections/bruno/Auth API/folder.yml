@@ -19,6 +19,11 @@ docs:
     them. `auth` sends the browser back to `return_to` with the cookies set. There is no sign-up, as a page or as an
     endpoint: an account is made on the command line, by a person with `users.create`, or by an invitation.
 
+    **Language and theme.** The address of every page, of resume and of sign-out may name `lang` (`id`, `en`) and `theme` (`light`,
+    `dark`, `system`); other values are ignored. `auth` keeps them in the cookie `mrt3d_prefs`, for example `theme=dark&lang=en`, and
+    adds them to `return_to`. That cookie belongs to every app of the domain: each reads it and writes it, from scripts too, and
+    without the parameters its values count. Nothing else depends on it.
+
     **The access token** is a signed JWT (ES256, type `at+jwt`, 10 minutes) in the cookie `mrt3d_access`. A service
     verifies it with `GET /.well-known/jwks.json` and reads `sub`, `login`, `ver` and `perms` (permissions as
     `<module>.<action>`). `name` (the display name), `roles` (role codes) and `pic` (the file name of the person's picture below
