@@ -1,0 +1,24 @@
+info:
+  name: What became of one entry
+  type: http
+  seq: 3
+  tags:
+    - feedback
+
+http:
+  method: GET
+  url: "{{cmsUrl}}/api/v1/feedback/:reference"
+  params:
+    - name: reference
+      value: K7QM-3XWD-9FHT
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: For whoever has the reference code. It never answers with the text, the name or the e-mail address.

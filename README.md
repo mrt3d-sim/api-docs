@@ -89,7 +89,7 @@ without `/en/` that is opened from outside the site leads to the English page wh
 - `/reference/stream/` AsyncAPI reference for WebSocket messages, events and commands
 - `/reference/content/`, `/reference/content-examples/` the same two pages for the content API of `cms`. That service
   is separate from the simulation. The container of the landing page reads each new release from it; the browser of a visitor
-  never calls it
+  calls it only on the feedback page
 - `/reference/auth/`, `/reference/auth-examples/` the same two pages for `auth`, the service that handles sign-in
 - `/reference/auth-grpc/` the gRPC calls of `auth`, each with the permission it needs. The page is generated from the proto and
   its comments with `buf build`
@@ -117,6 +117,7 @@ The variables below are ready for the local stack (`make up` in `platform`). Onl
 | `cmsUrl` | `http://localhost:8082` | Address of `cms` |
 | `authUrl` | `http://localhost:8083` | Address of `auth` |
 | `origin` | `http://localhost:5173` | `Origin` header of the `POST` requests of `auth`; must be an app that `auth` allows |
+| `webOrigin` | `http://localhost:4321` | `Origin` header of "Send feedback" of `cms`; must be the landing page |
 | `bearer` | empty | Access token of an account with `sim.control`, for the control requests. A secret like `previewKey` |
 | `previewKey` | empty | The `CMS_PREVIEW_KEY` of your own `cms`, only for "Draft bundle". A secret in Bruno; the Postman format cannot mark one. Never commit a real value |
 
@@ -126,6 +127,9 @@ while `api` replays a recording. To print a token that is valid for 10 minutes, 
 ```bash
 docker compose exec -T auth /auth token mint --login <username>
 ```
+
+"Send feedback" answers 503 while `cms` has no keys for Cloudflare Turnstile, the check against robots. The token in the example
+counts only with Cloudflare's test keys.
 
 Requests that answer with a redirect do not follow it, so the cookies and the target stay visible.
 

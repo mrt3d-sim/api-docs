@@ -1,14 +1,14 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — content API
-  version: 0.5.0
+  version: 0.6.0
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
     Delivery contract of `cms` (Rust, ADR 0011): the texts, navigation, footer and station facts of the
-    landing page (`web`).
+    landing page (`web`), and the feedback that visitors send from its form.
 
-    The page itself makes no call to this API. The `web` container asks for the latest release every 30 s and
+    The landing page itself makes no call to this API; only its feedback page does (tag `feedback`). The `web` container asks for the latest release every 30 s and
     builds the page again from a new one (ADR 0016). With a GitHub key, publishing also commits the `Bundle` to the
     `web` repo (decision 175); `pnpm content:pull` in `web` can fetch a bundle by hand.
 
@@ -28,7 +28,14 @@ info:
     writes it to its logs as `request_id`, and sends it on to `auth`, whose audit log keeps it.
 
     Pages of other origins may read only the health and release endpoints, and only from the origins the service is
-    configured with (by default the local api-docs). The preview never allows another origin.
+    configured with (by default the local api-docs). The preview never allows another origin. The feedback endpoints
+    are for the landing page: its origin is the only other one that may read them, and the only one that may send.
+
+    **Feedback.** Sent without an account and without a name unless the sender gives one. The address of the sender is
+    never stored: it is hashed in memory with a salt that changes every day, only to count how many come from one place.
+    An entry is deleted after twelve months. It becomes public only when its sender agreed and the owner published it. Who
+    wants to take the consent back, or have an entry deleted earlier, writes again and names the code. Every rating counts
+    in the average, without a name and whether or not the entry may be published; the form says so.
 servers:
   - url: http://localhost:8082
     description: Local cms (docker-compose)
@@ -37,6 +44,8 @@ tags:
     description: Liveness and readiness probes.
   - name: content
     description: Published and draft content.
+  - name: feedback
+    description: What visitors send from the form of the landing page.
 paths:
   /healthz:
     get:
@@ -165,6 +174,151 @@ paths:
                 message: "hero.title: en is empty"
         "503":
           $ref: "#/components/responses/Unavailable"
+  /api/v1/feedback:
+    get:
+      tags: [feedback]
+      operationId: getFeedback
+      summary: The form's settings and the published entries
+      description: >-
+        Everything the feedback page shows. `open` is false while the service has no keys for the check against
+        robots; the form then stays hidden, and the published entries still show.
+      responses:
+        "200":
+          description: Settings and published entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedbackPage"
+              example:
+                open: true
+                site_key: 1x00000000000000000000AA
+                rating: null
+                entries: []
+        "503":
+          $ref: "#/components/responses/Unavailable"
+    post:
+      tags: [feedback]
+      operationId: sendFeedback
+      summary: Send feedback
+      description: >-
+        Only from the landing page (`Origin`). At most 16 KB. Texts are plain text: control characters other than a
+        line break are refused, and nothing is ever rendered as HTML.
+      parameters:
+        - name: Origin
+          in: header
+          required: true
+          description: A browser sends it by itself. Must be the origin of the landing page.
+          schema:
+            type: string
+            format: uri
+          example: http://localhost:4321
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Feedback"
+            example:
+              kind: looks_wrong
+              app: viewer
+              message: The sign over the stairs is the wrong way round.
+              rating: 4
+              public: false
+              lang: en
+              view:
+                floor: concourse
+                camera: "12.5,3.2,-40,12.5,1.4,-52"
+                sim_time: 1766363700
+                version: a5b3975
+              website: ""
+              turnstile: XXXX.DUMMY.TOKEN.XXXX
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedbackReceipt"
+              example:
+                reference: K7QM-3XWD-9FHT
+        "400":
+          description: The body is not JSON, a field is missing, too long or unknown, or the field for robots is filled in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              example:
+                reason: feedback_invalid
+                message: "message: longer than 2000 characters"
+        "403":
+          description: >-
+            Another origin, or the check against robots was not passed. A token counts once, so a page asks for a new
+            one after every answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              example:
+                reason: challenge_failed
+                message: the check against robots was not passed
+        "413":
+          description: More than 16 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              example:
+                reason: too_large
+                message: the body has more than 16 KB
+        "429":
+          $ref: "#/components/responses/TooMany"
+        "503":
+          description: The form is closed (`feedback_closed`), or the database or the check against robots does not answer (`unavailable`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              example:
+                reason: feedback_closed
+                message: the form is closed
+  /api/v1/feedback/{reference}:
+    get:
+      tags: [feedback]
+      operationId: getFeedbackStatus
+      summary: What became of one entry
+      description: For whoever has the reference code. It never answers with the text, the name or the e-mail address.
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          example: K7QM-3XWD-9FHT
+          schema:
+            $ref: "#/components/schemas/FeedbackReference"
+      responses:
+        "200":
+          description: The state of the entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedbackStatus"
+              example:
+                reference: K7QM-3XWD-9FHT
+                status: planned
+                sent_on: "2026-12-24"
+                published: false
+        "404":
+          description: No entry has this code, it was deleted, or it is not written like a code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              example:
+                reason: not_found
+                message: no entry has this code
+        "429":
+          $ref: "#/components/responses/TooMany"
+        "503":
+          $ref: "#/components/responses/Unavailable"
 components:
   securitySchemes:
     session:
@@ -200,6 +354,22 @@ components:
           examples:
             landingPage:
               $ref: "#/components/examples/LandingPage"
+    TooMany:
+      description: Too many requests from one place, or altogether
+      headers:
+        Retry-After:
+          description: Seconds until the next one is accepted. The landing page may read it (`Access-Control-Expose-Headers`).
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+          example:
+            reason: too_many
+            message: too many requests, try again later
     Unavailable:
       description: The database does not answer
       content:
@@ -243,13 +413,185 @@ components:
       properties:
         reason:
           type: string
-          enum: [no_release, not_found, unauthorized, draft_invalid, unavailable]
+          enum:
+            - no_release
+            - not_found
+            - unauthorized
+            - draft_invalid
+            - unavailable
+            - feedback_invalid
+            - feedback_closed
+            - forbidden_origin
+            - challenge_failed
+            - too_large
+            - too_many
         message:
           type: string
           description: English, developer-facing; never shown in a UI.
     ReleaseId:
       type: integer
       minimum: 1
+    FeedbackKind:
+      type: string
+      enum: [looks_wrong, bug, idea, criticism, praise, other]
+    FeedbackApp:
+      type: string
+      description: What it is about. `web` is the landing page, `viewer` the 3D view.
+      enum: [web, viewer, dashboard, api-docs, other]
+    FeedbackState:
+      type: string
+      enum: [new, read, planned, done, declined]
+    FeedbackReference:
+      type: string
+      description: Twelve random letters and digits without I, L, O, 0 and 1. Whoever has the code can read the state.
+      pattern: '^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$'
+    FeedbackView:
+      type: object
+      description: What the 3D view showed when "Report this view" was chosen. The form shows it before it is sent.
+      additionalProperties: false
+      properties:
+        floor:
+          type: string
+          pattern: '^[a-z0-9-]{1,20}$'
+        camera:
+          type: string
+          description: Place of the camera and the point it looks at, in metres of the 3D scene, as x,y,z,x,y,z.
+          pattern: '^-?[0-9]{1,4}(\.[0-9]{1,2})?(,-?[0-9]{1,4}(\.[0-9]{1,2})?){5}$'
+        sim_time:
+          type: integer
+          description: Simulated time, Unix seconds.
+          minimum: 0
+          maximum: 4102444800
+        version:
+          type: string
+          description: Build of the 3D view.
+          pattern: '^[A-Za-z0-9.-]{1,40}$'
+    Feedback:
+      type: object
+      additionalProperties: false
+      required: [kind, app, message, public, lang, turnstile]
+      properties:
+        kind:
+          $ref: "#/components/schemas/FeedbackKind"
+        app:
+          $ref: "#/components/schemas/FeedbackApp"
+        message:
+          type: string
+          description: >-
+            The service removes spaces at both ends before it counts, in characters; at least one is left. A page sends
+            it without them.
+          minLength: 1
+          maxLength: 2000
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        email:
+          type: string
+          description: Only for a reply. Never published, and shown only to who may publish.
+          minLength: 3
+          maxLength: 254
+          pattern: '^[!-?A-~]+@[!-?A-~]+$'
+        public:
+          type: boolean
+          description: The sender agrees that the owner may publish the text, the rating and the name.
+        lang:
+          type: string
+          description: Language of the page it was sent from.
+          enum: [id, en]
+        view:
+          $ref: "#/components/schemas/FeedbackView"
+        website:
+          type: string
+          description: A field that people do not see. An entry in which it is filled in is refused.
+          maxLength: 0
+        turnstile:
+          type: string
+          description: The token of Cloudflare Turnstile. The service has it checked by Cloudflare and does not store it.
+          minLength: 1
+          maxLength: 2048
+    FeedbackReceipt:
+      type: object
+      additionalProperties: false
+      required: [reference]
+      properties:
+        reference:
+          $ref: "#/components/schemas/FeedbackReference"
+    FeedbackStatus:
+      type: object
+      additionalProperties: false
+      required: [reference, status, sent_on, published]
+      properties:
+        reference:
+          $ref: "#/components/schemas/FeedbackReference"
+        status:
+          $ref: "#/components/schemas/FeedbackState"
+        sent_on:
+          type: string
+          format: date
+        published:
+          type: boolean
+    FeedbackEntry:
+      type: object
+      additionalProperties: false
+      required: [kind, app, message, rating, name, lang, status, sent_on]
+      properties:
+        kind:
+          $ref: "#/components/schemas/FeedbackKind"
+        app:
+          $ref: "#/components/schemas/FeedbackApp"
+        message:
+          type: string
+        rating:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 5
+        name:
+          type: [string, "null"]
+        lang:
+          type: string
+          enum: [id, en]
+        status:
+          $ref: "#/components/schemas/FeedbackState"
+        sent_on:
+          type: string
+          format: date
+    FeedbackPage:
+      type: object
+      additionalProperties: false
+      required: [open, site_key, rating, entries]
+      properties:
+        open:
+          type: boolean
+        site_key:
+          type: [string, "null"]
+          description: The public key of the check against robots; null while the form is closed.
+        rating:
+          description: The average of all ratings; null while there are fewer than ten.
+          oneOf:
+            - type: "null"
+            - type: object
+              additionalProperties: false
+              required: [average, count]
+              properties:
+                average:
+                  type: number
+                  description: With one decimal.
+                  minimum: 1
+                  maximum: 5
+                count:
+                  type: integer
+                  minimum: 10
+        entries:
+          type: array
+          description: Published entries, the newest first.
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/FeedbackEntry"
     LocalizedText:
       type: object
       description: Plain text in both languages (NFR-09). No HTML.
