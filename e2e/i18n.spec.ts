@@ -153,24 +153,24 @@ for (const [path, to] of [
   });
 }
 
-for (const [by, query, cookie] of [
-  ['parameter', '?lang=en', 'lang=id'],
-  ['cookie', '', 'lang=en'],
+for (const [by, query, cookie, scheme] of [
+  ['parameter', '?lang=en', 'theme=dark&lang=id', 'dark'],
+  ['cookie', '', 'lang=en', 'light dark'],
 ] as const) {
   test(`a redirect by the ${by} never paints the page it leaves`, async ({ page }) => {
     await setPrefs(page, cookie);
     await page.addInitScript(() => {
       if (location.pathname.startsWith('/en/')) return;
       new MutationObserver((_, observer) => {
-        if (!document.body) return;
         observer.disconnect();
-        sessionStorage.setItem('visibility', document.documentElement.style.visibility);
-      }).observe(document, { childList: true, subtree: true });
+        const { visibility, colorScheme } = document.documentElement.style;
+        sessionStorage.setItem('left', JSON.stringify([document.body, visibility, colorScheme]));
+      }).observe(document, { attributeFilter: ['style'], subtree: true });
     });
     await page.goto(`/guides/architecture/${query}`);
     await expect(page).toHaveURL(/\/en\/guides\/architecture\/$/);
-    // Either the page left before its body parsed, or it was hidden when it did.
-    expect([null, 'hidden']).toContain(await page.evaluate(() => sessionStorage.getItem('visibility')));
+    // Hidden before it had a body, and the empty window has the colour of the theme.
+    expect(await page.evaluate(() => sessionStorage.getItem('left'))).toBe(JSON.stringify([null, 'hidden', scheme]));
   });
 }
 

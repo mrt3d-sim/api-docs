@@ -75,7 +75,10 @@
     if (wanted && wanted !== pageLang) {
       // On the URL and not as text, where a path like `//host/` is another site.
       here.pathname = (wanted === 'en' ? '/en' : '') + here.pathname.replace(EN_PATH, '');
-      document.documentElement.style.visibility = 'hidden';
+      const { style } = document.documentElement;
+      style.visibility = 'hidden';
+      // WebKit shows an empty window in this colour until the other page is there.
+      style.colorScheme = { light: 'light', dark: 'dark' }[read('theme', THEMES)] ?? 'light dark';
       location.replace(here);
       return;
     }
