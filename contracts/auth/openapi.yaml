@@ -6,7 +6,7 @@ info:
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
     Browser and service contract of `auth` (Rust, ADR 0014): who is signed in, the life of a session, and the
-    public keys that verify its tokens. Served on the local machine only.
+    public keys that verify its tokens.
 
     **Signing in.** An app sends the browser to `GET /sign-in?return_to=<its own URL>`. The page, and every other
     page on which a person types something (accept an invitation, choose new credentials, account), belongs to
