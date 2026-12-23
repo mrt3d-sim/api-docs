@@ -80,11 +80,10 @@
     }
     write('lang', pageLang);
 
-    // The brand, and the apps that a guide names; of auth only its pages.
+    // The brand, and the apps that a guide names, known by their ports: a hosted page names no local address. Of auth only its pages.
     const APP_LINKS =
-      'a[data-web-link], main a:is([href^="https://mrt3d.didapatria.com"], [href^="http://localhost:4321"], [href^="http://localhost:4322"], ' +
-      '[href^="http://localhost:5173"], [href^="http://localhost:5174"], [href^="http://localhost:8082"], ' +
-      '[href^="http://localhost:8083/"]:not([href$=".json"], [href$="/callback"]))';
+      'a[data-web-link], main a:is([href^="https://mrt3d.didapatria.com"], [href*=":4321"], [href*=":4322"], [href*=":5173"], ' +
+      '[href*=":5174"], [href*=":8082"], [href*=":8083/"]:not([href$=".json"], [href$="/callback"]))';
     let theme;
     const apply = (next) => {
       theme = next;
