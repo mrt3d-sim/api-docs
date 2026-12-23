@@ -110,9 +110,9 @@ Keduanya `HttpOnly`, sehingga skrip di halaman tidak bisa membacanya, dan `SameS
 
 Tiga cookie lain tidak membuat siapa pun masuk: `mrt3d_device` menandai browser yang pernah dipakai masuk, sehingga
 percobaan yang salah dari tempat lain tidak menghalangi penggunanya, `mrt3d_google` ada selama orangnya berada di Google,
-paling lama 10 menit, dan `mrt3d_prefs` menyimpan tema dan bahasa selama satu tahun, misalnya `theme=dark&lang=en`. Lewat https,
-dua yang pertama juga berawalan `__Host-`. Semua aplikasi membaca dan menulis `mrt3d_prefs`, jadi cookie itu tidak `HttpOnly`;
-tidak ada yang bergantung padanya.
+paling lama 10 menit, dan `mrt3d_prefs` menyimpan tema, bahasa, dan pilihan aksesibilitas selama satu tahun, misalnya
+`theme=dark&lang=en&text=large`. Lewat https, dua yang pertama juga berawalan `__Host-`. Semua aplikasi membaca dan menulis
+`mrt3d_prefs`, jadi cookie itu tidak `HttpOnly`; tidak ada yang bergantung padanya.
 
 Saat sebuah panggilan menjawab 401, aplikasi mengirim `POST /v1/session/refresh` satu kali, lalu mengulang
 panggilannya. Jika pembaruan itu juga menjawab 401, sesinya sudah berakhir dan orangnya perlu masuk lagi. Cookie
