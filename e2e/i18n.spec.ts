@@ -140,6 +140,19 @@ test('an invalid ?lang= is ignored and the page keeps its locale', async ({ page
   expect(await prefs(page)).toBeUndefined();
 });
 
+for (const [path, to] of [
+  ['/en//evil.example/?lang=id', '//evil.example/'],
+  ['/en//?lang=id', '//'],
+  ['//evil.example/?lang=id', '//evil.example/'],
+] as const) {
+  test(`${path} stays on this site and shows a page`, async ({ page, baseURL }) => {
+    await page.goto(baseURL + path);
+    await expect(page).toHaveURL(baseURL + to);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme-pref', 'system');
+  });
+}
+
 for (const [by, query, cookie] of [
   ['parameter', '?lang=en', 'lang=id'],
   ['cookie', '', 'lang=en'],

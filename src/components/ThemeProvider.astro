@@ -55,14 +55,14 @@
     const EN_PATH = /^\/en(?=\/|$)/;
     const pageLang = EN_PATH.test(location.pathname) ? 'en' : 'id';
     let wanted = null;
-    const params = new URLSearchParams(location.search);
+    const here = new URL(location.href);
+    const params = here.searchParams;
     if (params.has('theme') || params.has('lang')) {
       if (THEMES.includes(params.get('theme'))) choose('theme', params.get('theme'));
       if (LANGS.includes(params.get('lang'))) choose('lang', (wanted = params.get('lang')));
       params.delete('theme');
       params.delete('lang');
-      const query = params.toString();
-      history.replaceState(history.state, '', location.pathname + (query ? `?${query}` : '') + location.hash);
+      history.replaceState(history.state, '', here);
     }
     let inside = false;
     try {
@@ -73,9 +73,10 @@
     const back = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
     if (!wanted && !inside && !back && pageLang === 'id') wanted = read('lang', LANGS);
     if (wanted && wanted !== pageLang) {
-      const bare = location.pathname.replace(EN_PATH, '') || '/';
+      // On the URL and not as text, where a path like `//host/` is another site.
+      here.pathname = (wanted === 'en' ? '/en' : '') + here.pathname.replace(EN_PATH, '');
       document.documentElement.style.visibility = 'hidden';
-      location.replace((wanted === 'en' ? `/en${bare}` : bare) + location.search + location.hash);
+      location.replace(here);
       return;
     }
     write('lang', pageLang);
