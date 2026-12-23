@@ -10,6 +10,9 @@ Setiap body permintaan di bawah adalah contoh dari kontrak OpenAPI; halaman
 
 Setiap panggilan diteruskan ke simulator sebagai perintah. Api menjawab setelah simulator membalas.
 
+Tab viewer atau dashboard yang memutar [rekaman jam sibuk](/guides/mock-modes/#rekaman-jam-sibuk) tidak mengikuti panggilan
+ini. Tekan "Lihat waktu nyata" di sana terlebih dahulu.
+
 ## Akses
 
 Setiap panggilan di bawah memerlukan token akses dari akun dengan izin `sim.control` (peran `owner` atau

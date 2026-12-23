@@ -6,7 +6,8 @@ description: Cara simulator, broker, api, dan klien bertukar snapshot, delta, da
 Simulator Go memegang dunia stasiun yang disimulasikan dan menerbitkan event ke RabbitMQ. Api Go dan Gin
 menyimpan snapshot terakhir di cache, menyebarkan state lewat WebSocket, dan meneruskan kontrol demo
 kembali ke simulator sebagai perintah request-reply. Dashboard dan viewer membaca stream yang sama,
-sehingga keduanya menampilkan state simulasi yang sama.
+sehingga keduanya menampilkan state simulasi yang sama. Masing-masing juga bisa memutar rekaman di browser sebagai ganti
+stream itu, dan menyebutkannya di layar: lihat [rekaman jam sibuk](/guides/mock-modes/#rekaman-jam-sibuk).
 
 ```text
 simulator -events-> RabbitMQ -events-> api -WebSocket-> dashboard, viewer
@@ -15,7 +16,7 @@ simulator -events-> RabbitMQ -events-> api -WebSocket-> dashboard, viewer
                                         |
                                    PostgreSQL
                                         |
-                                       cms -content commit, through GitHub-> web
+                                       cms -latest release, every 30 s-> web
 ```
 
 Lewat REST, dashboard membaca data referensi dan mengirim kontrol demo. Viewer membaca data referensi
@@ -58,9 +59,18 @@ panggilan dan pemetaan status.
 ## Konten
 
 Cms menyimpan teks, navigasi, footer, dan fakta stasiun untuk halaman landing, dalam skemanya sendiri di PostgreSQL yang sama.
-Layanan ini tidak berada di jalur simulasi. Saat konten diterbitkan, cms meng-commit bundel konten ke
-repositori `web` lewat GitHub. Halaman landing dibangun dari file itu dan tidak pernah memanggil cms. Cms juga
-menyajikan konten terbit dan draf lewat REST; lihat [Referensi API konten](/reference/content/).
+Layanan ini tidak berada di jalur simulasi. Menerbitkan konten membuat sebuah rilis:
+
+1. Cms menyimpan rilis itu. Jika punya kunci GitHub, cms juga meng-commit bundel konten ke repositori `web`. Commit itu
+   menjadi catatan publik, dan isi image `web` berikutnya.
+2. Kontainer `web` menanyakan rilis terbaru ke cms setiap 30 detik. Jika ada yang baru, kontainer membangun ulang halaman
+   statisnya dan menyajikannya, dalam sekitar dua menit dan tanpa deploy.
+3. Daftar rilis di admin menampilkan "Tayang" pada rilis yang sedang disajikan halaman landing.
+
+Yang memanggil cms hanya kontainer itu, tidak pernah browser pengunjung. Jika cms tidak menjawab, halamannya tetap seperti
+semula. Tanpa pengaturan `CMS_URL`, kontainer memakai konten dari image-nya.
+
+Cms menyajikan konten terbit dan draf lewat REST; lihat [Referensi API konten](/reference/content/).
 
 Semua yang diterbitkan ada dalam satu bundel:
 
@@ -73,7 +83,7 @@ Semua yang diterbitkan ada dalam satu bundel:
 | `navbar` | Tautan di header, sesuai urutannya |
 | `story_order` | Urutan empat bab cerita: `view`, `clock`, `incident`, `dashboard` |
 | `app_links` | Kartu aplikasi, sesuai urutannya; kartu pertama yang terlihat ditonjolkan |
-| `footer` | Catatan dan kelompok tautan di bagian bawah halaman |
+| `footer` | Catatan, kelompok tautan di bagian bawah halaman, dan alamat profil yang opsional |
 | `facts` | Fakta stasiun dengan sumber dan tanggal aksesnya |
 
 </div>

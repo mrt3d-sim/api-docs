@@ -1,6 +1,6 @@
 ---
 title: Mode mock
-description: Jalankan setiap bagian simulasi sendiri-sendiri dengan satu fixture rekaman.
+description: Jalankan setiap bagian simulasi sendiri-sendiri dengan satu fixture rekaman, dan apa itu rekaman jam sibuk di stack lengkap.
 ---
 
 Setiap repositori bisa berjalan sendiri. Bagian yang membaca stream berbagi satu fixture rekaman,
@@ -21,6 +21,49 @@ yang direkam dari simulator.
 | api-docs | Build statis, tanpa backend |
 
 </div>
+
+Dashboard dan viewer juga memutar rekaman ini saat tersambung ke api. Itu bukan mode mandiri, lihat
+[rekaman jam sibuk](#rekaman-jam-sibuk). Ketiganya mudah tertukar:
+
+<div class="table-scroll" role="region" aria-label="Tiga cara memutar rekaman" tabindex="0">
+
+| Nama | Yang memutar fixture | Tempat | Kontrol |
+|---|---|---|---|
+| Mode replay | Api, untuk semua kliennya | Mesin Anda, dengan `--replay` atau `REPLAY_FIXTURE` | 409 `replay_mode` |
+| Mode mock | Dashboard atau viewer, tanpa api | Mesin Anda, dengan `pnpm dev:mock` | Di dashboard, hanya untuk pemutaran ini |
+| Rekaman jam sibuk | Dashboard atau viewer, di satu tab browser, sebagai ganti stream dari api | Stack lengkap dari `make up` dan situs yang di-hosting | Di dashboard, hanya untuk tab ini |
+
+</div>
+
+## Rekaman jam sibuk
+
+Simulasi mengikuti waktu di Jakarta, jadi hampir sepanjang hari stasiunnya sepi, dan pada malam hari tutup. Stack lengkap dan
+situs yang di-hosting lalu bisa menampilkan rekaman pagi hari kerja sebagai gantinya. Rekaman itu berjalan di browser: api,
+simulator, dan pengunjung lain tidak terpengaruh.
+
+- **Viewer memutuskan sendiri**, satu kali, saat snapshot pertama tiba. Jika simulasi berada di waktu nyata dan stasiun sepi atau
+  tutup, viewer terbuka dengan rekaman. Ramai berarti hari kerja pukul 07.00 sampai 09.00, atau ada insiden aktif. Demo yang
+  sedang dikendalikan seseorang tetap tampil. Bilah di bagian atas menyebut rekaman itu dan punya tombol "Lihat waktu nyata";
+  di waktu nyata pada jam sepi, tombolnya "Lihat jam sibuk".
+- **Dashboard terbuka di waktu nyata.** Tombol "Lihat jam sibuk" ada di halaman stasiun yang tutup dan di tampilan kontrol
+  untuk orang yang tidak boleh mengendalikan simulasi. Yang diputar adalah rekaman yang sama. "Lihat waktu nyata" untuk kembali.
+- **Cip mode di samping jam selalu menyebut yang mana**: "Rekaman jam sibuk" atau, misalnya, "Waktu nyata".
+
+Parameter `replay` di alamat menentukannya untuk kedua aplikasi:
+
+<div class="table-scroll" role="region" aria-label="Nilai replay" tabindex="0">
+
+| `replay` | Yang tampil |
+|---|---|
+| tidak ada | Aturan di atas. Dengan `?focus=`, yaitu tautan ke satu objek, viewer menampilkan stream dari api |
+| `off` | Stream dari api, pada jam berapa pun |
+| waktu Unix dalam detik | Rekaman. Angkanya adalah saat pesan pertamanya seharusnya diputar, jadi setiap tab dengan angka yang sama menampilkan detik yang sama. Setelah 55 menit rekaman mulai lagi |
+
+</div>
+
+Tombol-tombol itu menulis parameternya ke alamat, dan tautan antara kedua aplikasi membawanya. Jadi orang yang mengikuti tautan
+melihat hal yang sama di keduanya. Dua aplikasi yang dibuka sendiri-sendiri bisa berbeda: satu di waktu nyata, satu lagi
+memutar rekaman.
 
 ## Mode replay api
 
@@ -64,7 +107,7 @@ menit). Untuk demo yang lebih cepat, buka http://localhost:5173/?mockRate=10: pe
 pertama setelah sekitar 1 menit, satu putaran penuh sekitar 5,5 menit.
 
 Mode mock tidak memerlukan akun. Kontrolnya menjeda, mempercepat, dan melompat di dalam rekaman, dan tidak ada yang
-dikirim ke api. Di stack lengkap, pengunjung yang belum masuk bisa memutar rekaman yang sama dari tampilan kontrol.
+dikirim ke api. Di sini tidak ada "Lihat waktu nyata", karena tidak ada stream untuk kembali.
 
 ## Mode mock viewer
 
@@ -77,8 +120,9 @@ pnpm dev:mock
 ```
 
 Buka http://localhost:5174 di Chrome desktop, pada 1280×800 atau lebih besar, atau selebar sekitar 720 px
-di samping dashboard. Fixture diputar pada 1x; http://localhost:5174/?mockRate=10 memutarnya pada 10x,
-dan banner menampilkan kecepatannya jika bukan 1.
+di samping dashboard. Fixture diputar pada 1x; http://localhost:5174/?mockRate=10 memutarnya pada 10x.
+Tekan jam untuk melihat kecepatannya. Cip mode menyebut "Rekaman", tidak ada bilah di bagian atas, dan `replay` tidak
+berpengaruh.
 
 Viewer memutar salinan fixture miliknya sendiri, `public/mock/bhi-weekday-am-peak.ndjson`. Jalankan
 `pnpm sync:upstream` di viewer untuk menyalinnya lagi dari `platform/contracts/fixtures` setelah fixture

@@ -3,7 +3,8 @@ title: Getting started
 description: Start the simulated station stack with make up, open each service, and run this docs site on its own.
 ---
 
-This guide starts the whole simulation on one machine. Everything it shows is simulated data.
+This guide starts the whole simulation on one machine. Everything it shows is simulated data. To look at it without
+installing anything, open https://mrt3d.didapatria.com in a browser; watching needs no account.
 
 ## Before you clone
 
@@ -49,7 +50,7 @@ git clone https://github.com/mrt3d-sim/assets.git
 - Git with Git LFS: `brew install git git-lfs`.
 - Node 24 or newer (`.nvmrc` pins 26) and pnpm at the version in each repository's `packageManager` field
   (api-docs pins 11.9.0): `brew install node pnpm`. Homebrew's Node does not bundle corepack.
-- Go, only to run the api outside Docker (see [Mock modes](/en/guides/mock-modes/)).
+- Go, only to run the api or the simulator outside Docker (see [Mock modes](/en/guides/mock-modes/)).
 
 ## Start the stack
 
@@ -133,7 +134,7 @@ All ports are published on `127.0.0.1` only.
 | simulator | 8081 | health endpoint only |
 | auth | 8083 / 9083 | http://localhost:8083/sign-in, http://localhost:8083/account, `/v1/session`, `/healthz`, `/readyz` / gRPC, for other services and scripts |
 | cms | 8082 | admin at http://localhost:8082, content API `/api/v1/*`, `/healthz`, `/readyz` |
-| web | 4321 | http://localhost:4321 |
+| web | 4321 | landing page in Indonesian at http://localhost:4321/, in English at http://localhost:4321/en/ |
 | api-docs | 4322 | http://localhost:4322 |
 | dashboard | 5173 | http://localhost:5173 |
 | viewer | 5174 | http://localhost:5174 |
@@ -144,6 +145,15 @@ All ports are published on `127.0.0.1` only.
 </div>
 
 `make up` starts an app service only when its repository contains a `Dockerfile`.
+
+### The first visit
+
+The viewer and the dashboard each open a guided tour of six steps the first time you visit them in a browser. "Skip the tour"
+closes it, and "Open the tour" in "Help" shows it again.
+
+The simulation follows the time in Jakarta. Outside the weekday morning peak, the viewer therefore opens on a recording of that
+peak, and "See real time" shows the station as it is now. The dashboard opens in real time. See
+[the peak-hour recording](/en/guides/mock-modes/#the-peak-hour-recording).
 
 ## Reset the demo
 

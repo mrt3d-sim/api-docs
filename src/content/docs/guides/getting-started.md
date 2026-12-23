@@ -3,7 +3,8 @@ title: Memulai
 description: Jalankan stack stasiun simulasi dengan make up, buka setiap layanan, dan jalankan situs dokumentasi ini sendiri.
 ---
 
-Panduan ini menjalankan seluruh simulasi di satu mesin. Semua yang ditampilkannya adalah data simulasi.
+Panduan ini menjalankan seluruh simulasi di satu mesin. Semua yang ditampilkannya adalah data simulasi. Untuk melihatnya tanpa
+memasang apa pun, buka https://mrt3d.didapatria.com di browser; menonton tidak memerlukan akun.
 
 ## Sebelum clone
 
@@ -50,7 +51,7 @@ git clone https://github.com/mrt3d-sim/assets.git
 - Git dengan Git LFS: `brew install git git-lfs`.
 - Node 24 atau lebih baru (`.nvmrc` memakai 26) dan pnpm pada versi di field `packageManager` setiap
   repositori (api-docs memakai 11.9.0): `brew install node pnpm`. Node dari Homebrew tidak menyertakan corepack.
-- Go, hanya untuk menjalankan api di luar Docker (lihat [Mode mock](/guides/mock-modes/)).
+- Go, hanya untuk menjalankan api atau simulator di luar Docker (lihat [Mode mock](/guides/mock-modes/)).
 
 ## Menjalankan stack
 
@@ -137,7 +138,7 @@ Semua port hanya dibuka di `127.0.0.1`.
 | simulator | 8081 | hanya endpoint health |
 | auth | 8083 / 9083 | http://localhost:8083/sign-in, http://localhost:8083/account, `/v1/session`, `/healthz`, `/readyz` / gRPC, untuk layanan lain dan skrip |
 | cms | 8082 | admin di http://localhost:8082, API konten `/api/v1/*`, `/healthz`, `/readyz` |
-| web | 4321 | http://localhost:4321 |
+| web | 4321 | halaman landing berbahasa Indonesia di http://localhost:4321/, berbahasa Inggris di http://localhost:4321/en/ |
 | api-docs | 4322 | http://localhost:4322 |
 | dashboard | 5173 | http://localhost:5173 |
 | viewer | 5174 | http://localhost:5174 |
@@ -148,6 +149,15 @@ Semua port hanya dibuka di `127.0.0.1`.
 </div>
 
 `make up` menjalankan layanan aplikasi hanya jika repositorinya berisi `Dockerfile`.
+
+### Kunjungan pertama
+
+Viewer dan dashboard masing-masing membuka tur enam langkah saat pertama kali Anda kunjungi di sebuah browser. "Lewati tur"
+menutupnya, dan "Buka tur" di "Bantuan" menampilkannya lagi.
+
+Simulasi mengikuti waktu di Jakarta. Karena itu, di luar jam sibuk pagi hari kerja, viewer terbuka dengan rekaman jam sibuk
+tersebut, dan "Lihat waktu nyata" menampilkan stasiun saat ini. Dashboard terbuka di waktu nyata. Lihat
+[rekaman jam sibuk](/guides/mock-modes/#rekaman-jam-sibuk).
 
 ## Mengatur ulang demo
 

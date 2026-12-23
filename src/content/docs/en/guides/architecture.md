@@ -6,7 +6,8 @@ description: How the simulator, broker, api and clients exchange snapshots, delt
 A Go simulator owns the simulated station world and publishes events to RabbitMQ. A Go and Gin api
 caches the latest snapshot, fans state out over WebSocket, and forwards demo controls back to the
 simulator as request-reply commands. The dashboard and the viewer read the same stream, so they show
-the same simulated state.
+the same simulated state. Each of them can also play a recording in the browser in place of the stream, and then says so:
+see [the peak-hour recording](/en/guides/mock-modes/#the-peak-hour-recording).
 
 ```text
 simulator -events-> RabbitMQ -events-> api -WebSocket-> dashboard, viewer
@@ -15,7 +16,7 @@ simulator -events-> RabbitMQ -events-> api -WebSocket-> dashboard, viewer
                                         |
                                    PostgreSQL
                                         |
-                                       cms -content commit, through GitHub-> web
+                                       cms -latest release, every 30 s-> web
 ```
 
 Over REST the dashboard reads reference data and sends the demo controls. The viewer reads reference
@@ -56,9 +57,18 @@ calls and the status mapping.
 ## Content
 
 The cms holds the texts, navigation, footer and station facts of the landing page, in its own schema of the same PostgreSQL. It is
-not on the path of the simulation. Publishing commits the content bundle to the `web` repository through
-GitHub. The landing page is built from that file and never calls the cms. The cms also serves the published
-and draft content over REST; see the [Content API reference](/en/reference/content/).
+not on the path of the simulation. Publishing makes a release:
+
+1. The cms stores the release. With a key for GitHub, it also commits the content bundle to the `web` repository. That commit
+   is the public record, and the content of the next image of `web`.
+2. The container of `web` asks the cms for the latest release every 30 seconds. When it is a new one, the container builds the
+   static page again and serves it, within about two minutes and without a deploy.
+3. The list of releases in the admin shows "Live" at the release that the landing page serves.
+
+Only the container calls the cms, never the browser of a visitor. When the cms does not answer, the page stays as it is. Without
+the setting `CMS_URL`, the container keeps the content of its image.
+
+The cms serves the published and draft content over REST; see the [Content API reference](/en/reference/content/).
 
 Everything that is published is in one bundle:
 
@@ -71,7 +81,7 @@ Everything that is published is in one bundle:
 | `navbar` | Links in the header, in their order |
 | `story_order` | Order of the four chapters of the story: `view`, `clock`, `incident`, `dashboard` |
 | `app_links` | Cards of the apps, in their order; the first visible one stands out |
-| `footer` | A note and the groups of links at the end of the page |
+| `footer` | A note, the groups of links at the end of the page, and optional profile addresses |
 | `facts` | Station facts with their sources and the date of access |
 
 </div>

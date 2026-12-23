@@ -1,6 +1,6 @@
 ---
 title: Mock modes
-description: Run each part of the simulation on its own, using one recorded fixture.
+description: Run each part of the simulation on its own with one recorded fixture, and what the peak-hour recording in the full stack is.
 ---
 
 Each repository can run alone. The parts that consume the stream share one recorded fixture,
@@ -21,6 +21,48 @@ recorded from the simulator.
 | api-docs | Static build, no backend needed |
 
 </div>
+
+The dashboard and the viewer also play this recording when they are connected to the api. That is not a standalone mode, see
+[the peak-hour recording](#the-peak-hour-recording). The three are easy to confuse:
+
+<div class="table-scroll" role="region" aria-label="Three ways to play the recording" tabindex="0">
+
+| Name | Who plays the fixture | Where | Controls |
+|---|---|---|---|
+| Replay mode | The api, for all its clients | Your machine, with `--replay` or `REPLAY_FIXTURE` | 409 `replay_mode` |
+| Mock mode | The dashboard or the viewer, without an api | Your machine, with `pnpm dev:mock` | In the dashboard, for this playback only |
+| Peak-hour recording | The dashboard or the viewer, in one browser tab, in place of the stream of the api | The full stack of `make up` and the hosted site | In the dashboard, for this tab only |
+
+</div>
+
+## The peak-hour recording
+
+The simulation follows the time in Jakarta, so for most of the day the station is quiet, and at night it is closed. The full
+stack and the hosted site can then show the recording of a weekday morning instead. It runs in the browser: the api, the
+simulator and other visitors notice nothing.
+
+- **The viewer decides by itself**, once, when the first snapshot arrives. If the simulation is in real time and the station is
+  quiet or closed, it opens on the recording. Busy is a weekday from 07:00 to 09:00, or an active incident. A demo that
+  somebody controls stays on the screen. A bar at the top names the recording and has the button "See real time"; in real time at
+  a quiet hour, it has "See the peak hour".
+- **The dashboard opens in real time.** Its button "See the peak hour" is on the page of a closed station and in the
+  controls view of a person who may not control the simulation. It plays the same recording. "See real time" goes back.
+- **The mode chip beside the clock always says which one it is**: "Peak-hour recording" or, for example, "Real time".
+
+The parameter `replay` in the address decides it for both apps:
+
+<div class="table-scroll" role="region" aria-label="Values of replay" tabindex="0">
+
+| `replay` | Shows |
+|---|---|
+| absent | The rules above. With `?focus=`, a link to one object, the viewer shows the stream of the api |
+| `off` | The stream of the api, at any hour |
+| a Unix time in seconds | The recording. The number is the moment at which its first message would have played, so every tab with the same number shows the same second. After 55 minutes it starts again |
+
+</div>
+
+The buttons write the parameter into the address, and the links between the two apps carry it. So a person who follows a link
+sees the same thing in both. Two apps opened by hand can differ: one in real time, the other on the recording.
 
 ## api replay mode
 
@@ -64,7 +106,7 @@ minutes). For a faster demo, open http://localhost:5173/?mockRate=10: 10x playba
 after about 1 minute, full loop about 5.5 minutes.
 
 Mock mode needs no account. The controls pause, speed up and jump inside the recording, and nothing is sent to the
-api. In the full stack a visitor who is not signed in can play the same recording from the controls view.
+api. There is no "See real time" here, because there is no stream to go back to.
 
 ## viewer mock mode
 
@@ -77,8 +119,8 @@ pnpm dev:mock
 ```
 
 Open http://localhost:5174 in desktop Chrome, at 1280×800 or larger, or about 720 px wide beside
-the dashboard. The fixture plays at 1x; http://localhost:5174/?mockRate=10 plays it at 10x, and the
-banner shows the rate when it is not 1.
+the dashboard. The fixture plays at 1x; http://localhost:5174/?mockRate=10 plays it at 10x. Press the
+clock to see the rate. The mode chip says "Recording", there is no bar at the top, and `replay` does nothing.
 
 The viewer plays its own copy of the fixture, `public/mock/bhi-weekday-am-peak.ndjson`. Run
 `pnpm sync:upstream` in the viewer to copy it again from `platform/contracts/fixtures` after the

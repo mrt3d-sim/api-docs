@@ -10,6 +10,9 @@ OpenAPI contract; the [REST examples](/en/reference/rest-examples/) page lists t
 
 Each call goes to the simulator as a command. The api answers once the simulator replies.
 
+A viewer or dashboard tab that plays [the peak-hour recording](/en/guides/mock-modes/#the-peak-hour-recording) does not follow
+these calls. Press "See real time" there first.
+
 ## Access
 
 Every call below needs the access token of an account with the permission `sim.control` (role `owner` or

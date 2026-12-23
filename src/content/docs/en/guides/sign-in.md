@@ -35,7 +35,7 @@ An app shows a way to sign in only when a person can change something in it.
 
 </div>
 
-The account menu is a round button with initials in the header. It holds the name and role, "My account", "Admin" for a person with
+The account menu is a round button in the header, with the picture of the person or their initials. It holds the name and role, "My account", "Admin" for a person with
 rights in the admin, and "Sign out".
 
 The viewer shows its live control only when the browser is signed in already, through another app, with the permission `sim.control`.
@@ -70,7 +70,8 @@ The answer of `/forgot` is the same for every name, so it does not tell which ac
 active account, and only to an address that its person confirmed, that came from the command line, or that was set by an
 administrator who could still make a link for this account. Without a mail server, `/forgot` sends nothing.
 
-Everybody who is signed in has the page http://localhost:8083/account. Changing the e-mail address there, choosing
+Everybody who is signed in has the page http://localhost:8083/account. The picture can be uploaded there; while a Google account
+is linked, its picture is shown instead. Changing the e-mail address there, choosing
 new credentials, and linking or unlinking Google ask for the current credentials. An account that
 has only Google needs a sign-in through Google within the last 15 minutes instead. New credentials and unlinking Google
 end all other sessions. Over gRPC, one's own address and a set-up link for oneself are refused with `self_forbidden`.

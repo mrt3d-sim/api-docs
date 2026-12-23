@@ -35,7 +35,7 @@ Sebuah aplikasi hanya menampilkan cara masuk jika orang bisa mengubah sesuatu di
 
 </div>
 
-Menu akun adalah tombol bundar dengan inisial di header. Isinya nama dan peran, "Akun saya", "Admin" untuk orang yang punya izin di
+Menu akun adalah tombol bundar di header, dengan foto atau inisial orangnya. Isinya nama dan peran, "Akun saya", "Admin" untuk orang yang punya izin di
 admin, dan "Keluar".
 
 Viewer menampilkan kontrol langsungnya hanya jika browser itu sudah masuk lewat aplikasi lain dengan izin `sim.control`. Halaman
@@ -71,7 +71,8 @@ Jawaban `/forgot` sama untuk setiap nama, sehingga tidak memberi tahu akun mana 
 aktif, dan hanya ke alamat yang sudah dikonfirmasi pemiliknya, yang berasal dari baris perintah, atau yang diisi
 administrator yang masih boleh membuat tautan untuk akun itu. Tanpa server surel, `/forgot` tidak mengirim apa pun.
 
-Setiap orang yang sudah masuk punya halaman http://localhost:8083/account. Mengganti alamat surel di sana, memilih
+Setiap orang yang sudah masuk punya halaman http://localhost:8083/account. Foto bisa diunggah di sana; selama akun Google
+tertaut, yang tampil adalah foto dari Google. Mengganti alamat surel di sana, memilih
 kredensial baru, serta menautkan atau melepas Google meminta kredensial yang sekarang. Akun
 yang hanya punya Google perlu masuk lewat Google dalam 15 menit terakhir sebagai gantinya. Kredensial baru dan melepas
 Google mengakhiri semua sesi lain. Lewat gRPC, mengganti alamat sendiri dan membuat tautan kredensial untuk diri sendiri
