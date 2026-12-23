@@ -172,7 +172,7 @@ A permission is `<module>.<action>`. Nothing in the simulation that only reads n
 | Save a draft | `content.view` and `content.update`, or the same two of `station_facts` | cms, in the token |
 | Publish or restore a release | `releases.publish` or `releases.restore` | cms, which asks `auth` at that moment |
 | Read the feedback of visitors, set its state, write a note | `content.update` | cms, in the token |
-| Publish, take back or delete feedback, and see the e-mail address of its sender | `releases.publish` | cms, which asks `auth` at that moment |
+| Publish, take back or delete feedback, and see the e-mail address of its sender | `releases.publish` | cms, which asks `auth` at that moment; for the e-mail address, in the token |
 | Users, roles, invitations, audit log | per call, see [Auth gRPC](/en/reference/auth-grpc/#calls) | `auth`, in its database |
 
 </div>

@@ -174,7 +174,7 @@ Izin ditulis sebagai `<module>.<action>`. Panggilan simulasi yang hanya membaca 
 | Menyimpan draf | `content.view` dan `content.update`, atau dua izin yang sama dari `station_facts` | cms, di token |
 | Menerbitkan atau memulihkan rilis | `releases.publish` atau `releases.restore` | cms, yang bertanya ke `auth` saat itu juga |
 | Membaca masukan pengunjung, mengatur statusnya, menulis catatan | `content.update` | cms, di token |
-| Menerbitkan, menarik kembali, atau menghapus masukan, dan melihat alamat surel pengirimnya | `releases.publish` | cms, yang bertanya ke `auth` saat itu juga |
+| Menerbitkan, menarik kembali, atau menghapus masukan, dan melihat alamat surel pengirimnya | `releases.publish` | cms, yang bertanya ke `auth` saat itu juga; untuk alamat surel, di token |
 | Pengguna, peran, undangan, log audit | per panggilan, lihat [gRPC autentikasi](/reference/auth-grpc/#calls) | `auth`, di basis datanya |
 
 </div>
