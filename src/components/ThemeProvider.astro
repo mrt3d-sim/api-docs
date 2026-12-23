@@ -93,8 +93,10 @@
       'a[data-web-link], main a:is([href^="https://mrt3d.didapatria.com"], [href*=":4321"], [href*=":4322"], [href*=":5173"], ' +
       '[href*=":5174"], [href*=":8082"], [href*=":8083/"]:not([href$=".json"], [href$="/callback"]))';
     let theme;
+    let linked;
     const apply = (next) => {
       theme = next;
+      linked = document.cookie;
       const root = document.documentElement;
       root.dataset.theme = theme === 'system' ? (systemDark.matches ? 'dark' : 'light') : theme;
       root.dataset.themePref = theme;
@@ -127,7 +129,13 @@
       back ||= persisted;
       restore();
     });
-    addEventListener('storage', restore);
+    // Another tab may have chosen something since (decision 588); then an /en/ page hands on that language too.
+    for (const event of ['focus', 'storage']) {
+      addEventListener(event, () => {
+        back ||= document.cookie !== linked;
+        restore();
+      });
+    }
     systemDark.addEventListener('change', () => fade(theme));
     addEventListener('theme-select', ({ detail }) => {
       if (!THEMES.includes(detail)) return;

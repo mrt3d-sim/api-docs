@@ -158,6 +158,26 @@ test('links to the apps carry the last choice, after Back too; an /en/ address h
   await expect(brand).toHaveAttribute('href', /lang=id$/);
 });
 
+test('an open page takes over what was chosen in another tab, when it comes to the front', async ({ page }) => {
+  const brand = page.locator('a[data-web-link]');
+  const focus = () => page.evaluate(() => dispatchEvent(new Event('focus')));
+  await setPrefs(page, 'theme=light&lang=id');
+  await page.goto('/en/guides/architecture/');
+  // Nothing new: an /en/ address stays a choice of its own, also after a choice of the theme on this page.
+  await focus();
+  await expect(brand).toHaveAttribute('href', /theme=light&lang=en$/);
+  await page.evaluate(() => dispatchEvent(new CustomEvent('theme-select', { detail: 'system' })));
+  await expect(brand).toHaveAttribute('href', /theme=system&lang=en$/);
+  await focus();
+  await expect(brand).toHaveAttribute('href', /theme=system&lang=en$/);
+
+  await setPrefs(page, 'theme=dark&lang=id');
+  await focus();
+  await expect(brand).toHaveAttribute('href', /theme=dark&lang=id$/);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
 test('?lang= opens the same page in that locale before first paint, and is stripped', async ({ page }) => {
   await page.goto('/guides/demo-controls/?lang=en&theme=dark&focus=bhi#reset');
   await expect(page).toHaveURL(/\/en\/guides\/demo-controls\/\?focus=bhi#reset$/);
