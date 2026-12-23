@@ -168,7 +168,7 @@ Izin ditulis sebagai `<module>.<action>`. Panggilan simulasi yang hanya membaca 
 |---|---|---|
 | Permintaan `GET` dan WebSocket api | tidak ada | |
 | `/api/v1/control/*` di api | `sim.control` | api, di token |
-| Konten terbit di cms | tidak ada | |
+| Konten terbit di cms, dan masukan dari halaman landing | tidak ada | |
 | `GET /api/v1/preview` di cms | `content.view` dan `station_facts.view` di cookie, atau kunci pratinjau di header | cms |
 | Satu halaman admin | izin `view` halaman itu, misalnya `content.view` | cms, di token |
 | Menyimpan draf | `content.view` dan `content.update`, atau dua izin yang sama dari `station_facts` | cms, di token |

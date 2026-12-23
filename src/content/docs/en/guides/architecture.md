@@ -65,10 +65,14 @@ not on the path of the simulation. Publishing makes a release:
    static page again and serves it, within about two minutes and without a deploy.
 3. The list of releases in the admin shows "Live" at the release that the landing page serves.
 
-Only the container calls the cms, never the browser of a visitor. When the cms does not answer, the page stays as it is. Without
-the setting `CMS_URL`, the container keeps the content of its image.
+Only the container asks the cms for content, never the browser of a visitor. When the cms does not answer, the page stays as it
+is. Without the setting `CMS_URL`, the container keeps the content of its image.
 
-The cms serves the published and draft content over REST; see the [Content API reference](/en/reference/content/).
+Visitors can send feedback from the landing page, without an account. Its feedback page is the only one that calls the cms from
+the browser, and the IP address of the sender is never stored.
+
+The cms serves the published and draft content and takes the feedback over REST; see the
+[Content API reference](/en/reference/content/).
 
 Everything that is published is in one bundle:
 
@@ -117,6 +121,6 @@ See [Sign-in and permissions](/en/guides/sign-in/).
 
 - [Stream, events and commands](/en/reference/stream/): every WebSocket and RabbitMQ message with an example
 - [REST API reference](/en/reference/rest/): every REST operation
-- [Content API reference](/en/reference/content/): texts, navigation, footer and station facts of the landing page, from a service separate from the simulation
+- [Content API reference](/en/reference/content/): texts, navigation, footer, station facts and feedback of the landing page, from a service separate from the simulation
 - [Auth API reference](/en/reference/auth/), [gRPC](/en/reference/auth-grpc/) and [account events](/en/reference/auth-events/)
 - [Mock modes](/en/guides/mock-modes/): running a part without the rest

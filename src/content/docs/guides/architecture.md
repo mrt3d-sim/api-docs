@@ -67,10 +67,13 @@ Layanan ini tidak berada di jalur simulasi. Menerbitkan konten membuat sebuah ri
    statisnya dan menyajikannya, dalam sekitar dua menit dan tanpa deploy.
 3. Daftar rilis di admin menampilkan "Tayang" pada rilis yang sedang disajikan halaman landing.
 
-Yang memanggil cms hanya kontainer itu, tidak pernah browser pengunjung. Jika cms tidak menjawab, halamannya tetap seperti
-semula. Tanpa pengaturan `CMS_URL`, kontainer memakai konten dari image-nya.
+Yang meminta konten ke cms hanya kontainer itu, tidak pernah browser pengunjung. Jika cms tidak menjawab, halamannya tetap
+seperti semula. Tanpa pengaturan `CMS_URL`, kontainer memakai konten dari image-nya.
 
-Cms menyajikan konten terbit dan draf lewat REST; lihat [Referensi API konten](/reference/content/).
+Pengunjung bisa mengirim masukan dari halaman landing, tanpa akun. Hanya halaman masukannya yang memanggil cms dari browser,
+dan alamat IP pengirim tidak pernah disimpan.
+
+Cms menyajikan konten terbit dan draf serta menerima masukan lewat REST; lihat [Referensi API konten](/reference/content/).
 
 Semua yang diterbitkan ada dalam satu bundel:
 
@@ -119,6 +122,6 @@ Lihat [Masuk dan izin](/guides/sign-in/).
 
 - [Stream, event, dan perintah](/reference/stream/): setiap pesan WebSocket dan RabbitMQ beserta contohnya
 - [Referensi REST API](/reference/rest/): setiap operasi REST
-- [Referensi API konten](/reference/content/): teks, navigasi, footer, dan fakta stasiun di halaman landing, dari layanan yang terpisah dari simulasi
+- [Referensi API konten](/reference/content/): teks, navigasi, footer, fakta stasiun, dan masukan di halaman landing, dari layanan yang terpisah dari simulasi
 - [Referensi API autentikasi](/reference/auth/), [gRPC](/reference/auth-grpc/), dan [event akun](/reference/auth-events/)
 - [Mode mock](/guides/mock-modes/): menjalankan satu bagian tanpa bagian lain
