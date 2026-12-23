@@ -155,7 +155,7 @@ The look follows the shared MRT3D Sim design system. Values come only from
   `theme=dark&lang=en`. A choice in a menu writes it, and so do `?theme=` and `?lang=` from another app, which then
   leave the address bar; a page that is only shown does not. It counts before the site's own copy in `localStorage`.
 - The brand links back to the landing page (`PUBLIC_WEB_URL`, default http://localhost:4321/) with both
-  parameters.
+  parameters; the links to the apps in the guides carry them too.
 - Archivo is self-hosted from `@fontsource-variable/archivo`.
 
 ## Docker

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { routes } from './helpers.ts';
 
 const WEB = 'http://localhost:4321/';
 const brand = (page: Page, name = 'MRT3D Sim — website') => page.locator('header').getByRole('link', { name });
@@ -27,6 +28,23 @@ test('a received theme and lang are kept on the next page and passed back to the
   await page.getByRole('link', { name: 'Architecture' }).first().click();
   await expect(page).toHaveURL(/\/en\/guides\/architecture\/$/);
   await expect(brand(page)).toHaveAttribute('href', `${WEB}?theme=light&lang=en`);
+});
+
+test('the apps that a guide names open with the current theme and language too', async ({ page }) => {
+  // No page of an app: the api, RabbitMQ, the mail of the local stack, and two addresses of auth that only programs open.
+  const OTHERS = /^(https:\/\/github\.com\/.*|http:\/\/localhost:(8080|8025|15672|8083\/(\.well-known\/jwks\.json|google\/callback)))$/;
+  const links = page.locator('main a[href^="http"]');
+  let count = 0;
+  for (const path of routes().filter((p) => p.includes('/guides/'))) {
+    const choice = `theme=dark&lang=${path.startsWith('/en/') ? 'en' : 'id'}`;
+    await page.goto(`${path}?${choice}`);
+    const apps = (await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')!))).filter((href) => !OTHERS.test(href));
+    for (const href of apps) expect(href, path).toContain(choice);
+    count += apps.length;
+  }
+  expect(count).toBeGreaterThan(0);
+  await page.goto('/en/guides/mock-modes/');
+  await expect(links.filter({ hasText: 'http://localhost:5173/?mockRate=10' })).toHaveAttribute('href', 'http://localhost:5173/?mockRate=10&theme=dark&lang=en');
 });
 
 test('the phone menu has no website link; the brand stays in the header', async ({ page }) => {

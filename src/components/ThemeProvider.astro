@@ -80,6 +80,11 @@
     }
     write('lang', pageLang);
 
+    // The brand, and the apps that a guide names; of auth only its pages.
+    const APP_LINKS =
+      'a[data-web-link], main a:is([href^="https://mrt3d.didapatria.com"], [href^="http://localhost:4321"], [href^="http://localhost:4322"], ' +
+      '[href^="http://localhost:5173"], [href^="http://localhost:5174"], [href^="http://localhost:8082"], ' +
+      '[href^="http://localhost:8083/"]:not([href$=".json"], [href$="/callback"]))';
     let theme;
     const apply = (next) => {
       theme = next;
@@ -93,7 +98,7 @@
         button.setAttribute('aria-label', label);
         button.querySelector('.tip').textContent = label;
       }
-      for (const link of document.querySelectorAll('a[data-web-link]')) {
+      for (const link of document.querySelectorAll(APP_LINKS)) {
         const url = new URL(link.getAttribute('href'), location.href);
         url.searchParams.set('theme', theme);
         url.searchParams.set('lang', pageLang);

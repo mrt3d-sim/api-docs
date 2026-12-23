@@ -138,7 +138,7 @@ Semua port hanya dibuka di `127.0.0.1`.
 | simulator | 8081 | hanya endpoint health |
 | auth | 8083 / 9083 | http://localhost:8083/sign-in, http://localhost:8083/account, `/v1/session`, `/healthz`, `/readyz` / gRPC, untuk layanan lain dan skrip |
 | cms | 8082 | admin di http://localhost:8082, API konten `/api/v1/*`, `/healthz`, `/readyz` |
-| web | 4321 | halaman landing berbahasa Indonesia di http://localhost:4321/, berbahasa Inggris di http://localhost:4321/en/ |
+| web | 4321 | halaman landing di http://localhost:4321/, berbahasa Inggris di `/en/` |
 | api-docs | 4322 | http://localhost:4322 |
 | dashboard | 5173 | http://localhost:5173 |
 | viewer | 5174 | http://localhost:5174 |
