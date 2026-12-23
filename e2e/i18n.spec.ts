@@ -109,6 +109,16 @@ test('picking the language that the page already has is a choice too', async ({ 
   expect(await prefs(page)).toBe('lang=en');
 });
 
+test('Back keeps its address, whatever was chosen since', async ({ page }) => {
+  await page.goto('/guides/architecture/');
+  await langButton(page).click();
+  await page.getByRole('menuitemradio', { name: 'English' }).click();
+  await expect(page).toHaveURL(/\/en\/guides\/architecture\/$/);
+  await page.goBack();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  await expect(page).toHaveURL(/:\d+\/guides\/architecture\/$/);
+});
+
 test('?lang= opens the same page in that locale before first paint, and is stripped', async ({ page }) => {
   await page.goto('/guides/demo-controls/?lang=en&theme=dark&focus=bhi#reset');
   await expect(page).toHaveURL(/\/en\/guides\/demo-controls\/\?focus=bhi#reset$/);

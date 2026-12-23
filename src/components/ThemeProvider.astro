@@ -4,7 +4,7 @@
     the own copy in localStorage. ?theme= and ?lang= from another app count once: stored in both and stripped.
     Decision 147: the page locale is / (id) or /en/ (en). A received ?lang= opens the same page in that locale before
     anything paints; so does the stored one when an unprefixed (default-locale) address is opened from outside the
-    site. An /en/ address is an explicit choice and links inside the site keep the
+    site, but not by Back (decision 581). An /en/ address is an explicit choice and links inside the site keep the
     page's locale; the shown locale then goes into the own copy, never into the cookie. */}
 <script is:inline>
   (() => {
@@ -70,7 +70,8 @@
     } catch {
       // No referrer: a bookmark, a typed address or a new tab.
     }
-    if (!wanted && !inside && pageLang === 'id') wanted = read('lang', LANGS);
+    const back = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+    if (!wanted && !inside && !back && pageLang === 'id') wanted = read('lang', LANGS);
     if (wanted && wanted !== pageLang) {
       const bare = location.pathname.replace(EN_PATH, '') || '/';
       document.documentElement.style.visibility = 'hidden';
