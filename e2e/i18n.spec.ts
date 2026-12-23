@@ -119,6 +119,32 @@ test('Back keeps its address, whatever was chosen since', async ({ page }) => {
   await expect(page).toHaveURL(/:\d+\/guides\/architecture\/$/);
 });
 
+test('links to the apps carry the last choice, after Back too; an /en/ address hands on English', async ({ page }) => {
+  const brand = page.locator('a[data-web-link]');
+  for (const [path, shown, chosen] of [
+    ['/en/guides/architecture/', 'en', 'id'],
+    ['/guides/architecture/', 'id', 'en'],
+  ] as const) {
+    await page.goto(path);
+    await page.goto('/en/');
+    // In another app, before Back.
+    await setPrefs(page, `lang=${chosen}`);
+    await page.goBack();
+    await expect(page.locator('html')).toHaveAttribute('lang', shown);
+    await expect(brand).toHaveAttribute('href', new RegExp(`lang=${chosen}$`));
+  }
+  await page.getByRole('link', { name: 'Mode mock' }).first().click();
+  await expect(page).toHaveURL(/:\d+\/guides\/mock-modes\/$/);
+  await expect(brand).toHaveAttribute('href', /lang=en$/);
+
+  await setPrefs(page, 'lang=id');
+  await page.goto('/en/');
+  await expect(brand).toHaveAttribute('href', /lang=en$/);
+  // A page that the browser kept runs no script again; it only gets this event.
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await expect(brand).toHaveAttribute('href', /lang=id$/);
+});
+
 test('?lang= opens the same page in that locale before first paint, and is stripped', async ({ page }) => {
   await page.goto('/guides/demo-controls/?lang=en&theme=dark&focus=bhi#reset');
   await expect(page).toHaveURL(/\/en\/guides\/demo-controls\/\?focus=bhi#reset$/);

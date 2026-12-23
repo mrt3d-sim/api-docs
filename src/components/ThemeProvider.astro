@@ -69,7 +69,7 @@
     } catch {
       // No referrer: a bookmark, a typed address or a new tab.
     }
-    const back = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+    let back = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
     if (!wanted && !inside && !back && pageLang === 'id') wanted = read('lang', LANGS);
     if (wanted && wanted !== pageLang) {
       // On the URL and not as text, where a path like `//host/` is another site.
@@ -105,10 +105,13 @@
         button.setAttribute('aria-label', label);
         button.querySelector('.tip').textContent = label;
       }
+      // The last choice, but English from an /en/ page that was opened as such. The 404 page is Indonesian at every address.
+      const chosen = shared().get('lang');
+      const lang = LANGS.includes(chosen) && (back || root.lang === 'id') ? chosen : pageLang;
       for (const link of document.querySelectorAll(APP_LINKS)) {
         const url = new URL(link.getAttribute('href'), location.href);
         url.searchParams.set('theme', theme);
-        url.searchParams.set('lang', pageLang);
+        url.searchParams.set('lang', lang);
         link.href = url.href;
       }
     };
@@ -120,7 +123,10 @@
     const restore = () => apply(read('theme', THEMES) ?? 'system');
     restore();
     addEventListener('DOMContentLoaded', restore);
-    addEventListener('pageshow', restore);
+    addEventListener('pageshow', ({ persisted }) => {
+      back ||= persisted;
+      restore();
+    });
     addEventListener('storage', restore);
     systemDark.addEventListener('change', () => fade(theme));
     addEventListener('theme-select', ({ detail }) => {
