@@ -31,7 +31,7 @@ info:
     configured with (by default the local api-docs). The preview never allows another origin. The feedback endpoints
     are for the landing page: its origin is the only other one that may read them, and the only one that may send.
 
-    **Feedback.** Sent without an account and without a name unless the sender gives one. The address of the sender is
+    **Feedback.** Sent without an account and without a name unless the sender gives one. The IP address of the sender is
     never stored: it is hashed in memory with a salt that changes every day, only to count how many come from one place.
     An entry is deleted after twelve months. It becomes public only when its sender agreed and the owner published it. Who
     wants to take the consent back, or have an entry deleted earlier, writes again and names the code. Every rating counts
