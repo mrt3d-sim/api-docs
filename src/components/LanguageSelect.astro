@@ -41,6 +41,8 @@ const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'strok
       const lang = item.dataset['value']!;
       // Before the return: the marked item is the language of the address, which may not be the chosen one.
       sharePref('lang', lang);
+      // A cookie tells nobody that it changed; on this event ThemeProvider renews the links to the apps.
+      dispatchEvent(new Event('storage'));
       if (item.getAttribute('aria-checked') === 'true') return;
       try {
         localStorage.setItem('lang', lang);

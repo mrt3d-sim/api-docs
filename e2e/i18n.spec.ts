@@ -109,6 +109,19 @@ test('picking the language that the page already has is a choice too', async ({ 
   expect(await prefs(page)).toBe('lang=en');
 });
 
+test('a language chosen on the page for unknown addresses goes into its links at once', async ({ page }) => {
+  const brand = page.locator('a[data-web-link]');
+  await setPrefs(page, 'lang=en');
+  await page.goto('/nothing-here/');
+  await expect(page).toHaveURL(/\/en\/nothing-here\/$/);
+  await expect(brand).toHaveAttribute('href', /lang=en$/);
+  await langButton(page).click();
+  await page.getByRole('menuitemradio', { name: 'Bahasa Indonesia' }).click();
+  await expect(brand).toHaveAttribute('href', /lang=id$/);
+  await page.reload();
+  await expect(brand).toHaveAttribute('href', /lang=id$/);
+});
+
 test('Back keeps its address, whatever was chosen since', async ({ page }) => {
   await page.goto('/guides/architecture/');
   await langButton(page).click();
