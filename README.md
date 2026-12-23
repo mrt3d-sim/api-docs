@@ -78,7 +78,8 @@ Details in [CLAUDE.md](CLAUDE.md).
 ## Pages
 
 Indonesian at these paths, English at the same paths under `/en/` (the generated reference stays English, with an
-Indonesian note). `?lang=id|en` and `?theme=light|dark|system` from the other apps are applied and stripped.
+Indonesian note). `?lang=id|en` and `?theme=light|dark|system` from the other apps are applied, kept and stripped. A path
+without `/en/` that is opened from outside the site leads to the English page when English was chosen, here or in another app.
 
 - `/` home
 - `/guides/getting-started/`, `/guides/architecture/`, `/guides/mock-modes/`, `/guides/demo-controls/`,
@@ -148,10 +149,13 @@ The look follows the shared MRT3D Sim design system. Values come only from
 
 - `src/styles/docs.css` maps the tokens to Starlight `--sl-*`, `src/styles/scalar.css` to Scalar
   `--scalar-*` and `src/styles/code-theme.ts` to the code highlighter.
-- The header theme menu (sun / moon / monitor) is the only theme control: `localStorage.theme` = `light`,
-  `dark` or `system` (default). Scalar follows `data-theme`. A theme change cross-fades over 200 ms.
-- `?theme=` and `?lang=` from another app are stored and removed from the address bar; the brand links back
-  to the landing page (`PUBLIC_WEB_URL`, default http://localhost:4321/) with both.
+- The header theme menu (sun / moon / monitor) is the only theme control: `light`, `dark` or `system`
+  (default). Scalar follows `data-theme`. A theme change cross-fades over 200 ms.
+- Theme and language are one choice for all apps, in the cookie `mrt3d_prefs` of the base domain, for example
+  `theme=dark&lang=en`. A choice in a menu writes it, and so do `?theme=` and `?lang=` from another app, which then
+  leave the address bar; a page that is only shown does not. It counts before the site's own copy in `localStorage`.
+- The brand links back to the landing page (`PUBLIC_WEB_URL`, default http://localhost:4321/) with both
+  parameters.
 - Archivo is self-hosted from `@fontsource-variable/archivo`.
 
 ## Docker

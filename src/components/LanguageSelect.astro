@@ -33,11 +33,17 @@ const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'strok
 <script>
   import { bindMenu } from '../scripts/menu.ts';
 
+  /** In ThemeProvider: writes the cookie that every app reads (decision 580). */
+  declare function sharePref(key: 'theme' | 'lang', value: string): void;
+
   for (const root of document.querySelectorAll<HTMLElement>('[data-lang-menu]')) {
     bindMenu(root, (item) => {
+      const lang = item.dataset['value']!;
+      // Before the return: the marked item is the language of the address, which may not be the chosen one.
+      sharePref('lang', lang);
       if (item.getAttribute('aria-checked') === 'true') return;
       try {
-        localStorage.setItem('lang', item.dataset['value']!);
+        localStorage.setItem('lang', lang);
       } catch {
         // Storage blocked: the next page still opens in the chosen locale.
       }

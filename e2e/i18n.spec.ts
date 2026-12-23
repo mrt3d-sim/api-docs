@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DISCLAIMER, DISCLAIMER_ID } from '../src/disclaimer.ts';
-import { expectDisclaimerOneLine } from './helpers.ts';
+import { expectDisclaimerOneLine, prefs, setPrefs } from './helpers.ts';
 
 // Decisions 143, 144 and 147: Indonesian at the root, English under /en/, one flag-only language menu.
 const langButton = (page: Page) => page.locator('header').getByRole('button', { name: /^(Bahasa|Language):/ });
@@ -66,6 +66,7 @@ test('switching keeps the page, the query and the theme; the choice persists', a
   await page.getByRole('menuitemradio', { name: 'English' }).click();
   await expect(page).toHaveURL(/\/en\/reference\/stream\/\?focus=bhi$/);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await prefs(page)).toBe('theme=dark&lang=en');
 
   // An unprefixed bookmark or typed address opens in the stored language; an /en/ address is explicit.
   await page.goto('/guides/mock-modes/');
@@ -82,6 +83,30 @@ test('switching keeps the page, the query and the theme; the choice persists', a
   await page.goto('/en/guides/mock-modes/');
   await expect(page).toHaveURL(/\/en\/guides\/mock-modes\/$/);
   expect(await stored(page)).toBe('en');
+  // Shown, not chosen: the cookie still says Indonesian, and it counts before the own copy.
+  expect(await prefs(page)).toBe('theme=dark&lang=id');
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+});
+
+test('the language chosen in another app opens an unprefixed address, over the own copy', async ({ page }) => {
+  await page.goto('/guides/mock-modes/');
+  expect(await stored(page)).toBe('id');
+  await setPrefs(page, 'lang=fr');
+  await page.goto('/guides/architecture/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  await setPrefs(page, 'lang=en');
+  await page.goto('/guides/mock-modes/');
+  await expect(page).toHaveURL(/\/en\/guides\/mock-modes\/$/);
+});
+
+test('picking the language that the page already has is a choice too', async ({ page }) => {
+  await setPrefs(page, 'lang=id');
+  await page.goto('/en/guides/mock-modes/');
+  await langButton(page).click();
+  await page.getByRole('menuitemradio', { name: 'English' }).click();
+  await expect(page).toHaveURL(/\/en\/guides\/mock-modes\/$/);
+  expect(await prefs(page)).toBe('lang=en');
 });
 
 test('?lang= opens the same page in that locale before first paint, and is stripped', async ({ page }) => {
@@ -89,33 +114,42 @@ test('?lang= opens the same page in that locale before first paint, and is strip
   await expect(page).toHaveURL(/\/en\/guides\/demo-controls\/\?focus=bhi#reset$/);
   expect(await stored(page)).toBe('en');
   expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('dark');
+  expect(await prefs(page)).toBe('theme=dark&lang=en');
 
   await page.goto('/en/reference/rest-examples/?lang=id');
   await expect(page).toHaveURL(/:\d+\/reference\/rest-examples\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'id');
   expect(await stored(page)).toBe('id');
+  expect(await prefs(page)).toBe('theme=dark&lang=id');
 });
 
 test('an invalid ?lang= is ignored and the page keeps its locale', async ({ page }) => {
   await page.goto('/en/guides/architecture/?lang=fr');
   await expect(page).toHaveURL(/\/en\/guides\/architecture\/$/);
   expect(await stored(page)).toBe('en');
+  expect(await prefs(page)).toBeUndefined();
 });
 
-test('a redirect never paints the page it leaves', async ({ page }) => {
-  await page.addInitScript(() => {
-    if (location.pathname.startsWith('/en/')) return;
-    new MutationObserver((_, observer) => {
-      if (!document.body) return;
-      observer.disconnect();
-      sessionStorage.setItem('visibility', document.documentElement.style.visibility);
-    }).observe(document, { childList: true, subtree: true });
+for (const [by, query, cookie] of [
+  ['parameter', '?lang=en', 'lang=id'],
+  ['cookie', '', 'lang=en'],
+] as const) {
+  test(`a redirect by the ${by} never paints the page it leaves`, async ({ page }) => {
+    await setPrefs(page, cookie);
+    await page.addInitScript(() => {
+      if (location.pathname.startsWith('/en/')) return;
+      new MutationObserver((_, observer) => {
+        if (!document.body) return;
+        observer.disconnect();
+        sessionStorage.setItem('visibility', document.documentElement.style.visibility);
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto(`/guides/architecture/${query}`);
+    await expect(page).toHaveURL(/\/en\/guides\/architecture\/$/);
+    // Either the page left before its body parsed, or it was hidden when it did.
+    expect([null, 'hidden']).toContain(await page.evaluate(() => sessionStorage.getItem('visibility')));
   });
-  await page.goto('/guides/architecture/?lang=en');
-  await expect(page).toHaveURL(/\/en\/guides\/architecture\/$/);
-  // Either the page left before its body parsed, or it was hidden when it did.
-  expect([null, 'hidden']).toContain(await page.evaluate(() => sessionStorage.getItem('visibility')));
-});
+}
 
 test('the generated reference stays English with an Indonesian note', async ({ page }) => {
   await page.goto('/reference/stream/');

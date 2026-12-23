@@ -1,16 +1,35 @@
-{/* Runs before first paint. localStorage.theme = light | dark | system (DESIGN, Theme). data-theme always
+{/* Runs before first paint. theme = light | dark | system (DESIGN, Theme). data-theme always
     holds the resolved theme, because Starlight, its code blocks and Scalar key their CSS on it.
-    Decision 144: ?theme= and ?lang= from another app are stored and stripped. Decision 147: the page locale is
-    / (id) or /en/ (en). A received ?lang= opens the same page in that locale before anything paints; so does the
-    stored one when an unprefixed (default-locale) address is opened from outside the site. An /en/ address is an
-    explicit choice and links inside the site keep the page's locale; the shown locale is then stored. */}
+    Decision 580: theme and language stand in the cookie mrt3d_prefs, which every app reads and writes; it counts before
+    the own copy in localStorage. ?theme= and ?lang= from another app count once: stored in both and stripped.
+    Decision 147: the page locale is / (id) or /en/ (en). A received ?lang= opens the same page in that locale before
+    anything paints; so does the stored one when an unprefixed (default-locale) address is opened from outside the
+    site. An /en/ address is an explicit choice and links inside the site keep the
+    page's locale; the shown locale then goes into the own copy, never into the cookie. */}
 <script is:inline>
   (() => {
     const systemDark = matchMedia('(prefers-color-scheme: dark)');
     const THEMES = ['light', 'dark', 'system'];
     const LANGS = ['id', 'en'];
     const memory = {};
+    const shared = () => new URLSearchParams(/(?:^|; )mrt3d_prefs=([^;]*)/.exec(document.cookie)?.[1]);
+    // Hosted, this site is a sub-domain, and the cookie belongs to the domain above it.
+    window.sharePref = (key, value) => {
+      const prefs = shared();
+      prefs.set(key, value);
+      const domain = location.hostname.split('.').slice(1).join('.');
+      document.cookie =
+        `mrt3d_prefs=${prefs}; path=/; max-age=31536000; samesite=lax` +
+        (domain && `; domain=${domain}`) +
+        (location.protocol === 'https:' ? '; secure' : '');
+    };
     const read = (key, valid) => {
+      const chosen = shared().get(key);
+      if (valid.includes(chosen)) {
+        // Safari drops a cookie that a script wrote after seven days; the own copy stays.
+        write(key, chosen);
+        return chosen;
+      }
       try {
         const value = localStorage.getItem(key);
         if (valid.includes(value)) return value;
@@ -27,14 +46,19 @@
         // Storage blocked: the choice lasts for this page only.
       }
     };
+    // The cookie first: other tabs read it as soon as the own copy changes.
+    const choose = (key, value) => {
+      sharePref(key, value);
+      write(key, value);
+    };
 
     const EN_PATH = /^\/en(?=\/|$)/;
     const pageLang = EN_PATH.test(location.pathname) ? 'en' : 'id';
     let wanted = null;
     const params = new URLSearchParams(location.search);
     if (params.has('theme') || params.has('lang')) {
-      if (THEMES.includes(params.get('theme'))) write('theme', params.get('theme'));
-      if (LANGS.includes(params.get('lang'))) wanted = params.get('lang');
+      if (THEMES.includes(params.get('theme'))) choose('theme', params.get('theme'));
+      if (LANGS.includes(params.get('lang'))) choose('lang', (wanted = params.get('lang')));
       params.delete('theme');
       params.delete('lang');
       const query = params.toString();
@@ -88,7 +112,7 @@
     systemDark.addEventListener('change', () => fade(theme));
     addEventListener('theme-select', ({ detail }) => {
       if (!THEMES.includes(detail)) return;
-      write('theme', detail);
+      choose('theme', detail);
       fade(detail);
     });
   })();

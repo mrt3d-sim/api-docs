@@ -28,6 +28,14 @@ export async function open(page: Page, path: string): Promise<void> {
   if (/^(\/en)?\/reference\/(rest|content|auth)\//.test(path)) await page.locator('#scalar-root h1').first().waitFor();
 }
 
+/** The choice that all apps share (decision 580), as the browser keeps it. */
+export const prefs = async (page: Page): Promise<string | undefined> =>
+  (await page.context().cookies()).find((c) => c.name === 'mrt3d_prefs')?.value;
+
+/** What another app wrote. */
+export const setPrefs = (page: Page, value: string): Promise<void> =>
+  page.context().addCookies([{ name: 'mrt3d_prefs', value, domain: 'localhost', path: '/' }]);
+
 /** Decisions 142 and 147: the disclaimer of the page language, and only that one. */
 const disclaimers = async (page: Page): Promise<[string, string]> =>
   (await page.locator('html').getAttribute('lang')) === 'en' ? [DISCLAIMER, DISCLAIMER_ID] : [DISCLAIMER_ID, DISCLAIMER];

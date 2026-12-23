@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readTokens, type ThemeName } from '../src/styles/code-theme.ts';
-import { open, routes } from './helpers.ts';
+import { open, prefs, routes, setPrefs } from './helpers.ts';
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 const ground = { light: rgb(readTokens('light').page!), dark: rgb(readTokens('dark').page!) };
@@ -104,6 +104,7 @@ test('the choice persists as light | dark | system across pages', async ({ page 
   await expectPref(page, 'system');
   await choose(page, 'dark');
   expect(await stored()).toBe('dark');
+  expect(await prefs(page)).toBe('theme=dark');
   await expectTheme(page, 'dark');
 
   await page.goto('/en/guides/architecture/');
@@ -121,10 +122,12 @@ test('the choice persists as light | dark | system across pages', async ({ page 
   await expectTheme(page, 'light');
 });
 
-test('?theme= and ?lang= are stored and stripped; other parameters and the hash stay', async ({ page }) => {
+test('?theme= and ?lang= win over the cookie, are stored and stripped; other parameters and the hash stay', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
+  await setPrefs(page, 'theme=light&lang=id');
   await page.goto('/en/guides/architecture/?theme=dark&focus=bhi&lang=en#overview');
   await expect(page).toHaveURL(/\/guides\/architecture\/\?focus=bhi#overview$/);
+  expect(await prefs(page)).toBe('theme=dark&lang=en');
   expect(await page.evaluate(() => [localStorage.getItem('theme'), localStorage.getItem('lang')])).toEqual(['dark', 'en']);
   await expectPref(page, 'dark');
   await expectTheme(page, 'dark');
@@ -134,9 +137,44 @@ test('invalid ?theme= and ?lang= are ignored and stripped', async ({ page }) => 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/en/?theme=purple&lang=fr');
   await expect(page).toHaveURL(/\/en\/$/);
+  expect(await prefs(page)).toBeUndefined();
   expect(await page.evaluate(() => [localStorage.getItem('theme'), localStorage.getItem('lang')])).toEqual([null, 'en']);
   await expectPref(page, 'system');
   await expectTheme(page, 'dark');
+});
+
+test('a page that is only shown writes no cookie, whatever its own copy says', async ({ page }) => {
+  await page.goto('/en/');
+  await page.evaluate(() => localStorage.setItem('theme', 'dark'));
+  await page.goto('/guides/architecture/');
+  await expect(page).toHaveURL(/\/en\/guides\/architecture\/$/);
+  await expectPref(page, 'dark');
+  expect(await prefs(page)).toBeUndefined();
+});
+
+test('Back from another app shows the theme chosen there', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/en/');
+  await expectTheme(page, 'light');
+  await setPrefs(page, 'theme=dark');
+  // A page that the browser kept runs no script again; it only gets this event.
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await expectPref(page, 'dark');
+  await expectTheme(page, 'dark');
+});
+
+test('hosted, the cookie belongs to the base domain, for a year and only over https', async ({ page, baseURL }) => {
+  // The page without its files is enough: the script in its head writes the cookie.
+  await page.route('https://docs.sim.example.test/**', async (route) => {
+    if (route.request().resourceType() !== 'document') return route.abort();
+    await route.fulfill({ response: await route.fetch({ url: `${baseURL}/en/` }) });
+  });
+  await page.goto('https://docs.sim.example.test/en/?theme=dark&lang=en');
+  const cookies = await page.context().cookies();
+  expect(cookies).toEqual([
+    expect.objectContaining({ name: 'mrt3d_prefs', value: 'theme=dark&lang=en', domain: '.sim.example.test', path: '/', sameSite: 'Lax', secure: true, httpOnly: false }),
+  ]);
+  expect((cookies[0]!.expires - Date.now() / 1000) / 86_400).toBeCloseTo(365, 1);
 });
 
 test.describe('cross-fade', () => {
@@ -198,13 +236,20 @@ test('Scalar follows the control and the system theme without remounting', async
   await expect(page.locator('#scalar-root [data-kept]')).toHaveCount(1);
 });
 
-for (const [stored, system, expected] of [
-  ['dark', 'light', 'dark'],
-  ['light', 'dark', 'light'],
-  ['system', 'dark', 'dark'],
-  [null, 'light', 'light'],
+for (const [cookie, stored, system, pref] of [
+  [null, 'dark', 'light', 'dark'],
+  [null, 'light', 'dark', 'light'],
+  [null, 'system', 'dark', 'system'],
+  [null, null, 'light', 'system'],
+  ['theme=dark&lang=en', 'light', 'light', 'dark'],
+  ['lang=id&theme=system', 'light', 'dark', 'system'],
+  // `sim` is known to the viewer only.
+  ['theme=sim', 'dark', 'light', 'dark'],
+  ['%&theme', null, 'dark', 'system'],
 ] as const) {
-  test(`no flash: stored ${stored}, system ${system}`, async ({ page }) => {
+  test(`no flash: cookie ${cookie}, stored ${stored}, system ${system}`, async ({ page }) => {
+    const expected = pref === 'system' ? system : pref;
+    if (cookie) await setPrefs(page, cookie);
     await page.emulateMedia({ colorScheme: system });
     // Without any external script, only the inline head script can set the theme.
     await page.route('**/*.js', (route) => route.abort());
@@ -219,8 +264,8 @@ for (const [stored, system, expected] of [
     await page.goto('/en/reference/rest/');
     expect(await page.evaluate(() => (window as unknown as { atBody?: string }).atBody)).toBe(expected);
     await expectTheme(page, expected);
-    await expectPref(page, stored ?? 'system');
-    await expect(themeButton(page).locator(`.theme-icon-${stored ?? 'system'}`)).toBeVisible();
+    await expectPref(page, pref);
+    await expect(themeButton(page).locator(`.theme-icon-${pref}`)).toBeVisible();
   });
 }
 
