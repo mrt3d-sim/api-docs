@@ -107,8 +107,9 @@ Both are `HttpOnly`, so no script in a page can read them, and `SameSite=Lax`. T
 served over https. A browser drops them when it closes.
 
 Three more cookies sign nobody in: `mrt3d_device` marks a browser that signed in before, so that wrong attempts from
-elsewhere do not keep its user out, `mrt3d_google` lasts while a person is at Google, at most 10 minutes, and `lang` keeps
-the language of the pages of `auth`. Over https the first two also have the prefix `__Host-`.
+elsewhere do not keep its user out, `mrt3d_google` lasts while a person is at Google, at most 10 minutes, and `mrt3d_prefs`
+keeps theme and language for a year, for example `theme=dark&lang=en`. Over https the first two also have the prefix `__Host-`.
+Every app reads and writes `mrt3d_prefs`, so it is not `HttpOnly`; nothing depends on it.
 
 When a call answers 401, an app sends `POST /v1/session/refresh` once and repeats the call. If the refresh answers
 401 too, the session has ended and the person signs in again. A refresh cookie that comes back more than 10 seconds
