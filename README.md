@@ -8,6 +8,9 @@ The documentation site for MRT3D Sim's REST API, WebSocket stream, events and co
 
 *Simulation recording: a train arrives, an escalator goes out of service, and the dashboard alert leads to it in 3D.*
 
+Read it online: <https://docs.mrt3d.didapatria.com>, in English at <https://docs.mrt3d.didapatria.com/en/>. The simulation itself
+is at <https://mrt3d.didapatria.com>.
+
 ## What it is
 
 MRT3D Sim is a concept demo that simulates a Jakarta MRT station (Bundaran HI) with trains,
@@ -84,7 +87,8 @@ Indonesian note). `?lang=id|en` and `?theme=light|dark|system` from the other ap
 - `/reference/rest-examples/` REST example payloads
 - `/reference/stream/` AsyncAPI reference for WebSocket messages, events and commands
 - `/reference/content/`, `/reference/content-examples/` the same two pages for the content API of `cms`. That service
-  is separate from the simulation, and the landing page does not call it
+  is separate from the simulation. The container of the landing page reads each new release from it; the browser of a visitor
+  never calls it
 - `/reference/auth/`, `/reference/auth-examples/` the same two pages for `auth`, the service that handles sign-in
 - `/reference/auth-grpc/` the gRPC calls of `auth`, each with the permission it needs. The page is generated from the proto and
   its comments with `buf build`
@@ -160,6 +164,9 @@ contract fails the build. The build arguments `PUBLIC_WEB_URL`, `PUBLIC_DOCS_URL
 
 CI publishes the image `ghcr.io/mrt3d-sim/api-docs` from green `main`. It takes its domain from `BASE_DOMAIN` when the
 container starts; see "Hosting" in [SETUP.md](SETUP.md).
+
+A push to `main` takes about 3 minutes in CI (December 2026). One that changes only documents (this README, `docs/`) skips the
+browser tests, the image and publishing. The guides in `src/` are pages of the site, so they count as code.
 
 ## Licence
 
