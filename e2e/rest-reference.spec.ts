@@ -167,7 +167,7 @@ test('a oneOf names its forms, and the name switches between them', async ({ pag
   await expect(model).toContainText('api-docs');
   await model.getByRole('button', { name: /One of/ }).click();
   await page.getByRole('option', { name: 'Address' }).click();
-  await expect(model).toContainText('An https address, or a path on this site');
+  await expect(model).toContainText('An https address or a path on this site');
 });
 
 test('a model link leaves space between the disclaimer and the model', async ({ page }) => {

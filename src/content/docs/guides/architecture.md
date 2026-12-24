@@ -58,7 +58,8 @@ panggilan dan pemetaan status.
 
 ## Konten
 
-Cms menyimpan teks, navigasi, footer, dan fakta stasiun untuk halaman landing, dalam skemanya sendiri di PostgreSQL yang sama.
+Cms menyimpan teks, navigasi, footer, dan fakta stasiun untuk halaman landing, serta teks halaman tentang proyek dan
+aksesibilitas, dalam skemanya sendiri di PostgreSQL yang sama.
 Layanan ini tidak berada di jalur simulasi. Menerbitkan konten membuat sebuah rilis:
 
 1. Cms menyimpan rilis itu. Jika punya kunci GitHub, cms juga meng-commit bundel konten ke repositori `web`. Commit itu
@@ -89,6 +90,7 @@ Semua yang diterbitkan ada dalam satu bundel:
 | `story_order` | Urutan empat bab cerita: `view`, `clock`, `incident`, `dashboard` |
 | `app_links` | Kartu aplikasi, sesuai urutannya; kartu pertama yang terlihat ditonjolkan |
 | `footer` | Catatan, kelompok tautan di bagian bawah halaman, dan alamat profil yang opsional |
+| `pages` | Teks halaman tentang proyek dan aksesibilitas, dengan judul, daftar, dan tautan. Sebuah halaman baru ada di sini setelah diubah di admin; sampai saat itu `web` menampilkan teksnya sendiri |
 | `facts` | Fakta stasiun dengan sumber dan tanggal aksesnya |
 
 </div>
