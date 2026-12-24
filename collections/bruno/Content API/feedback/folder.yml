@@ -1,0 +1,11 @@
+info:
+  name: feedback
+  type: folder
+  seq: 3
+
+request:
+  auth: inherit
+
+docs:
+  content: What visitors send from the form of the landing page.
+  type: text/markdown

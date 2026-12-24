@@ -11,9 +11,9 @@ docs:
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
     Delivery contract of `cms` (Rust): the texts, navigation, footer and station facts of the
-    landing page (`web`).
+    landing page (`web`), and the feedback that visitors send from its form.
 
-    The page itself makes no call to this API. The `web` container asks for the latest release every 30 s and
+    The landing page itself makes no call to this API; only its feedback page does (tag `feedback`). The `web` container asks for the latest release every 30 s and
     builds the page again from a new one. With a GitHub key, publishing also commits the `Bundle` to the
     `web` repo; `pnpm content:pull` in `web` can fetch a bundle by hand.
 
@@ -33,5 +33,12 @@ docs:
     writes it to its logs as `request_id`, and sends it on to `auth`, whose audit log keeps it.
 
     Pages of other origins may read only the health and release endpoints, and only from the origins the service is
-    configured with (by default the local api-docs). The preview never allows another origin.
+    configured with (by default the local api-docs). The preview never allows another origin. The feedback endpoints
+    are for the landing page: its origin is the only other one that may read them, and the only one that may send.
+
+    **Feedback.** Sent without an account and without a name unless the sender gives one. The IP address of the sender is
+    never stored: it is hashed in memory with a salt that changes every day, only to count how many come from one place.
+    An entry is deleted after twelve months. It becomes public only when its sender agreed and the owner published it. Who
+    wants to take the consent back, or have an entry deleted earlier, writes again and names the code. Every rating counts
+    in the average, without a name and whether or not the entry may be published; the form says so.
   type: text/markdown

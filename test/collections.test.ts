@@ -94,11 +94,11 @@ describe('collections', () => {
     }
   });
 
-  it.each([['Bruno', bruno], ['Postman', postmanRequests]] as const)('%s sends what auth and the control requests need', (_, requests) => {
+  it.each([['Bruno', bruno], ['Postman', postmanRequests]] as const)('%s sends what auth, the feedback and the control requests need', (_, requests) => {
     for (const r of requests) {
-      const auth = r.url.startsWith('{{authUrl}}');
+      const origin = r.url.startsWith('{{authUrl}}') ? '{{origin}}' : r.url.startsWith('{{cmsUrl}}') ? '{{webOrigin}}' : undefined;
       const control = r.url.includes('/api/v1/control/');
-      expect(r.headers, r.url).toEqual(auth && r.method === 'POST' ? { Origin: '{{origin}}' } : {});
+      expect(r.headers, r.url).toEqual(origin && r.method === 'POST' ? { Origin: origin } : {});
       expect(r.bearer, r.url).toBe(control ? '{{bearer}}' : r.url.endsWith('/api/v1/preview') ? '{{previewKey}}' : undefined);
       expect(r.form, r.url).toEqual(r.url.endsWith('/sign-out') ? { return_to: 'http://localhost:5173/' } : undefined);
       expect(r.followRedirects, r.url).toBe(!/\/(sign-in|session\/resume|sign-out)$/.test(r.url));
@@ -120,5 +120,6 @@ describe('collections', () => {
       expect(postman).toMatchObject({ variable: expect.arrayContaining([expect.objectContaining({ key: name, value: '' })]) });
     }
     expect(variables.find((v) => v.name === 'origin')?.value).toBe('http://localhost:5173');
+    expect(variables.find((v) => v.name === 'webOrigin')?.value).toBe('http://localhost:4321');
   });
 });

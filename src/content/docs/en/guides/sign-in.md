@@ -108,8 +108,8 @@ served over https. A browser drops them when it closes.
 
 Three more cookies sign nobody in: `mrt3d_device` marks a browser that signed in before, so that wrong attempts from
 elsewhere do not keep its user out, `mrt3d_google` lasts while a person is at Google, at most 10 minutes, and `mrt3d_prefs`
-keeps theme and language for a year, for example `theme=dark&lang=en`. Over https the first two also have the prefix `__Host-`.
-Every app reads and writes `mrt3d_prefs`, so it is not `HttpOnly`; nothing depends on it.
+keeps theme, language and accessibility choices for a year, for example `theme=dark&lang=en&text=large`. Over https the first two
+also have the prefix `__Host-`. Every app reads and writes `mrt3d_prefs`, so it is not `HttpOnly`; nothing depends on it.
 
 When a call answers 401, an app sends `POST /v1/session/refresh` once and repeats the call. If the refresh answers
 401 too, the session has ended and the person signs in again. A refresh cookie that comes back more than 10 seconds
@@ -166,11 +166,13 @@ A permission is `<module>.<action>`. Nothing in the simulation that only reads n
 |---|---|---|
 | `GET` requests and the WebSocket of the api | nothing | |
 | `/api/v1/control/*` of the api | `sim.control` | api, in the token |
-| Published content of the cms | nothing | |
+| Published content of the cms, and sending feedback on the landing page | nothing | |
 | `GET /api/v1/preview` of the cms | `content.view` and `station_facts.view` in the cookie, or the preview key in the header | cms |
 | A page of the admin | the `view` permission of that page, such as `content.view` | cms, in the token |
 | Save a draft | `content.view` and `content.update`, or the same two of `station_facts` | cms, in the token |
 | Publish or restore a release | `releases.publish` or `releases.restore` | cms, which asks `auth` at that moment |
+| Read the feedback of visitors, set its state, write a note | `content.update` | cms, in the token |
+| Publish, take back or delete feedback, and see the e-mail address of its sender | `releases.publish` | cms, which asks `auth` at that moment; for the e-mail address, in the token |
 | Users, roles, invitations, audit log | per call, see [Auth gRPC](/en/reference/auth-grpc/#calls) | `auth`, in its database |
 
 </div>

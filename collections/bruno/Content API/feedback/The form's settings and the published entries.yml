@@ -1,0 +1,20 @@
+info:
+  name: The form's settings and the published entries
+  type: http
+  seq: 1
+  tags:
+    - feedback
+
+http:
+  method: GET
+  url: "{{cmsUrl}}/api/v1/feedback"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Everything the feedback page shows. `open` is false while the service has no keys for the check against robots; the form then stays hidden, and the published entries still show.

@@ -1,0 +1,43 @@
+info:
+  name: Send feedback
+  type: http
+  seq: 2
+  tags:
+    - feedback
+
+http:
+  method: POST
+  url: "{{cmsUrl}}/api/v1/feedback"
+  headers:
+    - name: Origin
+      value: "{{webOrigin}}"
+      description: A browser sends it by itself. Must be the origin of the landing page.
+  body:
+    type: json
+    data: |-
+      {
+        "kind": "looks_wrong",
+        "app": "viewer",
+        "message": "The sign over the stairs is the wrong way round.",
+        "rating": 4,
+        "public": false,
+        "lang": "en",
+        "view": {
+          "floor": "concourse",
+          "camera": "12.5,3.2,-40,12.5,1.4,-52",
+          "sim_time": 1766363700,
+          "version": "a5b3975"
+        },
+        "website": "",
+        "turnstile": "XXXX.DUMMY.TOKEN.XXXX"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: "Only from the landing page (`Origin`). At most 16 KB. Texts are plain text: control characters other than a line break are refused, and nothing is ever rendered as HTML."

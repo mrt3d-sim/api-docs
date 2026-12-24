@@ -110,9 +110,9 @@ Keduanya `HttpOnly`, sehingga skrip di halaman tidak bisa membacanya, dan `SameS
 
 Tiga cookie lain tidak membuat siapa pun masuk: `mrt3d_device` menandai browser yang pernah dipakai masuk, sehingga
 percobaan yang salah dari tempat lain tidak menghalangi penggunanya, `mrt3d_google` ada selama orangnya berada di Google,
-paling lama 10 menit, dan `mrt3d_prefs` menyimpan tema dan bahasa selama satu tahun, misalnya `theme=dark&lang=en`. Lewat https,
-dua yang pertama juga berawalan `__Host-`. Semua aplikasi membaca dan menulis `mrt3d_prefs`, jadi cookie itu tidak `HttpOnly`;
-tidak ada yang bergantung padanya.
+paling lama 10 menit, dan `mrt3d_prefs` menyimpan tema, bahasa, dan pilihan aksesibilitas selama satu tahun, misalnya
+`theme=dark&lang=en&text=large`. Lewat https, dua yang pertama juga berawalan `__Host-`. Semua aplikasi membaca dan menulis
+`mrt3d_prefs`, jadi cookie itu tidak `HttpOnly`; tidak ada yang bergantung padanya.
 
 Saat sebuah panggilan menjawab 401, aplikasi mengirim `POST /v1/session/refresh` satu kali, lalu mengulang
 panggilannya. Jika pembaruan itu juga menjawab 401, sesinya sudah berakhir dan orangnya perlu masuk lagi. Cookie
@@ -168,11 +168,13 @@ Izin ditulis sebagai `<module>.<action>`. Panggilan simulasi yang hanya membaca 
 |---|---|---|
 | Permintaan `GET` dan WebSocket api | tidak ada | |
 | `/api/v1/control/*` di api | `sim.control` | api, di token |
-| Konten terbit di cms | tidak ada | |
+| Konten terbit di cms, dan mengirim masukan di halaman landing | tidak ada | |
 | `GET /api/v1/preview` di cms | `content.view` dan `station_facts.view` di cookie, atau kunci pratinjau di header | cms |
 | Satu halaman admin | izin `view` halaman itu, misalnya `content.view` | cms, di token |
 | Menyimpan draf | `content.view` dan `content.update`, atau dua izin yang sama dari `station_facts` | cms, di token |
 | Menerbitkan atau memulihkan rilis | `releases.publish` atau `releases.restore` | cms, yang bertanya ke `auth` saat itu juga |
+| Membaca masukan pengunjung, mengatur statusnya, menulis catatan | `content.update` | cms, di token |
+| Menerbitkan, menarik kembali, atau menghapus masukan, dan melihat alamat surel pengirimnya | `releases.publish` | cms, yang bertanya ke `auth` saat itu juga; untuk alamat surel, di token |
 | Pengguna, peran, undangan, log audit | per panggilan, lihat [gRPC autentikasi](/reference/auth-grpc/#calls) | `auth`, di basis datanya |
 
 </div>

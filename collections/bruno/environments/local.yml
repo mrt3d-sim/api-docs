@@ -12,6 +12,9 @@ variables:
   - name: origin
     value: http://localhost:5173
     description: The app that the `POST` requests of `auth` come from
+  - name: webOrigin
+    value: http://localhost:4321
+    description: The landing page, which "Send feedback" of `cms` comes from
   - secret: true
     name: bearer
     description: Access token of an account with `sim.control`, for the control requests; never commit a real one

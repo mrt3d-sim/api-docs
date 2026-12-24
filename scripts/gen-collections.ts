@@ -12,9 +12,9 @@ const outDir = join(root, 'collections');
 
 const NAME = 'MRT3D Sim';
 const APIS = {
-  rest: { name: 'Simulation API', variable: 'apiUrl', about: 'Address of `api`', bearer: 'bearer' },
-  content: { name: 'Content API', variable: 'cmsUrl', about: 'Address of `cms`', bearer: 'previewKey' },
-  auth: { name: 'Auth API', variable: 'authUrl', about: 'Address of `auth`', bearer: '' },
+  rest: { name: 'Simulation API', variable: 'apiUrl', about: 'Address of `api`', bearer: 'bearer', origin: '' },
+  content: { name: 'Content API', variable: 'cmsUrl', about: 'Address of `cms`', bearer: 'previewKey', origin: 'webOrigin' },
+  auth: { name: 'Auth API', variable: 'authUrl', about: 'Address of `auth`', bearer: '', origin: 'origin' },
 } as const;
 
 const CONTROL_NOTE =
@@ -29,10 +29,10 @@ Two variables are empty here. Never commit or share a real value.
 - \`bearer\`, for the control requests: an access token of an account with the permission \`sim.control\`. It counts for 10 minutes. In the folder of \`platform\`, \`docker compose exec -T auth /auth token mint --login <username>\` prints one.
 - \`previewKey\`, for "Draft bundle": the value of \`CMS_PREVIEW_KEY\` of your own \`cms\`.
 
-The \`POST\` requests of the auth API send the variable \`origin\` as the \`Origin\` header; it must be an origin that \`auth\` allows. Requests that answer with a redirect do not follow it, so you see the cookies and the target.`;
+The \`POST\` requests of the auth API send the variable \`origin\` as the \`Origin\` header; it must be an origin that \`auth\` allows. "Send feedback" of the content API sends \`webOrigin\`, the address of the landing page. Requests that answer with a redirect do not follow it, so you see the cookies and the target.`;
 
 type Tag = { name: string; description: string; operations: RestOperation[] };
-type Api = { name: string; description: string; variable: string; bearer: string; tags: Tag[] };
+type Api = { name: string; description: string; variable: string; bearer: string; origin: string; tags: Tag[] };
 type Variable = { name: string; value: string; description: string; secret?: true };
 type Model = { apis: Api[]; variables: Variable[] };
 
@@ -41,7 +41,7 @@ const json = (v: unknown): string => JSON.stringify(v, null, 2);
 
 const headersOf = (o: RestOperation) => o.parameters.filter((p) => p.in === 'header');
 /** `Origin` comes from a variable, because the allowed apps differ per installation. */
-const headerValue = (p: RestParameter): string => (p.name === 'Origin' ? '{{origin}}' : p.value);
+const headerValue = (api: Api, p: RestParameter): string => (p.name === 'Origin' ? `{{${api.origin}}}` : p.value);
 /** A request that can answer with a redirect shows it, with its cookies, instead of the page behind it. */
 const redirects = (o: RestOperation): boolean => o.responses.some((r) => r.status === '303');
 const formFields = (o: RestOperation): [string, string][] =>
@@ -52,7 +52,7 @@ const buildModel = (contracts: Contracts): Model => {
   const docs = stripCodes(contracts);
   const variables: Variable[] = [];
   const apis = REST_APIS.map(({ slug, doc }): Api => {
-    const { name, variable, about, bearer } = APIS[slug];
+    const { name, variable, about, bearer, origin } = APIS[slug];
     const openapi = nameOperations(docs[doc]);
     const operations = listOperations(openapi);
     variables.push({ name: variable, value: String(list(openapi.servers)[0]?.url), description: about });
@@ -60,6 +60,7 @@ const buildModel = (contracts: Contracts): Model => {
       name,
       variable,
       bearer,
+      origin,
       description: String(obj(openapi.info).description),
       tags: list(openapi.tags).map((tag) => ({
         name: String(tag.name),
@@ -68,12 +69,14 @@ const buildModel = (contracts: Contracts): Model => {
       })),
     };
   });
+  const originIn = (name: string): string =>
+    apis
+      .filter((a) => a.origin === name)
+      .flatMap((a) => a.tags.flatMap((t) => t.operations.flatMap(headersOf)))
+      .find((p) => p.name === 'Origin')?.value ?? '';
   variables.push(
-    {
-      name: 'origin',
-      value: apis.flatMap((a) => a.tags.flatMap((t) => t.operations.flatMap(headersOf))).find((p) => p.name === 'Origin')?.value ?? '',
-      description: 'The app that the `POST` requests of `auth` come from',
-    },
+    { name: 'origin', value: originIn('origin'), description: 'The app that the `POST` requests of `auth` come from' },
+    { name: 'webOrigin', value: originIn('webOrigin'), description: 'The landing page, which "Send feedback" of `cms` comes from' },
     {
       name: 'bearer',
       value: '',
@@ -122,7 +125,7 @@ const brunoFiles = ({ apis, variables }: Model): [string, string][] => {
         method: o.method,
         url: urlOf(api, o),
         ...(headers.length && {
-          headers: headers.map((p) => ({ name: p.name, value: headerValue(p), description: p.description })),
+          headers: headers.map((p) => ({ name: p.name, value: headerValue(api, p), description: p.description })),
         }),
         ...(params.length && {
           params: params.map((p) => ({
@@ -209,7 +212,7 @@ const postmanCollection = ({ apis, variables }: Model): object => ({
             header: [
               // Postman sets the type of a form by itself.
               ...(body && !o.form ? [{ key: 'Content-Type', value: 'application/json' }] : []),
-              ...headersOf(o).map((p) => ({ key: p.name, value: headerValue(p), description: p.description })),
+              ...headersOf(o).map((p) => ({ key: p.name, value: headerValue(api, p), description: p.description })),
             ],
             url: {
               raw,
