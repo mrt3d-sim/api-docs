@@ -189,11 +189,29 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/FeedbackPage"
-              example:
-                open: true
-                site_key: 1x00000000000000000000AA
-                rating: null
-                entries: []
+              examples:
+                oneEntry:
+                  summary: One entry is published
+                  value:
+                    open: true
+                    site_key: 1x00000000000000000000AA
+                    rating: null
+                    entries:
+                      - kind: looks_wrong
+                        app: viewer
+                        message: The sign over the stairs is the wrong way round.
+                        rating: 4
+                        name: null
+                        lang: en
+                        status: planned
+                        sent_on: "2026-12-24"
+                noEntries:
+                  summary: Nothing is published yet
+                  value:
+                    open: true
+                    site_key: 1x00000000000000000000AA
+                    rating: null
+                    entries: []
         "503":
           $ref: "#/components/responses/Unavailable"
     post:
@@ -252,8 +270,8 @@ paths:
                 message: "message: longer than 2000 characters"
         "403":
           description: >-
-            Another origin, or the check against robots was not passed. A token counts once, so a page asks for a new
-            one after every answer
+            Another origin (`forbidden_origin`), or the check against robots was not passed (`challenge_failed`). A token
+            counts once, so a page asks for a new one after every answer
           content:
             application/json:
               schema:
