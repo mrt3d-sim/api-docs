@@ -90,7 +90,7 @@ Semua yang diterbitkan ada dalam satu bundel:
 | `story_order` | Urutan empat bab cerita: `view`, `clock`, `incident`, `dashboard` |
 | `app_links` | Kartu aplikasi, sesuai urutannya; kartu pertama yang terlihat ditonjolkan |
 | `footer` | Catatan, kelompok tautan di bagian bawah halaman, dan alamat profil yang opsional |
-| `pages` | Teks halaman tentang proyek dan aksesibilitas, dengan judul, daftar, dan tautan; tidak ada selama belum diubah di admin |
+| `pages` | Teks halaman tentang proyek dan aksesibilitas, dengan judul, daftar, dan tautan. Sebuah halaman baru ada di sini setelah diubah di admin; sampai saat itu `web` menampilkan teksnya sendiri |
 | `facts` | Fakta stasiun dengan sumber dan tanggal aksesnya |
 
 </div>

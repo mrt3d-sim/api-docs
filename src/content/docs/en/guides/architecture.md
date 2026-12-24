@@ -89,7 +89,7 @@ Everything that is published is in one bundle:
 | `story_order` | Order of the four chapters of the story: `view`, `clock`, `incident`, `dashboard` |
 | `app_links` | Cards of the apps, in their order; the first visible one stands out |
 | `footer` | A note, the groups of links at the end of the page, and optional profile addresses |
-| `pages` | Texts of the pages about the project and accessibility, with headings, lists and links; absent until somebody changes them in the admin |
+| `pages` | Texts of the pages about the project and accessibility, with headings, lists and links. A page is here only after somebody has changed it in the admin; until then `web` shows its own text |
 | `facts` | Station facts with their sources and the date of access |
 
 </div>

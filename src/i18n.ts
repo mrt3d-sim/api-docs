@@ -42,9 +42,9 @@ export const UI = {
     contentTitle: 'Referensi API konten',
     contentNote:
       'API ini milik cms, layanan yang terpisah dari simulasi. Halaman landing sendiri tidak memanggilnya, hanya halaman masukannya. Halaman ini menjelaskan kontraknya, bukan layanan yang sedang berjalan. Test Request di referensi tidak bisa membaca pratinjau (Draft bundle) dan tidak bisa memakai panggilan masukan: layanannya sengaja memblokir origin lain di sana.',
-    contentDescription: 'Setiap operasi dan model API konten untuk teks, navigasi, footer, fakta stasiun, dan masukan di halaman landing, layanan yang terpisah dari simulasi.',
+    contentDescription: 'Setiap operasi dan model API konten untuk teks, navigasi, footer, fakta stasiun, dan masukan di halaman landing serta teks halaman tentang proyek dan aksesibilitas, layanan yang terpisah dari simulasi.',
     contentExamplesTitle: 'Contoh API konten',
-    contentExamplesDescription: 'Setiap contoh permintaan dan respons API konten untuk teks, navigasi, footer, fakta stasiun, dan masukan di halaman landing.',
+    contentExamplesDescription: 'Setiap contoh permintaan dan respons API konten untuk teks, navigasi, footer, fakta stasiun, dan masukan di halaman landing serta teks halaman tentang proyek dan aksesibilitas.',
     authTitle: 'Referensi API autentikasi',
     authNote:
       'API ini milik auth, layanan yang menangani masuk untuk dashboard dan admin cms. Halaman tempat orang mengetik sesuatu tidak termasuk kontrak ini. Test Request di referensi tidak bisa membaca jawabannya, karena auth hanya menjawab origin aplikasi yang diizinkan; pakai koleksi Bruno atau Postman.',
@@ -85,9 +85,9 @@ export const UI = {
     contentTitle: 'Content API reference',
     contentNote:
       'This API belongs to cms, a service separate from the simulation. The landing page itself does not call it, only its feedback page does. This page describes the contract, not a running service. Test Request in the reference cannot read the preview (Draft bundle) and cannot use the feedback calls: the service blocks other origins there by design.',
-    contentDescription: 'Every operation and model of the content API for the texts, navigation, footer, station facts and feedback of the landing page, a service separate from the simulation.',
+    contentDescription: 'Every operation and model of the content API for the texts, navigation, footer, station facts and feedback of the landing page and the texts of the pages about the project and accessibility, a service separate from the simulation.',
     contentExamplesTitle: 'Content API examples',
-    contentExamplesDescription: 'Every request and response example of the content API for the texts, navigation, footer, station facts and feedback of the landing page.',
+    contentExamplesDescription: 'Every request and response example of the content API for the texts, navigation, footer, station facts and feedback of the landing page and the texts of the pages about the project and accessibility.',
     authTitle: 'Auth API reference',
     authNote:
       'This API belongs to auth, the service that handles sign-in for the dashboard and the admin of cms. The pages on which a person types something are not part of this contract. Test Request in the reference cannot read the answers, because auth answers only the origins of the allowed apps; use the Bruno or Postman collection.',
