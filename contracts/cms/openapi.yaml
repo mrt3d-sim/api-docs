@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — content API
-  version: 0.6.0
+  version: 0.7.0
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
     Delivery contract of `cms` (Rust, ADR 0011): the texts, navigation, footer and station facts of the
-    landing page (`web`), and the feedback that visitors send from its form.
+    landing page (`web`), the texts of its pages about the project and about accessibility, and the feedback that
+    visitors send from its form.
 
     The landing page itself makes no call to this API; only its feedback page does (tag `feedback`). The `web` container asks for the latest release every 30 s and
     builds the page again from a new one (ADR 0016). With a GitHub key, publishing also commits the `Bundle` to the
@@ -18,8 +19,8 @@ info:
     **Versions of the bundle.** `schema_version` 2 added the navigation, the app cards, the order of the story and the
     footer, and moved some texts. A release never changes, so one that was published before keeps version 1
     (`EarlierBundle`); read `schema_version` first.
-    Inside version 2, new fields are optional and only added: `Footer.profiles` came in 0.5.0. A reader ignores a field it
-    does not know, and a bundle without the field is still whole.
+    Inside version 2, new fields are optional and only added: `Footer.profiles` came in 0.5.0, `Bundle.pages` in 0.7.0. A
+    reader ignores a field it does not know, and a bundle without the field is still whole.
 
     Error responses share the `ErrorBody` schema; `reason` is a stable key, `message` is
     developer-facing English and is never shown in a UI.
@@ -625,7 +626,7 @@ components:
     Bundle:
       type: object
       description: >-
-        Everything the landing page takes from the cms. It carries no release number or date, so
+        Everything `web` takes from the cms. It carries no release number or date, so
         publishing unchanged content gives an identical file.
       additionalProperties: false
       required: [schema_version, texts, navbar, story_order, app_links, footer, facts]
@@ -660,6 +661,8 @@ components:
             $ref: "#/components/schemas/AppLink"
         footer:
           $ref: "#/components/schemas/Footer"
+        pages:
+          $ref: "#/components/schemas/Pages"
         facts:
           type: array
           description: One entry per station. Today only `BHI`.
@@ -696,14 +699,18 @@ components:
               enum: [viewer, dashboard, api-docs, cms]
         - type: object
           title: Address
-          description: An https address, or a path on this site such as `/#facts`.
           additionalProperties: false
           required: [href]
           properties:
             href:
-              type: string
-              maxLength: 300
-              pattern: '^(https://[^\s\\]+|/([^\s/\\][^\s\\]*)?)$'
+              $ref: "#/components/schemas/LinkAddress"
+    LinkAddress:
+      type: string
+      description: >-
+        An https address or a path on this site. `/` and `/#…` lead to the landing page in the language of the text. Every other path stays as it is, so
+        an English text links to `/en/feedback/` and not to `/masukan/`.
+      maxLength: 300
+      pattern: '^(https://[^\s\\]+|/([^\s/\\][^\s\\]*)?)$'
     NavLink:
       type: object
       additionalProperties: false
@@ -799,6 +806,193 @@ components:
             $ref: "#/components/schemas/NavLink"
         visible:
           type: boolean
+    Pages:
+      type: object
+      description: >-
+        Texts of the pages beside the landing page. Optional: a page is here once somebody has changed it in the admin. For a page that is not here, `web`
+        shows its own texts (`src/content/pages.json` there); the admin has a copy of them as the first draft.
+      additionalProperties: false
+      properties:
+        about:
+          $ref: "#/components/schemas/AboutPage"
+        accessibility:
+          $ref: "#/components/schemas/AccessibilityPage"
+
+    AboutPage:
+      type: object
+      description: >-
+        The page about the project, `/tentang/` and `/en/about/`. `web` adds the sources of the station facts to `sources`, and a section with the contact and profile links. In `changes`, a list item that begins with a day in bold (`24 Des 2026`) has that day in a column of its own.
+      additionalProperties: false
+      required: [title, meta_title, meta_description, intro, sections]
+      properties:
+        title:
+          description: The heading of the page.
+          $ref: "#/components/schemas/LocalizedText"
+        meta_title:
+          description: The title in the tab of the browser and in search results.
+          $ref: "#/components/schemas/LocalizedText"
+        meta_description:
+          description: The description in search results.
+          $ref: "#/components/schemas/LocalizedText"
+        intro:
+          $ref: "#/components/schemas/RichText"
+        sections:
+          type: object
+          description: In this order on the page. The key is also the anchor, such as `/tentang/#sources`.
+          additionalProperties: false
+          required: [built, state, differences, sources, changes]
+          properties:
+            built:
+              $ref: "#/components/schemas/PageSection"
+            state:
+              $ref: "#/components/schemas/PageSection"
+            differences:
+              $ref: "#/components/schemas/PageSection"
+            sources:
+              $ref: "#/components/schemas/PageSection"
+            changes:
+              $ref: "#/components/schemas/PageSection"
+
+    AccessibilityPage:
+      type: object
+      description: >-
+        The page about accessibility, `/aksesibilitas/` and `/en/accessibility/`. `web` adds the accessibility form to `panel`.
+      additionalProperties: false
+      required: [title, meta_title, meta_description, intro, sections]
+      properties:
+        title:
+          description: The heading of the page.
+          $ref: "#/components/schemas/LocalizedText"
+        meta_title:
+          description: The title in the tab of the browser and in search results.
+          $ref: "#/components/schemas/LocalizedText"
+        meta_description:
+          description: The description in search results.
+          $ref: "#/components/schemas/LocalizedText"
+        intro:
+          $ref: "#/components/schemas/RichText"
+        sections:
+          type: object
+          description: In this order on the page. The key is also the anchor, such as `/aksesibilitas/#panel`.
+          additionalProperties: false
+          required: [panel, works, missing, aim, report]
+          properties:
+            panel:
+              $ref: "#/components/schemas/PageSection"
+            works:
+              $ref: "#/components/schemas/PageSection"
+            missing:
+              $ref: "#/components/schemas/PageSection"
+            aim:
+              $ref: "#/components/schemas/PageSection"
+            report:
+              $ref: "#/components/schemas/PageSection"
+
+    PageSection:
+      type: object
+      additionalProperties: false
+      required: [title, body]
+      properties:
+        title:
+          $ref: "#/components/schemas/LocalizedText"
+        body:
+          $ref: "#/components/schemas/RichText"
+
+    RichText:
+      type: object
+      description: >-
+        Formatted text in both languages (NFR-09), which may differ in their blocks. A tree of plain pieces: no HTML, colours, fonts, sizes or pictures.
+        The same text is always the same tree, and `cms` brings it into this form when it saves: neighbouring pieces differ in more than their text; no
+        white space stands at the ends of a line; white space has `bold`, `italic` or `href` only where the words on both sides of it have it; two lists
+        of one kind never follow each other.
+      additionalProperties: false
+      required: [id, en]
+      properties:
+        id:
+          $ref: "#/components/schemas/TextBlocks"
+        en:
+          $ref: "#/components/schemas/TextBlocks"
+    TextBlocks:
+      type: array
+      minItems: 1
+      items:
+        $ref: "#/components/schemas/TextBlock"
+    TextBlock:
+      oneOf:
+        - type: object
+          title: Paragraph
+          additionalProperties: false
+          required: [type, text]
+          properties:
+            type:
+              type: string
+              enum: [paragraph]
+            text:
+              $ref: "#/components/schemas/TextLine"
+        - type: object
+          title: Heading
+          description: One level below the title above the text. Level 2 is below that, and is shown as level 1 while no level 1 comes before it.
+          additionalProperties: false
+          required: [type, level, text]
+          properties:
+            type:
+              type: string
+              enum: [heading]
+            level:
+              type: integer
+              enum: [1, 2]
+            text:
+              $ref: "#/components/schemas/TextLine"
+        - type: object
+          title: List
+          additionalProperties: false
+          required: [type, ordered, items]
+          properties:
+            type:
+              type: string
+              enum: [list]
+            ordered:
+              type: boolean
+              description: Numbers instead of bullets.
+            items:
+              type: array
+              minItems: 1
+              items:
+                $ref: "#/components/schemas/TextLine"
+        - type: object
+          title: Quote
+          additionalProperties: false
+          required: [type, text]
+          properties:
+            type:
+              type: string
+              enum: [quote]
+            text:
+              $ref: "#/components/schemas/TextLine"
+    TextLine:
+      type: array
+      description: The words of one block or list item, in pieces. Neighbours with the same `href` are one link.
+      minItems: 1
+      items:
+        $ref: "#/components/schemas/TextSpan"
+    TextSpan:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+        bold:
+          type: boolean
+          description: Left out when it is not.
+          enum: [true]
+        italic:
+          type: boolean
+          description: Left out when it is not.
+          enum: [true]
+        href:
+          $ref: "#/components/schemas/LinkAddress"
     SiteTexts:
       type: object
       description: >-

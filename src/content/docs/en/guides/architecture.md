@@ -56,7 +56,8 @@ calls and the status mapping.
 
 ## Content
 
-The cms holds the texts, navigation, footer and station facts of the landing page, in its own schema of the same PostgreSQL. It is
+The cms holds the texts, navigation, footer and station facts of the landing page, and the texts of the pages about the project
+and accessibility, in its own schema of the same PostgreSQL. It is
 not on the path of the simulation. Publishing makes a release:
 
 1. The cms stores the release. With a key for GitHub, it also commits the content bundle to the `web` repository. That commit
@@ -88,6 +89,7 @@ Everything that is published is in one bundle:
 | `story_order` | Order of the four chapters of the story: `view`, `clock`, `incident`, `dashboard` |
 | `app_links` | Cards of the apps, in their order; the first visible one stands out |
 | `footer` | A note, the groups of links at the end of the page, and optional profile addresses |
+| `pages` | Texts of the pages about the project and accessibility, with headings, lists and links; absent until somebody changes them in the admin |
 | `facts` | Station facts with their sources and the date of access |
 
 </div>

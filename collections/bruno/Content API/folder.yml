@@ -11,7 +11,8 @@ docs:
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
     Delivery contract of `cms` (Rust): the texts, navigation, footer and station facts of the
-    landing page (`web`), and the feedback that visitors send from its form.
+    landing page (`web`), the texts of its pages about the project and about accessibility, and the feedback that
+    visitors send from its form.
 
     The landing page itself makes no call to this API; only its feedback page does (tag `feedback`). The `web` container asks for the latest release every 30 s and
     builds the page again from a new one. With a GitHub key, publishing also commits the `Bundle` to the
@@ -23,8 +24,8 @@ docs:
     **Versions of the bundle.** `schema_version` 2 added the navigation, the app cards, the order of the story and the
     footer, and moved some texts. A release never changes, so one that was published before keeps version 1
     (`EarlierBundle`); read `schema_version` first.
-    Inside version 2, new fields are optional and only added: `Footer.profiles` came in 0.5.0. A reader ignores a field it
-    does not know, and a bundle without the field is still whole.
+    Inside version 2, new fields are optional and only added: `Footer.profiles` came in 0.5.0, `Bundle.pages` in 0.7.0. A
+    reader ignores a field it does not know, and a bundle without the field is still whole.
 
     Error responses share the `ErrorBody` schema; `reason` is a stable key, `message` is
     developer-facing English and is never shown in a UI.
