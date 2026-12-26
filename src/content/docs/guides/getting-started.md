@@ -155,8 +155,8 @@ Semua port hanya dibuka di `127.0.0.1`.
 Viewer dan dashboard masing-masing membuka tur enam langkah saat pertama kali Anda kunjungi di sebuah browser. "Lewati tur"
 menutupnya, dan "Buka tur" di "Bantuan" menampilkannya lagi.
 
-Simulasi mengikuti waktu di Jakarta. Karena itu, di luar jam sibuk pagi hari kerja, viewer terbuka dengan rekaman jam sibuk
-tersebut, dan "Lihat waktu nyata" menampilkan stasiun saat ini. Dashboard terbuka di waktu nyata. Lihat
+Keduanya terbuka di waktu nyata: simulasi mengikuti waktu di Jakarta. Di luar jam sibuk pagi hari kerja stasiunnya sepi, dan pada
+malam hari tutup. Saat itu, tombol "Lihat jam sibuk" memutar rekaman pagi yang ramai. Lihat
 [rekaman jam sibuk](/guides/mock-modes/#rekaman-jam-sibuk).
 
 ## Mengatur ulang demo

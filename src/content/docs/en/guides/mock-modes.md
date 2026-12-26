@@ -22,7 +22,7 @@ recorded from the simulator.
 
 </div>
 
-The dashboard and the viewer also play this recording when they are connected to the api. That is not a standalone mode, see
+The dashboard and the viewer can also play this recording when they are connected to the api. That is not a standalone mode, see
 [the peak-hour recording](#the-peak-hour-recording). The three are easy to confuse:
 
 <div class="table-scroll" role="region" aria-label="Three ways to play the recording" tabindex="0">
@@ -37,16 +37,14 @@ The dashboard and the viewer also play this recording when they are connected to
 
 ## The peak-hour recording
 
-The simulation follows the time in Jakarta, so for most of the day the station is quiet, and at night it is closed. The full
-stack and the hosted site can then show the recording of a weekday morning instead. It runs in the browser: the api, the
-simulator and other visitors notice nothing.
+The simulation follows the time in Jakarta, so for most of the day the station is quiet, and at night it is closed. Both apps
+open in real time at any hour. To see a busy station, choose the recording of a weekday morning, in the full stack as on the hosted
+site. It runs in the browser: the api, the simulator and other visitors notice nothing.
 
-- **The viewer decides by itself**, once, when the first snapshot arrives. If the simulation is in real time and the station is
-  quiet or closed, it opens on the recording. Busy is a weekday from 07:00 to 09:00, or an active incident. A demo that
-  somebody controls stays on the screen. A bar at the top names the recording and has the button "See real time"; in real time at
-  a quiet hour, it has "See the peak hour".
-- **The dashboard opens in real time.** Its button "See the peak hour" is on the page of a closed station and in the
-  controls view of a person who may not control the simulation. It plays the same recording. "See real time" goes back.
+- **In the viewer**, press the clock, then "See the peak hour". While the station is quiet or closed, a bar at the top has the same
+  button. While the recording plays, that bar names it and has the button "See real time".
+- **In the dashboard**, the button "See the peak hour" is on the page of a closed station and in the controls view of a person who
+  may not control the simulation. It plays the same recording. "See real time" goes back.
 - **The mode chip beside the clock always says which one it is**: "Peak-hour recording" or, for example, "Real time".
 
 The parameter `replay` in the address decides it for both apps:
@@ -55,14 +53,17 @@ The parameter `replay` in the address decides it for both apps:
 
 | `replay` | Shows |
 |---|---|
-| absent | The rules above. With `?focus=`, a link to one object, the viewer shows the stream of the api |
-| `off` | The stream of the api, at any hour |
+| absent, or `off` | The stream of the api, at any hour |
 | a Unix time in seconds | The recording. The number is the moment at which its first message would have played, so every tab with the same number shows the same second. After 55 minutes it starts again |
 
 </div>
 
-The buttons write the parameter into the address, and the links between the two apps carry it. So a person who follows a link
+The buttons keep the address up to date, and the links between the two apps carry `replay`. So a person who follows a link
 sees the same thing in both. Two apps opened by hand can differ: one in real time, the other on the recording.
+
+The viewer has one more recording, also from the simulator: a Sunday morning on car-free day, 06:55 to 07:50. Press the clock, then
+"Car-free day, Sunday morning". Its mode chip says "Sunday recording", and its parameter is `carfree`, also with a Unix time. The
+dashboard does not play it; the link to the dashboard then opens real time.
 
 ## api replay mode
 
@@ -120,7 +121,7 @@ pnpm dev:mock
 
 Open http://localhost:5174 in desktop Chrome, at 1280×800 or larger, or about 720 px wide beside
 the dashboard. The fixture plays at 1x; http://localhost:5174/?mockRate=10 plays it at 10x. Press the
-clock to see the rate. The mode chip says "Recording", there is no bar at the top, and `replay` does nothing.
+clock to see the rate. The mode chip says "Recording", there is no bar at the top, and neither `replay` nor `carfree` does anything.
 
 The viewer plays its own copy of the fixture, `public/mock/bhi-weekday-am-peak.ndjson`. Run
 `pnpm sync:upstream` in the viewer to copy it again from `platform/contracts/fixtures` after the
