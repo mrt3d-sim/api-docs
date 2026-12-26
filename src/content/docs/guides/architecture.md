@@ -49,8 +49,9 @@ Klien mengikuti dua aturan:
 Stream tidak membawa 110 menit sebelumnya, supaya tetap ringan. Klien yang punya grafik memintanya lewat REST dengan
 `GET /api/v1/state?history=true`. Jawabannya adalah state dengan field `history`: seberapa penuh setiap sisi peron tiap 15 detik,
 kapan kereta berhenti dan berangkat, dan insiden yang sudah berakhir, semuanya dalam waktu simulasi. Minta lagi setelah setiap
-snapshot di WebSocket; setelah setiap lompatan waktu juga ada satu. Field ini opsional: tanpanya, klien menghitung sejak pesan
-pertamanya sendiri.
+snapshot di WebSocket; setelah setiap lompatan waktu juga ada satu. Batalkan permintaan yang belum terjawab begitu sebuah delta
+melompat dalam waktu, supaya jawaban tentang hari yang lama tidak masuk ke hari yang baru, dan perlakukan jawaban yang `seq`-nya
+mendahului stream sebagai snapshot baru. Field ini opsional: tanpanya, klien menghitung sejak pesan pertamanya sendiri.
 
 Simulator adalah satu-satunya penulis state berjalan. Klien tidak pernah menghitung state sendiri.
 
