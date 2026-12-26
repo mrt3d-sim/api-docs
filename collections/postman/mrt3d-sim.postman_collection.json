@@ -74,10 +74,17 @@
                     "v1",
                     "state"
                   ],
-                  "query": [],
+                  "query": [
+                    {
+                      "key": "history",
+                      "value": "true",
+                      "description": "Also send `history`",
+                      "disabled": true
+                    }
+                  ],
                   "variable": []
                 },
-                "description": "Latest full simulated state, same shape as the first WebSocket message."
+                "description": "Latest full simulated state, same shape as the first WebSocket message. With `history=true` it also carries `history`, what happened in the 110 minutes before, so that a chart is full at once: ask for it after each `snapshot` of the stream."
               },
               "response": []
             }
