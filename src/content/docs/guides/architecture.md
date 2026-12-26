@@ -31,7 +31,8 @@ yang hanya menjangkau skemanya sendiri. Tidak ada akun tamu.
 Simulator menerbitkan dua jenis event ke satu exchange event:
 
 - **delta**: setiap tick, hanya bagian yang berubah. Setiap delta membawa `seq` yang terus naik.
-- **snapshot**: setiap 5 detik, seluruh state dunia beserta `seq` saat state itu berlaku.
+- **snapshot**: setiap 5 detik, seluruh state dunia beserta `seq` saat state itu berlaku, dan apa yang terjadi dalam 110 menit
+  sebelumnya.
 
 Peringatan membawa kunci pesan, parameter, dan tingkat keparahan, tidak pernah kalimat jadi; klien yang
 menyusun teksnya.
@@ -44,6 +45,12 @@ Klien mengikuti dua aturan:
 
 1. Buang setiap delta yang `seq`-nya kurang dari atau sama dengan `seq` snapshot.
 2. Jika ada celah pada `seq`, sambungkan ulang untuk mendapat snapshot baru.
+
+Stream tidak membawa 110 menit sebelumnya, supaya tetap ringan. Klien yang punya grafik memintanya lewat REST dengan
+`GET /api/v1/state?history=true`. Jawabannya adalah state dengan field `history`: seberapa penuh setiap sisi peron tiap 15 detik,
+kapan kereta berhenti dan berangkat, dan insiden yang sudah berakhir, semuanya dalam waktu simulasi. Minta lagi setelah setiap
+snapshot di WebSocket; setelah setiap lompatan waktu juga ada satu. Field ini opsional: tanpanya, klien menghitung sejak pesan
+pertamanya sendiri.
 
 Simulator adalah satu-satunya penulis state berjalan. Klien tidak pernah menghitung state sendiri.
 

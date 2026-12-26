@@ -31,7 +31,8 @@ only its own schema. There is no guest login.
 The simulator publishes two kinds of event to one events exchange:
 
 - **delta**: every tick, only what changed. Each delta carries a monotonically increasing `seq`.
-- **snapshot**: every 5 seconds, the full world state with the `seq` it is current at.
+- **snapshot**: every 5 seconds, the full world state with the `seq` it is current at, and what happened in the 110 minutes
+  before it.
 
 Alerts carry a message key, parameters and severity, never a sentence; clients resolve the text.
 
@@ -43,6 +44,11 @@ two rules:
 
 1. Drop any delta whose `seq` is less than or equal to the `seq` of the snapshot.
 2. On a gap in `seq`, reconnect to get a fresh snapshot.
+
+The stream leaves out the 110 minutes before, so that it stays light. A client with a chart asks for them over REST with
+`GET /api/v1/state?history=true`. The answer is the state with the field `history`: how full each side of the platform was every
+15 seconds, when the trains stopped and left, and the incidents that ended, all in simulated time. Ask again after each snapshot on
+the WebSocket; one comes after every jump too. The field is optional: without it, a client counts from its own first message.
 
 The simulator is the single writer of live state. Clients never compute state.
 

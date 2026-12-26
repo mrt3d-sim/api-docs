@@ -5,7 +5,8 @@ description: Jalankan setiap bagian simulasi sendiri-sendiri dengan satu fixture
 
 Setiap repositori bisa berjalan sendiri. Bagian yang membaca stream berbagi satu fixture rekaman,
 `platform/contracts/fixtures/bhi-weekday-am-peak.ndjson` (seed 42, hari kerja, 06:55:00 sampai 07:50:00),
-yang direkam dari simulator.
+yang direkam dari simulator. File `bhi-weekday-am-peak.history.json` di sebelahnya berisi 110 menit sebelum rekaman, supaya
+grafiknya penuh sejak detik pertama.
 
 <div class="table-scroll" role="region" aria-label="Mode mandiri per bagian" tabindex="0">
 
@@ -125,9 +126,9 @@ di samping dashboard. Fixture diputar pada 1x; http://localhost:5174/?mockRate=1
 Tekan jam untuk melihat kecepatannya. Cip mode menyebut "Rekaman", tidak ada bilah di bagian atas, dan `replay` tidak
 berpengaruh.
 
-Viewer memutar salinan fixture miliknya sendiri, `public/mock/bhi-weekday-am-peak.ndjson`. Jalankan
-`pnpm sync:upstream` di viewer untuk menyalinnya lagi dari `platform/contracts/fixtures` setelah fixture
-berubah.
+Viewer memutar salinan fixture miliknya sendiri, `public/mock/bhi-weekday-am-peak.ndjson` dan file di
+sebelahnya. Jalankan `pnpm sync:upstream` di viewer untuk menyalin keduanya lagi dari
+`platform/contracts/fixtures` setelah fixture berubah.
 
 Tanpa repositori `assets` di sebelah viewer (atau dengan pointer Git LFS alih-alih file model), viewer
 menampilkan adegan pengganti dengan ID yang sama, dan semua fungsi lain tetap berjalan.

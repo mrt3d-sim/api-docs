@@ -5,7 +5,8 @@ description: Run each part of the simulation on its own with one recorded fixtur
 
 Each repository can run alone. The parts that consume the stream share one recorded fixture,
 `platform/contracts/fixtures/bhi-weekday-am-peak.ndjson` (seed 42, weekday, 06:55:00 to 07:50:00),
-recorded from the simulator.
+recorded from the simulator. The file `bhi-weekday-am-peak.history.json` beside it has the 110 minutes before the recording, so
+that the charts are full from its first second.
 
 <div class="table-scroll" role="region" aria-label="Standalone mode per part" tabindex="0">
 
@@ -123,9 +124,9 @@ Open http://localhost:5174 in desktop Chrome, at 1280×800 or larger, or about 7
 the dashboard. The fixture plays at 1x; http://localhost:5174/?mockRate=10 plays it at 10x. Press the
 clock to see the rate. The mode chip says "Recording", there is no bar at the top, and neither `replay` nor `carfree` does anything.
 
-The viewer plays its own copy of the fixture, `public/mock/bhi-weekday-am-peak.ndjson`. Run
-`pnpm sync:upstream` in the viewer to copy it again from `platform/contracts/fixtures` after the
-fixture changes.
+The viewer plays its own copy of the fixture, `public/mock/bhi-weekday-am-peak.ndjson` and the file
+beside it. Run `pnpm sync:upstream` in the viewer to copy both again from
+`platform/contracts/fixtures` after the fixture changes.
 
 Without the `assets` repository next to the viewer (or with Git LFS pointers instead of the model
 files), the viewer shows a placeholder scene with the same IDs, and everything else still works.
