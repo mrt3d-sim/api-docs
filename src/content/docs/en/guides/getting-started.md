@@ -151,8 +151,8 @@ All ports are published on `127.0.0.1` only.
 The viewer and the dashboard each open a guided tour of six steps the first time you visit them in a browser. "Skip the tour"
 closes it, and "Open the tour" in "Help" shows it again.
 
-The simulation follows the time in Jakarta. Outside the weekday morning peak, the viewer therefore opens on a recording of that
-peak, and "See real time" shows the station as it is now. The dashboard opens in real time. See
+Both open in real time: the simulation follows the time in Jakarta. Outside the weekday morning peak the station is quiet, and at
+night it is closed. "See the peak hour" then plays a recording of a busy morning. See
 [the peak-hour recording](/en/guides/mock-modes/#the-peak-hour-recording).
 
 ## Reset the demo

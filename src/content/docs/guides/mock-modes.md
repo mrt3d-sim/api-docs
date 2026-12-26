@@ -37,17 +37,19 @@ Dashboard dan viewer juga memutar rekaman ini saat tersambung ke api. Itu bukan 
 
 ## Rekaman jam sibuk
 
-Simulasi mengikuti waktu di Jakarta, jadi hampir sepanjang hari stasiunnya sepi, dan pada malam hari tutup. Stack lengkap dan
-situs yang di-hosting lalu bisa menampilkan rekaman pagi hari kerja sebagai gantinya. Rekaman itu berjalan di browser: api,
-simulator, dan pengunjung lain tidak terpengaruh.
+Simulasi mengikuti waktu di Jakarta, jadi hampir sepanjang hari stasiunnya sepi, dan pada malam hari tutup. Kedua aplikasi
+terbuka di waktu nyata pada jam berapa pun. Untuk melihat stasiun yang ramai, pilih rekaman pagi hari kerja, di stack lengkap maupun
+di situs yang di-hosting. Rekaman itu berjalan di browser: api, simulator, dan pengunjung lain tidak terpengaruh.
 
-- **Viewer memutuskan sendiri**, satu kali, saat snapshot pertama tiba. Jika simulasi berada di waktu nyata dan stasiun sepi atau
-  tutup, viewer terbuka dengan rekaman. Ramai berarti hari kerja pukul 07.00 sampai 09.00, atau ada insiden aktif. Demo yang
-  sedang dikendalikan seseorang tetap tampil. Bilah di bagian atas menyebut rekaman itu dan punya tombol "Lihat waktu nyata";
-  di waktu nyata pada jam sepi, tombolnya "Lihat jam sibuk".
-- **Dashboard terbuka di waktu nyata.** Tombol "Lihat jam sibuk" ada di halaman stasiun yang tutup dan di tampilan kontrol
-  untuk orang yang tidak boleh mengendalikan simulasi. Yang diputar adalah rekaman yang sama. "Lihat waktu nyata" untuk kembali.
+- **Di viewer**, tekan jam, lalu "Lihat jam sibuk". Saat stasiun sepi atau tutup, bilah di bagian atas punya tombol yang sama.
+  Selama rekaman diputar, bilah itu menyebutkannya dan punya tombol "Lihat waktu nyata".
+- **Di dashboard**, tombol "Lihat jam sibuk" ada di halaman stasiun yang tutup dan di tampilan kontrol untuk orang yang tidak
+  boleh mengendalikan simulasi. Yang diputar adalah rekaman yang sama. "Lihat waktu nyata" untuk kembali.
 - **Cip mode di samping jam selalu menyebut yang mana**: "Rekaman jam sibuk" atau, misalnya, "Waktu nyata".
+
+Viewer punya satu rekaman lagi, juga dari simulator: Minggu pagi saat Car Free Day, pukul 06.55 sampai 07.50. Tekan jam, lalu
+"Car Free Day, Minggu pagi". Cip modenya "Rekaman Minggu". Dashboard tidak memutar rekaman ini; tautan ke dashboard lalu membuka
+waktu nyata.
 
 Parameter `replay` di alamat menentukannya untuk kedua aplikasi:
 
@@ -55,11 +57,12 @@ Parameter `replay` di alamat menentukannya untuk kedua aplikasi:
 
 | `replay` | Yang tampil |
 |---|---|
-| tidak ada | Aturan di atas. Dengan `?focus=`, yaitu tautan ke satu objek, viewer menampilkan stream dari api |
-| `off` | Stream dari api, pada jam berapa pun |
+| tidak ada, atau `off` | Stream dari api, pada jam berapa pun |
 | waktu Unix dalam detik | Rekaman. Angkanya adalah saat pesan pertamanya seharusnya diputar, jadi setiap tab dengan angka yang sama menampilkan detik yang sama. Setelah 55 menit rekaman mulai lagi |
 
 </div>
+
+Di viewer, `carfree` dengan waktu Unix memutar rekaman hari Minggu dengan cara yang sama.
 
 Tombol-tombol itu menulis parameternya ke alamat, dan tautan antara kedua aplikasi membawanya. Jadi orang yang mengikuti tautan
 melihat hal yang sama di keduanya. Dua aplikasi yang dibuka sendiri-sendiri bisa berbeda: satu di waktu nyata, satu lagi
