@@ -22,7 +22,7 @@ yang direkam dari simulator.
 
 </div>
 
-Dashboard dan viewer juga memutar rekaman ini saat tersambung ke api. Itu bukan mode mandiri, lihat
+Dashboard dan viewer juga bisa memutar rekaman ini saat tersambung ke api. Itu bukan mode mandiri, lihat
 [rekaman jam sibuk](#rekaman-jam-sibuk). Ketiganya mudah tertukar:
 
 <div class="table-scroll" role="region" aria-label="Tiga cara memutar rekaman" tabindex="0">
@@ -47,10 +47,6 @@ di situs yang di-hosting. Rekaman itu berjalan di browser: api, simulator, dan p
   boleh mengendalikan simulasi. Yang diputar adalah rekaman yang sama. "Lihat waktu nyata" untuk kembali.
 - **Cip mode di samping jam selalu menyebut yang mana**: "Rekaman jam sibuk" atau, misalnya, "Waktu nyata".
 
-Viewer punya satu rekaman lagi, juga dari simulator: Minggu pagi saat Car Free Day, pukul 06.55 sampai 07.50. Tekan jam, lalu
-"Car Free Day, Minggu pagi". Cip modenya "Rekaman Minggu". Dashboard tidak memutar rekaman ini; tautan ke dashboard lalu membuka
-waktu nyata.
-
 Parameter `replay` di alamat menentukannya untuk kedua aplikasi:
 
 <div class="table-scroll" role="region" aria-label="Nilai replay" tabindex="0">
@@ -62,11 +58,13 @@ Parameter `replay` di alamat menentukannya untuk kedua aplikasi:
 
 </div>
 
-Di viewer, `carfree` dengan waktu Unix memutar rekaman hari Minggu dengan cara yang sama.
-
-Tombol-tombol itu menulis parameternya ke alamat, dan tautan antara kedua aplikasi membawanya. Jadi orang yang mengikuti tautan
+Tombol-tombol itu memperbarui alamatnya, dan tautan antara kedua aplikasi membawa `replay`. Jadi orang yang mengikuti tautan
 melihat hal yang sama di keduanya. Dua aplikasi yang dibuka sendiri-sendiri bisa berbeda: satu di waktu nyata, satu lagi
 memutar rekaman.
+
+Viewer punya satu rekaman lagi, juga dari simulator: Minggu pagi saat Car Free Day, pukul 06.55 sampai 07.50. Tekan jam, lalu
+"Car Free Day, Minggu pagi". Cip modenya "Rekaman Minggu", dan parameternya `carfree`, juga dengan waktu Unix. Dashboard tidak
+memutar rekaman ini: selama rekaman itu diputar, tautan ke dashboard membuka waktu nyata.
 
 ## Mode replay api
 

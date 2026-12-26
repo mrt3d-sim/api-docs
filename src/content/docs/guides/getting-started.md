@@ -156,7 +156,7 @@ Viewer dan dashboard masing-masing membuka tur enam langkah saat pertama kali An
 menutupnya, dan "Buka tur" di "Bantuan" menampilkannya lagi.
 
 Keduanya terbuka di waktu nyata: simulasi mengikuti waktu di Jakarta. Di luar jam sibuk pagi hari kerja stasiunnya sepi, dan pada
-malam hari tutup. "Lihat jam sibuk" lalu memutar rekaman pagi yang ramai. Lihat
+malam hari tutup. Saat itu, tombol "Lihat jam sibuk" memutar rekaman pagi yang ramai. Lihat
 [rekaman jam sibuk](/guides/mock-modes/#rekaman-jam-sibuk).
 
 ## Mengatur ulang demo
