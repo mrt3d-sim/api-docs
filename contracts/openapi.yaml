@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MRT3D Sim — 3D station simulation API
-  version: 0.4.0
+  version: 0.5.0
   description: |-
     Concept/demo — not an official MRT Jakarta product; data simulated.
 
@@ -95,7 +95,12 @@ paths:
       tags: [state]
       operationId: getState
       summary: Current station snapshot
-      description: Latest full simulated state, same shape as the first WebSocket message (API-04).
+      description: >-
+        Latest full simulated state, same shape as the first WebSocket message (API-04). With `history=true` it also
+        carries `history`, what happened in the 110 minutes before, so that a chart is full at once (API-18): ask for it
+        after each `snapshot` of the stream.
+      parameters:
+        - $ref: "#/components/parameters/HistoryQuery"
       responses:
         "200":
           description: Latest snapshot
@@ -106,6 +111,10 @@ paths:
               examples:
                 bundaranHiMorning:
                   $ref: "#/components/examples/SnapshotBhi"
+                withHistory:
+                  $ref: "#/components/examples/SnapshotBhiHistory"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "503":
           $ref: "#/components/responses/StateUnavailable"
   /api/v1/stations:
@@ -676,6 +685,15 @@ components:
         maximum: 200
         default: 50
       example: 50
+    HistoryQuery:
+      name: history
+      in: query
+      required: false
+      description: Also send `history`
+      schema:
+        type: boolean
+        default: false
+      example: true
   securitySchemes:
     session:
       type: apiKey
@@ -883,6 +901,73 @@ components:
             track: 2
             scheduled: "07:24:10"
             actual: "07:24:10"
+    SnapshotBhiHistory:
+      summary: The same station at 05:14, with its history cut to the last five minutes
+      value:
+        type: snapshot
+        seq: 881
+        station_id: BHI
+        sim_time: "05:14:40"
+        emitted_at: "2026-11-19T22:14:40Z"
+        clock:
+          day_type: weekday
+          multiplier: 1
+          paused: false
+          seed: 42
+          mode: simulated
+        trains:
+          - id: TS-01
+            state: doors_open
+            track: 2
+            load: 0.01
+            delay_s: 0
+            position_m: 150
+            scheduled_departure: "05:21:30"
+        platforms:
+          - track: 1
+            waiting: 0
+            occupancy: 0
+            crowd_level: normal
+            next_departure: "05:33:30"
+          - track: 2
+            waiting: 9
+            occupancy: 0.16
+            crowd_level: normal
+            next_departure: "05:21:30"
+        facilities:
+          - id: ESC-P2
+            status: in_service
+        alerts: []
+        incidents: []
+        recent_departures:
+          - train_id: TS-16
+            track: 1
+            scheduled: "05:06:30"
+            actual: "05:09:30"
+        history:
+          from: "05:09:30"
+          platforms:
+            - track: 1
+              occupancy_pct: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            - track: 2
+              occupancy_pct: [1, 2, 2, 2, 2, 2, 2, 3, 5, 5, 5, 7, 8, 8, 8, 8, 9, 9, 9, 9, 10]
+          stops:
+            - train_id: TS-16
+              track: 1
+              scheduled: "05:06:30"
+              arrived: "04:59:30"
+              actual: "05:09:30"
+            - train_id: TS-01
+              track: 2
+              scheduled: "05:21:30"
+              arrived: "05:14:30"
+          incidents:
+            - id: inc-0001
+              type: train_delay
+              train_id: TS-16
+              delay_minutes: 3
+              started_at: "05:04:20"
+              cleared_at: "05:09:30"
   schemas:
     StationId:
       type: string
@@ -1148,6 +1233,66 @@ components:
           $ref: "#/components/schemas/SimTime"
         actual:
           $ref: "#/components/schemas/SimTime"
+    Stop:
+      type: object
+      additionalProperties: false
+      description: One stop of a train, from the opening of its doors to its departure.
+      required: [train_id, track, scheduled, arrived]
+      properties:
+        train_id:
+          $ref: "#/components/schemas/TrainId"
+        track:
+          $ref: "#/components/schemas/Track"
+        scheduled:
+          $ref: "#/components/schemas/SimTime"
+          description: Departure in the timetable.
+        arrived:
+          $ref: "#/components/schemas/SimTime"
+        actual:
+          $ref: "#/components/schemas/SimTime"
+          description: Departure as it was; absent while the train is at the platform.
+    PlatformHistory:
+      type: object
+      additionalProperties: false
+      required: [track, occupancy_pct]
+      properties:
+        track:
+          $ref: "#/components/schemas/Track"
+        occupancy_pct:
+          type: array
+          description: >-
+            `occupancy` of this side in whole percent, one number for every 15 s of simulated time (at :00, :15, :30 and
+            :45): the first at `from`, the last at or just before `sim_time`.
+          minItems: 1
+          items:
+            type: integer
+            minimum: 0
+            maximum: 100
+    History:
+      type: object
+      additionalProperties: false
+      description: >-
+        What happened in the 110 minutes of simulated time up to this snapshot, the longest past that a chart shows: what
+        a client would have counted, had it followed the stream all that time. Outside operating hours the numbers are 0.
+      required: [from, platforms, stops, incidents]
+      properties:
+        from:
+          $ref: "#/components/schemas/SimTime"
+          description: Time of the first number of `occupancy_pct`. What came before it is not known.
+        platforms:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformHistory"
+        stops:
+          type: array
+          description: Trains that left in that time, in the order of the timetable, and those at the platform now.
+          items:
+            $ref: "#/components/schemas/Stop"
+        incidents:
+          type: array
+          description: Incidents that ended in that time, with `cleared_at`. The active ones are in the snapshot.
+          items:
+            $ref: "#/components/schemas/Incident"
     Clock:
       type: object
       additionalProperties: false
@@ -1229,6 +1374,11 @@ components:
           maxItems: 10
           items:
             $ref: "#/components/schemas/Departure"
+        history:
+          $ref: "#/components/schemas/History"
+          description: >-
+            Never on the WebSocket stream. The simulator sends it to the api with every snapshot; a client asks for it with
+            `GET /api/v1/state?history=true`. Absent from producers older than contract 0.5.0.
     Delta:
       type: object
       additionalProperties: false

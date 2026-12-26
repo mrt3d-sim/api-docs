@@ -8,6 +8,12 @@ info:
 http:
   method: GET
   url: "{{apiUrl}}/api/v1/state"
+  params:
+    - name: history
+      value: "true"
+      type: query
+      description: Also send `history`
+      disabled: true
   auth: inherit
 
 settings:
@@ -17,4 +23,4 @@ settings:
   maxRedirects: 5
   forwardAuthorizationHeader: false
 
-docs: Latest full simulated state, same shape as the first WebSocket message.
+docs: "Latest full simulated state, same shape as the first WebSocket message. With `history=true` it also carries `history`, what happened in the 110 minutes before, so that a chart is full at once: ask for it after each `snapshot` of the stream."
